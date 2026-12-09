@@ -148,13 +148,14 @@
   "text": {
     "picture": "Eindhoven's centre and station as a 3D miniature, with the village of Oirschot to the north-west",
     "searchHint": "Try “Evoluon”, “Strijp”, “Oirschot”, “401” or “Intercity”.",
-    "buildingCore": "Form: 3D BAG (TU Delft 3D geoinformation group and 3DGI, CC BY 4.0), measured from AHN laser scans",
+    "buildingCore": "Form: 3D BAG LoD2.2 models (TU Delft 3D geoinformation group and 3DGI, CC BY 4.0), measured from AHN laser scans",
     "buildingRest": "Footprints: BAG (Kadaster, CC0) through the 3D BAG; where it has none, OpenStreetMap and Overture, with estimated heights",
-    "form": "Building footprints and roof heights are measured; roofs are simplified to flat or gabled, and colours, windows and trees are stylized.",
+    "form": "Buildings are the 3D BAG's measured LoD2.2 models, with their roofs, dormers and towers; colours, windows and trees are stylized, and the material of each building is chosen from its age and use in the BAG.",
     "more": [
       "Click a building for what the BAG, the national register of buildings and addresses, says about it: the year it was built, what it is used for, how many homes it holds and its address.",
-      "Buses are where their operators report them. Trains are placed from the timetable and their live delays, because the open Dutch feeds carry no train positions.",
-      "Street trees and street lamps are the ones the municipalities record in the BGT, with OpenStreetMap's beside them."
+      "Buses are where their operators report them. Trains are where NS reports them when the server has an NS API key; otherwise they are placed from the timetable and their live delays.",
+      "Street trees and street lamps are the ones the municipalities record in the BGT, with OpenStreetMap's beside them.",
+      "The years slider shows each building from the year the BAG says it was built; buildings with no recorded year always show. Buildings approved or under construction come from the BAG too: their footprint is the register's, their height is an estimate from the floor area of their units, not a measurement."
     ],
     "credits": [
       "Buildings: ",
@@ -162,7 +163,7 @@
         "3D BAG",
         "https://3dbag.nl/"
       ],
-      " (CC BY 4.0) and the BAG (Kadaster, CC0). Ground: ",
+      " LoD2.2 (CC BY 4.0) and the BAG (Kadaster, CC0); buildings to come: BAG footprints with estimated heights. Ground: ",
       [
         "AHN",
         "https://www.ahn.nl/"
@@ -182,7 +183,12 @@
         "OVapi",
         "https://gtfs.ovapi.nl/"
       ],
-      " national GTFS and GTFS-realtime (CC0; line shapes ODbL), from the operators' NDOV data. Aircraft: ",
+      " national GTFS and GTFS-realtime (CC0; line shapes ODbL), from the operators' NDOV data; train positions, where enabled, from the NS API. Roads: ",
+      [
+        "NDW",
+        "https://opendata.ndw.nu/"
+      ],
+      " open data incl. planned road works (CC0). Aircraft: ",
       [
         "adsb.fi",
         "https://adsb.fi/"
@@ -204,6 +210,6 @@
       ],
       ". "
     ],
-    "standing": "An independent experiment. Not affiliated with or endorsed by the municipalities, NS, Hermes, Arriva, Bravo or any data provider. Train positions are estimates. Not for navigation, safety or travel decisions."
+    "standing": "An independent experiment. Not affiliated with or endorsed by the municipalities, NS, Hermes, Arriva, Bravo or any data provider. Train positions are estimates unless marked as reported by NS. Not for navigation, safety or travel decisions."
   }
 }

@@ -39,6 +39,13 @@ get https://gtfs.ovapi.nl/nl/gtfs-nl.zip "$G/nl/gtfs-nl.zip"
 # the worldwide recipe does the rest: terrain fill, tiles, shore, transit lines, encoding
 sh $T/world.sh
 mkdir -p "$OUT/nl"; cp "$G/nl/rail.json.gz" "$OUT/nl/rail.json.gz"
+# the buildings as they are: the 3D BAG's LoD2.2 models in place of the extruded footprints, with the years layer (about 2 min, 424 MB download once)
+"$PY" $B/fetch_lod22.py "$G"
+PYTHONPATH=$T "$PY" $B/meshes.py "$G" "$OUT"
+# the city to come: BAG panden with a permit or a start of construction (heights estimated, see future.py)
+"$PY" $B/fetch_future.py "$G/bag"
+PYTHONPATH=$T "$PY" $B/future.py "$G" "$OUT"
+"$PY" $T/codec.py "$OUT"
 # what the BAG says about each building: a layer of its own beside the tiles, which it does not change
 "$PY" $B/records.py "$G/bag" "$OUT"
 echo "$CITY baked into $OUT"

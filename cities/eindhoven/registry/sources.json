@@ -25,40 +25,40 @@
  },
  {
   "id": "transit-ns",
-  "name": "Trains through Eindhoven, Best and Geldrop (NS and others), placed from timetable and live delays",
-  "provider": "OVapi (NS and other rail operators' timetable and realtime via NDOV)",
+  "name": "Trains through Eindhoven, Best and Geldrop (NS and others): observed positions from NS where a key is set, otherwise placed from timetable and live delays",
+  "provider": "NS API Portal (virtual-train-api, positions) and OVapi (timetable and realtime via NDOV)",
   "category": "transit",
-  "docs": "https://gtfs.ovapi.nl/",
-  "endpoint": "https://gtfs.ovapi.nl/nl/trainUpdates.pb",
+  "docs": "https://apiportal.ns.nl/ and https://gtfs.ovapi.nl/",
+  "endpoint": "https://gtfs.ovapi.nl/nl/trainUpdates.pb; with NS_API_KEY also https://gateway.apiportal.ns.nl/virtual-train-api/vehicle",
   "dataType": "GTFS-realtime trip updates (delays, cancellations) for trains, applied to a timetable cut from the national GTFS at bake time",
   "coverage": "Trains that call within about 6 km of the bounds",
-  "auth": "none",
+  "auth": "OVapi: none. NS: a subscription key from the NS API Portal (NS App product), sent as Ocp-Apim-Subscription-Key, read from the environment variable NS_API_KEY; never stored in the repository",
   "pricing": "free",
-  "rateLimit": "not published; polled every 30 s",
+  "rateLimit": "OVapi: not published; polled every 30 s. NS: the portal shows a product's call quota only after sign-in, and the response carries no rate-limit headers; the adapter asks at most once every 55 s (about 1,440 calls a day), one request for the whole country",
   "updateFrequency": "30 s",
   "observedLatency": null,
-  "license": "Static GTFS: CC0-1.0, shapes ODbL-1.0 (licenses.txt in the zip). Realtime: as transit-ovapi. Re-read before going public.",
+  "license": "Static GTFS: CC0-1.0, shapes ODbL-1.0 (licenses.txt in the zip). OVapi realtime: as transit-ovapi. NS API: the portal's product terms are shown only after sign-in and could not be read from here (the public pages link only ns.nl/disclaimer and ns.nl/privacy); the key holder accepted them on subscribing. Re-read them in the portal, signed in, before going public.",
   "class": "live",
   "status": "integrated",
   "tested": {
    "at": "2026-12-09",
-   "result": "HTTP 200, 1.6 MB; 2527 trip updates nationally, trip ids match the static GTFS trip ids"
+   "result": "OVapi: HTTP 200, 1.6 MB, 2527 trip updates. NS vehicle: HTTP 200, 190 trains nationally, 6 in the bounds; in the running server 5 joined to the timetable by train number (destination, delay) and 1 shown as 'Train <number>' with no destination. Without the key the adapter runs on the timetable as before and says so on each train."
   },
-  "limitations": "Positions are estimated, not observed: the train is moved along its track between stops by the timetable, shifted by the live delay (basis 'estimated'), or by the timetable alone when there is no live time ('scheduled'). The timetable is baked and runs out when the national feed does (about a year); bake again after a timetable change.",
+  "limitations": "With NS_API_KEY: a train NS reports is drawn where NS saw it (basis 'observed', with speed and heading), snapped to its track when within 800 m and carried along it by its speed for up to 90 s; an NS position older than 3 min is not used. NS reports only its own and some other operators' trains (bron OBIS or KV6); others stay estimated. Train number, destination and delay always come from the timetable and trainUpdates, joined on the train number. Without the key, positions are estimated from the timetable shifted by the live delay ('estimated') or by the timetable alone ('scheduled'). The timetable is baked and runs out when the national feed does (about a year).",
   "adapter": "cities/eindhoven/adapters/transit/ns.ts"
  },
  {
   "id": "ndw-roads",
-  "name": "Road closures, works and incidents (NDW)",
+  "name": "Road closures, works and incidents, and planned road works (NDW)",
   "provider": "NDW (Nationale Databank Wegverkeersgegevens), from road authorities and municipalities",
   "category": "roads",
   "docs": "https://docs.ndw.nu/",
-  "endpoint": "https://opendata.ndw.nu/actueel_beeld.xml.gz and https://opendata.ndw.nu/tijdelijke_verkeersmaatregelen_afsluitingen.xml.gz",
+  "endpoint": "https://opendata.ndw.nu/actueel_beeld.xml.gz, https://opendata.ndw.nu/tijdelijke_verkeersmaatregelen_afsluitingen.xml.gz and https://opendata.ndw.nu/planningsfeed_wegwerkzaamheden_en_evenementen.xml.gz",
   "dataType": "DATEX II v3 XML, gzipped",
   "coverage": "The Netherlands; kept within the bounds",
   "auth": "none",
   "pricing": "free",
-  "rateLimit": "not published; polled every 5 min",
+  "rateLimit": "not published; current files polled every 5 min, the planning file (13.6 MB gzipped, 172 MB unpacked) once an hour",
   "updateFrequency": "about a minute",
   "observedLatency": null,
   "license": "CC0 1.0 (NDW open data terms, docs.ndw.nu/en/algemeen/data-gebruiksvoorwaarden, read 2026-12-09); attribution appreciated, not required",
@@ -66,9 +66,9 @@
   "status": "integrated",
   "tested": {
    "at": "2026-12-09",
-   "result": "HTTP 200, 490 kB and 341 kB gzipped; 24 and 20 situations inside the bounds (closures by Gemeente Oirschot and others, one stranded vehicle on the A67)"
+   "result": "Current files: HTTP 200, 490 kB and 341 kB gzipped. Planning file: HTTP 200, 11,281 situations nationally, 288 inside the bounds of which 130 start in the future; in the running server 312 road events, 130 scheduled, among them Rijkswaterstaat closures on the A58 (8), A2 (2) and N2 (2): the A58 Best/Erica junction towards Eindhoven Airport (nights in December 2026), the A58 Erica tunnel (23 April to 10 May 2027), night closures on the A2 between Vught and Boxtel/Ekkersweijer, and full carriageway closures on the N2. None on the A50 or A67 at the time of the test."
   },
-  "limitations": "No street names in most records; the place is the reporting authority. Bridge openings (planningsfeed_brugopeningen) had none inside the bounds and are not used.",
+  "limitations": "No street names in most records; the place is the reporting authority. Planned works are shown as scheduled events with their dates, from the planning file only (the website Van A naar Beter is not scraped); a Rijkswaterstaat record keeps its road number and its public text, a municipal one only its kind and authority. Bridge openings (planningsfeed_brugopeningen) had none inside the bounds and are not used.",
   "adapter": "cities/eindhoven/adapters/roads/ndw.ts"
  },
  {
@@ -116,12 +116,12 @@
  },
  {
   "id": "bake-3dbag",
-  "name": "3D BAG building footprints and roof heights",
+  "name": "3D BAG building models (LoD2.2) and roof heights",
   "provider": "3D BAG (TU Delft 3D geoinformation group, 3DGI)",
   "category": "geodata",
   "docs": "https://docs.3dbag.nl/",
-  "endpoint": "https://data.3dbag.nl/api/BAG3D/wfs (BAG3D:lod13)",
-  "dataType": "WFS, GeoJSON, LoD1.3 building parts",
+  "endpoint": "https://3dbag.fsn1.your-objectstorage.com/v20250903/ (tile_index.fgb and CityJSON tiles, LoD2.2 meshes) and https://data.3dbag.nl/api/BAG3D/wfs (BAG3D:lod13, heights and attributes)",
+  "dataType": "CityJSON 2.0 tiles (LoD 1.2, 1.3, 2.2 solids with roof and wall semantics), and WFS GeoJSON LoD1.3 parts",
   "coverage": "The bounds",
   "auth": "none",
   "pricing": "free",
@@ -133,9 +133,9 @@
   "status": "baked",
   "tested": {
    "at": "2026-12-09",
-   "result": "515,452 building parts in 725 squares of 1 km, 515,035 with a measured roof height"
+   "result": "311 CityJSON tiles (424 MB, sha256 checked, release v20250903); 407,135 buildings drawn from their LoD2.2 model, 0 needed the LoD1.3 fallback; 42,867 Overture footprints kept where the 3D BAG has nothing. WFS: 515,452 building parts."
   },
-  "limitations": "Roofs are drawn flat or as a simple gable from the measured heights, not as the 3D BAG's LoD2.2 shapes. Heights are from AHN scans and lag new construction.",
+  "limitations": "Shapes are from AHN scans and lag new construction (buildings started after the scan are in the future layer instead). The year built (oorspronkelijkbouwjaar) drives the years slider; a year before 1200 (the BAG writes 1005 for unknown) or after this year is treated as unknown, and such buildings always show.",
   "adapter": "cities/eindhoven/bake.sh"
  },
  {
@@ -159,7 +159,7 @@
    "at": "2026-12-09",
    "result": "323,332 units in 228,962 buildings"
   },
-  "limitations": "Withdrawn and unrealised units are left out.",
+  "limitations": "Withdrawn and unrealised units are left out. Panden with status Bouwvergunning verleend or Bouw gestart are fetched by fetch_future.py (bag:pand, filtered by status, 3 km squares) for the future layer: their footprint is the BAG's, their height is estimated from the floor area of their units and is labelled as an estimate.",
   "adapter": "cities/eindhoven/bake.sh"
  },
  {

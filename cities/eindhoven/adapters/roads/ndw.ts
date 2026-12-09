@@ -48,7 +48,7 @@ export function situations(xml: string, now = Date.now()): CityEvent[] {
     const future = Number.isFinite(start) && start > now;
     const path = pts.length > 1 ? pts.filter((_, i) => i % Math.ceil(pts.length / 60) === 0 || i === pts.length - 1).map(([a, b]): P => [+a.toFixed(5), +b.toFixed(5)]) : undefined;
     out.push({
-      id: `${ID}:${id}`, kind, source: ID, title: (rws && road ? `${road}: ` : '') + (why && why !== title.toLowerCase() ? `${title} (${why})` : title), detail: [say && (say.length > 240 ? say.slice(0, 237) + '...' : say), by ? `Reported by ${by}.` : ''].filter(Boolean).join(' ') || undefined, lat: mid[0], lon: mid[1],
+      id: `${ID}:${id}`, kind, source: ID, title: (rws && road ? `${road}: ` : '') + (why && !title.toLowerCase().includes(why) ? `${title} (${why})` : title), detail: [say && (say.length > 240 ? say.slice(0, 237) + '...' : say), by ? `Reported by ${by}.` : ''].filter(Boolean).join(' ') || undefined, lat: mid[0], lon: mid[1],
       t: Date.parse(tag(x, 'sit:situationVersionTime') ?? '') || now, start: Number.isFinite(start) ? start : undefined, end: Number.isFinite(end) ? end : undefined,
       severity: kind === 'road-closure' || kind === 'crash' ? 1 : 0, basis: future ? 'scheduled' : 'observed', expires: now + (future ? 3 * 3600e3 : 30 * 60e3),
       props: { ...(path ? { path } : {}), authority: by, situation: type, ...(road ? { road } : {}) },
