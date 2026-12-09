@@ -7,9 +7,15 @@ import { inBounds, type CityEvent, type EventKind } from '../../../../shared/mod
  * Wegverkeersgegevens) open data: the current picture (actueel_beeld, incidents and works on the main roads) and the
  * temporary traffic measures municipalities and road authorities file (tijdelijke_verkeersmaatregelen_afsluitingen).
  * Both are DATEX II XML, gzipped. Only situations with a point or line inside the bounds are kept.
+ * Planned works and events come from the planning feed (planningsfeed_wegwerkzaamheden_en_evenementen), the data behind
+ * Rijkswaterstaat's own announcements of road works: about 170 MB unzipped, so it is read once an hour. A situation that
+ * has not started yet is basis "scheduled", with its dates. The text of Rijkswaterstaat's announcement is shown; a
+ * municipality's notes are not, as they can name contractors or people.
  */
 const ID = 'ndw-roads', BASE = 'https://opendata.ndw.nu/';
-const FILES = ['actueel_beeld.xml.gz', 'tijdelijke_verkeersmaatregelen_afsluitingen.xml.gz'];
+const FILES = ['actueel_beeld.xml.gz', 'tijdelijke_verkeersmaatregelen_afsluitingen.xml.gz'], PLANNED = 'planningsfeed_wegwerkzaamheden_en_evenementen.xml.gz';
+let planned: { at: number; ev: CityEvent[] } | undefined;
+const ROAD = /\b([AN]\d{1,3})\b/;
 type P = [number, number];
 const tag = (x: string, t: string) => new RegExp(`<${t}(?: [^>]*)?>([^<]*)</${t}>`).exec(x)?.[1];
 const CAUSE: Record<string, string> = { roadMaintenance: 'road works', roadworks: 'road works', constructionWork: 'construction', accident: 'accident', vehicleObstruction: 'stranded vehicle', event: 'event', publicEvent: 'event', other: '' };
@@ -32,14 +38,20 @@ export function situations(xml: string, now = Date.now()): CityEvent[] {
     else if (type === 'Accident') { kind = 'crash'; title = 'Accident'; }
     else if (type === 'SpeedManagement') { kind = 'traffic'; title = 'Lower speed limit'; }
     else if (type === 'AbnormalTraffic') { kind = 'traffic'; title = 'Traffic jam'; }
+    else if (type === 'PublicEvent') { kind = 'traffic'; title = 'Event on the road'; }
+    else if (type === 'ReroutingManagement') { kind = 'traffic'; title = 'Diversion'; }
     else if (type === 'GeneralNetworkManagement') continue;   // bridge openings and other notices: none found here when tested
     const why = CAUSE[cause] ?? cause.replace(/([A-Z])/g, ' $1').toLowerCase(), by = tag(x, 'com:value'), mid = inside[Math.floor(inside.length / 2)];
+    // Rijkswaterstaat's own public text ("Op de A58 van Tilburg richting Eindhoven is ..."); never a municipality's internal notes
+    const texts = [...x.matchAll(/<com:value lang="nl">([^<]*)<\/com:value>/g)].map((a) => a[1].trim()), rws = id.startsWith('RWS');
+    const road = texts.map((t) => ROAD.exec(t)?.[1]).find(Boolean), say = rws ? texts.find((t) => /^(Op de|Op het|In verband met|Nachtafsluiting|Afsluiting)/.test(t)) : undefined;
+    const future = Number.isFinite(start) && start > now;
     const path = pts.length > 1 ? pts.filter((_, i) => i % Math.ceil(pts.length / 60) === 0 || i === pts.length - 1).map(([a, b]): P => [+a.toFixed(5), +b.toFixed(5)]) : undefined;
     out.push({
-      id: `${ID}:${id}`, kind, source: ID, title: why ? `${title} (${why})` : title, detail: by ? `Reported by ${by}.` : undefined, lat: mid[0], lon: mid[1],
+      id: `${ID}:${id}`, kind, source: ID, title: (rws && road ? `${road}: ` : '') + (why && why !== title.toLowerCase() ? `${title} (${why})` : title), detail: [say && (say.length > 240 ? say.slice(0, 237) + '...' : say), by ? `Reported by ${by}.` : ''].filter(Boolean).join(' ') || undefined, lat: mid[0], lon: mid[1],
       t: Date.parse(tag(x, 'sit:situationVersionTime') ?? '') || now, start: Number.isFinite(start) ? start : undefined, end: Number.isFinite(end) ? end : undefined,
-      severity: kind === 'road-closure' || kind === 'crash' ? 1 : 0, basis: 'observed', expires: now + 30 * 60e3,
-      props: { ...(path ? { path } : {}), authority: by, situation: type },
+      severity: kind === 'road-closure' || kind === 'crash' ? 1 : 0, basis: future ? 'scheduled' : 'observed', expires: now + (future ? 3 * 3600e3 : 30 * 60e3),
+      props: { ...(path ? { path } : {}), authority: by, situation: type, ...(road ? { road } : {}) },
     });
   }
   return out;
@@ -56,6 +68,14 @@ export default defineAdapter({
       const xml = (b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b, { maxOutputLength: 200e6 }) : b).toString('utf8');
       for (const e of situations(xml)) ev.set(e.id, e);
     }
+    if (!planned || Date.now() - planned.at > 3600e3) {
+      try {
+        const b = await ctx.buffer(BASE + PLANNED, { timeoutMs: 120e3, maxBytes: 40e6 });
+        planned = { at: Date.now(), ev: situations(gunzipSync(b, { maxOutputLength: 600e6 }).toString('utf8')) };
+      } catch (e) { ctx.log(`planned works: ${(e as Error).message}`); }
+    }
+    // the current files describe what is on the road now; the plan fills in what is still to come
+    for (const e of planned?.ev ?? []) if (!ev.has(e.id) && (!e.end || e.end > Date.now())) ev.set(e.id, e);
     ctx.setEvents([...ev.values()]);
   },
 });
