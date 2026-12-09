@@ -48,7 +48,7 @@
     ],
     [
       "Lichttoren",
-      "brick",
+      "stone",
       0
     ],
     [
@@ -58,8 +58,8 @@
     ],
     [
       "Catharinakerk|Sint-Catharina",
-      "stone",
-      3
+      "brick",
+      0
     ],
     [
       "Vesteda ?toren",
@@ -78,8 +78,8 @@
     ],
     [
       "Sint-Petrus|Petrusbasiliek|Sint Petrus",
-      "stone",
-      3
+      "brick",
+      0
     ],
     [
       "Raadhuis Oirschot|Oude Raadhuis",
@@ -93,8 +93,8 @@
     ],
     [
       "Sint-Joriskerk|Augustijnenkerk|Sint-Lambertus|Sint Lambertus|Sint-Antonius|Kerk",
-      "stone",
-      3
+      "brick",
+      0
     ]
   ]
 }

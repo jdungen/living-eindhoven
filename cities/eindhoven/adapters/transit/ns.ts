@@ -15,8 +15,16 @@ import { AGENCY } from './_ovapi.ts';
  * The timetable is cut from the national GTFS at bake time (cities/eindhoven/bake/gtfs_cut.py -> <tiles>/nl/rail.json.gz):
  * only trains that call in the area, their stops here with one either side, distances along the track, and the track.
  * It runs a year ahead; bake again to pick up a new timetable.
+ *
+ * With NS_API_KEY set (a key for the NS API portal, apiportal.ns.nl), trains are put where NS says they are: the Virtual
+ * Train API's positions (GPS from the trains, OBIS, or the KV6 messages), basis "observed", with their speed and heading.
+ * Number, destination and delay still come from the timetable and the live updates, joined on the train number; a
+ * position is snapped to the train's track and carried along it by its speed until the next one comes (at most once a
+ * minute, so about 1,440 calls a day). Without the key, or when that call fails, every train is the timetable estimate.
  */
-const ID = 'transit-ns', UPDATES = 'https://gtfs.ovapi.nl/nl/trainUpdates.pb';
+const ID = 'transit-ns', UPDATES = 'https://gtfs.ovapi.nl/nl/trainUpdates.pb', VEHICLES = 'https://gateway.apiportal.ns.nl/virtual-train-api/vehicle';
+type Seen = { lat: number; lon: number; kmh: number; dir: number; acc: number; src: string };
+let seen: { at: number; by: Map<string, Seen> } | undefined;
 type Stop = [id: string, arr: number, dep: number, dist: number];
 interface Doc {
   feed: string; stops: Record<string, [number, number, string]>; routes: Record<string, [string, string, string, string, string]>;
@@ -77,6 +85,15 @@ export default defineAdapter({
     const d = load(); if (!d) throw new Error('no train timetable: bake the city (nl/rail.json.gz is missing from the tiles)');
     let live: Live = new Map(), liveOk = true;
     try { live = updates(await ctx.buffer(UPDATES, { timeoutMs: 20e3 })); } catch (e) { liveOk = false; ctx.log(`train updates: ${(e as Error).message}; timetable only`); }
+    const key = process.env.NS_API_KEY; let posNote = key ? '' : 'NS_API_KEY not set: timetable estimates only.';
+    if (key && (!seen || Date.now() - seen.at > 55e3)) {
+      try {
+        const r = await ctx.json<any>(VEHICLES, { headers: { 'Ocp-Apim-Subscription-Key': key }, timeoutMs: 20e3 }), by = new Map<string, Seen>();
+        for (const t of r?.payload?.treinen ?? []) if (typeof t.lat === 'number' && typeof t.lng === 'number') by.set(String(t.treinNummer), { lat: t.lat, lon: t.lng, kmh: +t.snelheid || 0, dir: +t.richting || 0, acc: +t.horizontaleNauwkeurigheid || 0, src: String(t.bron ?? '') });
+        seen = { at: Date.now(), by };
+      } catch (e) { posNote = `NS positions unavailable (${(e as Error).message}); timetable estimates.`; ctx.log(posNote); }
+    }
+    const obs = key && seen && Date.now() - seen.at < 180e3 ? seen : undefined, placed = new Set<string>();
     const now = Date.now(), out: Entity[] = [];
     for (const back of [0, 1]) {
       const day = localDate(now - back * 86400e3), ymd = day.replace(/-/g, ''), running = doc!.days.get(ymd); if (!running) continue;
@@ -102,18 +119,34 @@ export default defineAdapter({
             dist = stops[i][3] + (stops[i + 1][3] - stops[i][3]) * f; speed = (stops[i + 1][3] - stops[i][3]) / Math.max(1, ev[i + 1][0] - ev[i][1]); ni = i + 1; break;
           }
         }
-        const p = along(d.shapes[shape], dist); if (!p || !inBounds(p[0], p[1], 0.02)) continue;
+        const o = obs?.by.get(num); let p = along(d.shapes[shape], dist), basis: Entity['basis'] = u ? 'estimated' : 'scheduled', spd = speed || undefined, at = now;
+        if (obs && o) {
+          // where NS saw it, on its own track, and on by its speed since
+          const sh = d.shapes[shape], age = (now - obs.at) / 1000; let best = Infinity, bd = 0;
+          for (const q of sh ?? []) { const dd = (q[0] - o.lat) ** 2 + ((q[1] - o.lon) * Math.cos((o.lat * Math.PI) / 180)) ** 2; if (dd < best) { best = dd; bd = q[2]; } }
+          const off = Math.sqrt(best) * 111e3, fw = sh?.length ? along(sh, bd + 1) : undefined, ahead = fw ? Math.abs((((fw[2] - o.dir) % 360) + 540) % 360 - 180) < 90 : true;
+          const q = sh?.length && off < 800 ? along(sh, bd + (ahead ? 1 : -1) * (o.kmh / 3.6) * Math.min(age, 90)) : undefined;
+          p = q ? [q[0], q[1], ahead ? q[2] : (q[2] + 180) % 360] : [o.lat, o.lon, o.dir]; basis = 'observed'; spd = o.kmh / 3.6; at = obs.at;
+        }
+        if (!p || !inBounds(p[0], p[1], 0.02)) continue;
+        placed.add(num);
         const r = d.routes[rid] ?? ['', '', '', '2', ''], delay = Math.round((ev[ni][0] - stops[ni][1]) / 60), next = stops[ni][0];
         out.push({
-          id: `${ID}:${tid}`, kind: 'commuter', source: ID, basis: u ? 'estimated' : 'scheduled', label: `${r[1] || 'Train'} to ${head}`,
-          lat: p[0], lon: p[1], heading: p[2], speed: speed || undefined, t: now, expires: now + 90e3,
+          id: `${ID}:${tid}`, kind: 'commuter', source: ID, basis, label: `${r[1] || 'Train'} to ${head}`,
+          lat: p[0], lon: p[1], heading: p[2], speed: spd, t: at, expires: now + 90e3,
           props: {
             route: rid, routeName: r[2] || r[1], agency: AGENCY[r[0]] ?? r[0], vehicle: num, train: num, headsign: head,
             nextStop: d.stops[next]?.[2], delayMin: u ? delay : undefined, color: r[4] ? '#' + r[4] : undefined,
-            note: u ? 'Placed from the timetable and live delays; the feed has no train positions.' : liveOk ? 'Placed from the timetable; no live times for this train.' : 'Placed from the timetable; live delays unavailable.',
+            note: basis === 'observed' ? `Position from NS (${o!.src}, within about ${Math.round(o!.acc)} m), moved on along the track by its speed.` : (u ? 'Placed from the timetable and live delays.' : liveOk ? 'Placed from the timetable; no live times for this train.' : 'Placed from the timetable; live delays unavailable.') + (posNote ? ' ' + posNote : obs ? ' NS gave no position for this train.' : ''),
           },
         });
       }
+    }
+    // trains NS sees here that the timetable cut does not hold (empty stock, diversions): shown by number only
+    if (obs) for (const [num, o] of obs.by) {
+      if (placed.has(num) || !inBounds(o.lat, o.lon, 0)) continue;
+      out.push({ id: `${ID}:nr${num}`, kind: 'commuter', source: ID, basis: 'observed', label: `Train ${num}`, lat: o.lat, lon: o.lon, heading: o.dir, speed: o.kmh / 3.6, t: obs.at, expires: now + 120e3,
+        props: { vehicle: num, train: num, note: `Position from NS (${o.src}); not in the timetable for this area, so no destination is known.` } });
     }
     ctx.setEntities(out);
   },

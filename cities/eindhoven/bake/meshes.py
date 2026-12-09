@@ -121,22 +121,34 @@ def style(y, use, h, area, roof, name, btype, r):
         if use == 'sportfunctie' and area > 800: return 'industrial', 0
         return ('brick' if r < .45 else 'modern' if r < .8 else 'concrete'), 0
     if use == 'woonfunctie':
-        if y and y < 1945: return ('brick' if r < .72 else 'brownstone'), 0
-        if y and y < 1975: return (('concrete' if r < .55 else 'brick') if h > 11 else ('brick' if r < .85 else 'brownstone')), 0
-        if y and y < 2000: return (('brick' if r < .6 else 'concrete') if h > 15 else ('brick' if r < .88 else 'brownstone')), 0
+        # houses under a pitched roof: half get the brownstone palette for its near-black roof tiles, the other half brick's greys
+        dark = .5 if roof == 'slanted' else .15
+        if y and y < 1945: return ('brownstone' if r < dark + .1 else 'brick'), 0
+        if y and y < 1975: return (('concrete' if r < .55 else 'brick') if h > 11 else ('brownstone' if r < dark else 'brick')), 0
+        if y and y < 2000: return (('brick' if r < .6 else 'concrete') if h > 15 else ('brownstone' if r < dark else 'brick')), 0
         return (('modern' if r < .55 else 'brick' if r < .85 else 'glass') if h > 18 else ('brick' if r < .7 else 'modern')), 0
     if area > 1200 and h < 14: return 'industrial', 0
     if area < 80: return 'brick', 0                                    # garages and sheds: brick in the Netherlands
     return ('brick' if r < .7 else 'modern'), 0
 
+# the year a building went up, for the years slider: 0 (always shown) where the BAG has none or a placeholder (1005)
+THIS_YEAR = int(time.strftime('%Y'))
+def year(y): return int(y) if y and 1200 <= y <= THIS_YEAR else 0
 def rnd01(x, n): return (math.sin(x * 12.9898 + n * 78.233) * 43758.5453) % 1.0
 class BMesh:
-    def __init__(s): s.p = []; s.a = []; s.i = []; s.n = 0
-    def add(s, v, base, sty, rnd, idx, top, ox, on, tint=0):
+    def __init__(s): s.p = []; s.a = []; s.i = []; s.n = 0; s.y = []
+    def add(s, v, base, sty, rnd, idx, top, ox, on, tint=0, yr=0):
         q = np.empty((len(v), 4), 'i2'); q[:, 0] = np.clip(np.round((v[:, 0] - ox) * Q), -32767, 32767); q[:, 1] = np.clip(np.round(v[:, 2] * Q), -32767, 32767)
         q[:, 2] = np.clip(np.round(-(v[:, 1] - on) * Q), -32767, 32767); q[:, 3] = np.clip(np.round((v[:, 2] - base) * 8), -32767, 32767)
         a = np.tile(np.array([sty, int(rnd * 255), min(255, int(round(top - base))), tint], 'u1'), (len(v), 1))
-        s.p.append(q); s.a.append(a); s.i.append(np.asarray(idx, 'i8').reshape(-1) + s.n); s.n += len(v)
+        s.p.append(q); s.a.append(a); s.i.append(np.asarray(idx, 'i8').reshape(-1) + s.n); s.n += len(v); s.y.append(np.full(len(v), yr, 'u2'))
+    def years(s, path):
+        """years/<kind>/<tx>_<ty>.bin.gz: runs of [count, year] as uint16 pairs in vertex order (web/src/engine/tiles.ts)."""
+        y = np.concatenate(s.y); cut = np.flatnonzero(np.diff(y)) + 1; st = np.concatenate([[0], cut]); en = np.concatenate([cut, [len(y)]]); o = []
+        for a, b in zip(st, en):
+            while b - a > 65535: o += [65535, int(y[a])]; a += 65535
+            o += [int(b - a), int(y[a])]
+        os.makedirs(os.path.dirname(path), exist_ok=True); open(path, 'wb').write(gzip.compress(np.array(o, '<u2').tobytes(), 9, mtime=0)); return int((y > 0).sum()), len(y)
     def secs(s):
         if not s.n: return {}
         i = np.concatenate(s.i).astype('u4'); i = i.astype('u2') if s.n < 65536 else i
@@ -183,14 +195,14 @@ def building_tile(key):
     def rec(bounds, z0, top, name):
         k = names.setdefault(name, len(names) + 1) if name else 0
         info.append([round((bounds[0] - ox) * 4), round((bounds[1] - on) * 4), round((bounds[2] - ox) * 4), round((bounds[3] - on) * 4), round(z0 * 4), round(top * 4), k])
-    def block(foot, z0, top, sty, r, tint=0):
+    def block(foot, z0, top, sty, r, tint=0, yr=0):
         o = obb(foot)
         if o is None: return
         c, ar = o
         if foot.area / max(ar, 1) > 0.72 or foot.area < 350: v, i = extrude(Polygon(c), z0, top, 3)
         else:
             s = foot.simplify(2.5); s = s if (s.is_valid and s.geom_type == 'Polygon') else Polygon(c); v, i = extrude(Polygon(s.exterior), z0, top, 3)
-        M.add(v, z0, sty, r, i, top, ox, on, tint); tall.append((v, z0, sty, r, i, top, foot.area, tint))
+        M.add(v, z0, sty, r, i, top, ox, on, tint, yr); tall.append((v, z0, sty, r, i, top, foot.area, tint, yr))
     for b in BY.get(key, []):
         v = b['v'].astype('f8'); f = b['f']; fp = b['fp']; c = shapely.get_coordinates(fp)
         if not len(c): continue
@@ -198,14 +210,14 @@ def building_tile(key):
         h = max(2.0, b['top'] - mv); top = z0 + h; r = rnd01(*c.mean(0)); area = fp.area
         nm, bt = name_at(fp); sty_n, tint = style(b['y'], USE.get(b['id']), h, area, b['roof'], nm, bt, r); sty = STY[sty_n]
         if np.abs(v[:, :2] - [ox, on]).max() > 2040: continue
-        B.add(v, z0, sty, r, f, top, ox, on, tint); rec(fp.bounds, z0, top, nm); cnt['lod' + (b['lod'] or '?')] += 1
+        yr = year(b['y']); B.add(v, z0, sty, r, f, top, ox, on, tint, yr); rec(fp.bounds, z0, top, nm); cnt['lod' + (b['lod'] or '?')] += 1
         if h > 26 or area > 2200 or tint or (len(f) > 300 and h > 14):
             vs, fs = cluster(v, f, 1.1 if h > 60 else 1.5) if len(f) > 120 else (v, f)
-            M.add(vs, z0, sty, r, fs, top, ox, on, tint); tall.append((vs, z0, sty, r, fs, top, area, tint))
+            M.add(vs, z0, sty, r, fs, top, ox, on, tint, yr); tall.append((vs, z0, sty, r, fs, top, area, tint, yr))
         else:
             mid = (b['h70'] - mv) if b['roof'] == 'slanted' else h
             for p in polys(fp):
-                if p.area > 5: block(p, z0, z0 + max(2.0, mid), sty, r, tint)
+                if p.area > 5: block(p, z0, z0 + max(2.0, mid), sty, r, tint, yr)
     for hgt, sub, cls, name, g in OV.get(key, []):
         h = float(hgt) if hgt and hgt > 2 else (3.0 if g.area < 40 else 6.5 if g.area < 400 else 8.0); r = rnd01(*shapely.get_coordinates(g.centroid)[0])
         for p in polys(g):
@@ -220,7 +232,8 @@ def building_tile(key):
     nl = [''] * (len(names) + 1)
     for k, v in names.items(): nl[v] = k
     codec.write(f'{OUT}/b/{tx}_{ty}.bin', {'names': nl}, {**B.secs(), 'info': np.clip(np.array(info), -32767, 32767).astype('i2')})
-    if M.n: codec.write(f'{OUT}/m/{tx}_{ty}.bin', {}, M.secs())
+    if M.n: codec.write(f'{OUT}/m/{tx}_{ty}.bin', {}, M.secs()); cnt['ym'] += M.years(f'{OUT}/years/m/{tx}_{ty}.bin.gz')[0]
+    d_, n_ = B.years(f'{OUT}/years/b/{tx}_{ty}.bin.gz'); cnt['yb'] += d_; cnt['vb'] += n_
     keep = [t for t in tall if t[5] - t[1] > 10 or t[6] > 320]
     return key, (B.n, M.n), keep, cnt
 
@@ -247,7 +260,7 @@ if __name__ == '__main__':
     log('Overture kept', sum(len(v) for v in OV.values()), 'of', len(rows))
     L = pickle.load(open(f'{G}/osm/layers.pkl', 'rb')); ob = [(g, nm, bt) for g, bt, nm, *_ in L.get('osm_building', []) if nm or (bt and bt != 'yes')]
     OSMN = ([(nm, bt) for _, nm, bt in ob], shapely.STRtree([g for g, _, _ in ob])); del L
-    for d in 'bml':
+    for d in ['b', 'm', 'l', 'years/b', 'years/m', 'years/l']:
         for fn in glob.glob(f'{OUT}/{d}/*.bin.gz'): os.remove(fn)
     keys = sorted(set(BY) | set(OV)); man = {'b': [], 'm': [], 'l': []}; far = collections.defaultdict(list); tot = collections.Counter()
     with Pool(4) as p:
@@ -259,7 +272,12 @@ if __name__ == '__main__':
             if k % 100 == 0: log('tiles', k, '/', len(keys), dict(tot))
     for (tx, ty), items in far.items():
         B = BMesh(); ox, on = tx * 4000 + 2000, ty * 4000 + 2000
-        for v, z0, sty, r, i, top, a, tint in items: B.add(v, z0, sty, r, i, top, ox, on, tint)
-        if B.n: codec.write(f'{OUT}/l/{tx}_{ty}.bin', {}, B.secs()); man['l'].append([tx, ty]); tot['lv'] += B.n
+        for v, z0, sty, r, i, top, a, tint, yr in items: B.add(v, z0, sty, r, i, top, ox, on, tint, yr)
+        if B.n: codec.write(f'{OUT}/l/{tx}_{ty}.bin', {}, B.secs()); B.years(f'{OUT}/years/l/{tx}_{ty}.bin.gz'); man['l'].append([tx, ty]); tot['lv'] += B.n
+    import hashlib; H = hashlib.sha256()
+    for fn in sorted(glob.glob(f'{OUT}/years/*/*.bin.gz')): H.update(open(fn, 'rb').read())
+    ys = np.array([year(b['y']) for bs in BY.values() for b in bs]); ys = ys[ys > 0]; yfrom = int(np.percentile(ys, 0.5) // 50 * 50)
+    log('years: dated', len(ys), 'undated or placeholder', sum(len(v) for v in BY.values()) - len(ys), 'from', yfrom)
+    json.dump(dict(v=H.hexdigest()[:10], built=time.strftime('%Y-%m-%d'), **{'from': yfrom}, to=int(time.strftime('%Y')), tiles={k: [f'{a}_{b}' for a, b in man[k]] for k in 'bml'}), open(f'{OUT}/years/meta.json', 'w'))
     META['tiles'].update(man); json.dump(META, open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
     log('done', dict(tot), {k: len(v) for k, v in man.items()})
