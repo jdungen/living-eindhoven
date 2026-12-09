@@ -40,6 +40,13 @@
       ]
     ]
   },
+  "transit": [
+    {
+      "id": "ovapi",
+      "name": "Bravo buses (Hermes, Arriva)",
+      "vehicles": "https://gtfs.ovapi.nl/nl/vehiclePositions.pb"
+    }
+  ],
   "view": {
     "open": {
       "x": 0,
@@ -60,8 +67,8 @@
     [
       "Eindhoven centre",
       {
-        "x": 700,
-        "z": 100,
+        "x": 650,
+        "z": 150,
         "dist": 3800,
         "az": 20,
         "tilt": 36
@@ -70,9 +77,9 @@
     [
       "Eindhoven Centraal",
       {
-        "x": 800,
-        "z": -189,
-        "dist": 1800,
+        "x": 683,
+        "z": -152,
+        "dist": 1600,
         "az": 200,
         "tilt": 38
       }
@@ -80,19 +87,29 @@
     [
       "Strijp-S",
       {
-        "x": -953,
-        "z": -790,
+        "x": -950,
+        "z": -800,
         "dist": 2200,
         "az": 30,
         "tilt": 36
       }
     ],
     [
+      "Evoluon",
+      {
+        "x": -1588,
+        "z": -213,
+        "dist": 1200,
+        "az": 20,
+        "tilt": 34
+      }
+    ],
+    [
       "Eindhoven Airport",
       {
-        "x": -6619,
-        "z": -946,
-        "dist": 4200,
+        "x": -6000,
+        "z": -1500,
+        "dist": 4500,
         "az": 45,
         "tilt": 34
       }
@@ -100,19 +117,19 @@
     [
       "Oirschot, the Markt",
       {
-        "x": -10902,
-        "z": -7043,
-        "dist": 1600,
+        "x": -11223,
+        "z": -6861,
+        "dist": 900,
         "az": 20,
-        "tilt": 38
+        "tilt": 40
       }
     ],
     [
       "Oirschot",
       {
-        "x": -10900,
-        "z": -7000,
-        "dist": 4500,
+        "x": -11200,
+        "z": -6900,
+        "dist": 4000,
         "az": 20,
         "tilt": 40
       }
@@ -129,6 +146,64 @@
     ]
   ],
   "text": {
-    "standing": "An independent experiment. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions."
+    "picture": "Eindhoven's centre and station as a 3D miniature, with the village of Oirschot to the north-west",
+    "searchHint": "Try “Evoluon”, “Strijp”, “Oirschot”, “401” or “Intercity”.",
+    "buildingCore": "Form: 3D BAG (TU Delft 3D geoinformation group and 3DGI, CC BY 4.0), measured from AHN laser scans",
+    "buildingRest": "Footprints: BAG (Kadaster, CC0) through the 3D BAG; where it has none, OpenStreetMap and Overture, with estimated heights",
+    "form": "Building footprints and roof heights are measured; roofs are simplified to flat or gabled, and colours, windows and trees are stylized.",
+    "more": [
+      "Click a building for what the BAG, the national register of buildings and addresses, says about it: the year it was built, what it is used for, how many homes it holds and its address.",
+      "Buses are where their operators report them. Trains are placed from the timetable and their live delays, because the open Dutch feeds carry no train positions.",
+      "Street trees and street lamps are the ones the municipalities record in the BGT, with OpenStreetMap's beside them."
+    ],
+    "credits": [
+      "Buildings: ",
+      [
+        "3D BAG",
+        "https://3dbag.nl/"
+      ],
+      " (CC BY 4.0) and the BAG (Kadaster, CC0). Ground: ",
+      [
+        "AHN",
+        "https://www.ahn.nl/"
+      ],
+      " (CC0). Trees and lamps: BGT (CC BY 4.0). Districts: CBS Wijk- en Buurtkaart 2024 (CC BY 4.0), all through ",
+      [
+        "PDOK",
+        "https://www.pdok.nl/"
+      ],
+      ". Map: © ",
+      [
+        "OpenStreetMap contributors",
+        "https://www.openstreetmap.org/copyright"
+      ],
+      " (ODbL), Overture Maps Foundation. Transit: ",
+      [
+        "OVapi",
+        "https://gtfs.ovapi.nl/"
+      ],
+      " national GTFS and GTFS-realtime (CC0; line shapes ODbL), from the operators' NDOV data. Aircraft: ",
+      [
+        "adsb.fi",
+        "https://adsb.fi/"
+      ],
+      " and ",
+      [
+        "adsb.lol",
+        "https://adsb.lol/"
+      ],
+      " (ODbL). Weather: ",
+      [
+        "Open-Meteo",
+        "https://open-meteo.com/"
+      ],
+      " (CC BY 4.0). Ships: Open Waters. Sky: CelesTrak, NASA JPL. Earthquakes: USGS. Wildlife: ",
+      [
+        "iNaturalist",
+        "https://www.inaturalist.org/"
+      ],
+      ". "
+    ],
+    "standing": "An independent experiment. Not affiliated with or endorsed by the municipalities, NS, Hermes, Arriva, Bravo or any data provider. Train positions are estimates. Not for navigation, safety or travel decisions."
   }
 }

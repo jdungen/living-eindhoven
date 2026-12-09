@@ -1,0 +1,120 @@
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { join } from 'node:path';
+import { defineAdapter, localDate, localTime } from '../../../../server/src/core/adapter.ts';
+import { tilesDir } from '../../../../server/src/core/load.ts';
+import { inBounds, type Entity } from '../../../../shared/model.ts';
+import { pb } from '../../../../server/src/adapters/transit/_gtfs.ts';
+import { AGENCY } from './_ovapi.ts';
+
+/**
+ * Trains through Eindhoven, Best and the rest of the area. The Dutch open feeds have no train positions, so this places
+ * each train on its track from the timetable and moves it by the live delays in OVapi's GTFS-realtime train updates:
+ * basis "estimated" when the train has live times, "scheduled" when it has none. Cancelled trains are left out.
+ *
+ * The timetable is cut from the national GTFS at bake time (cities/eindhoven/bake/gtfs_cut.py -> <tiles>/nl/rail.json.gz):
+ * only trains that call in the area, their stops here with one either side, distances along the track, and the track.
+ * It runs a year ahead; bake again to pick up a new timetable.
+ */
+const ID = 'transit-ns', UPDATES = 'https://gtfs.ovapi.nl/nl/trainUpdates.pb';
+type Stop = [id: string, arr: number, dep: number, dist: number];
+interface Doc {
+  feed: string; stops: Record<string, [number, number, string]>; routes: Record<string, [string, string, string, string, string]>;
+  services: Record<string, string[]>; shapes: Record<string, [number, number, number][]>;
+  trips: [id: string, route: string, service: string, num: string, headsign: string, shape: string, rt: string, stops: Stop[]][];
+}
+let doc: { at: number; d: Doc; days: Map<string, Set<string>> } | undefined;
+function load(): Doc | undefined {
+  const f = join(tilesDir(), 'nl/rail.json.gz');
+  if (!existsSync(f)) return undefined;
+  const m = statSync(f).mtimeMs;
+  if (!doc || doc.at !== m) {
+    const d = JSON.parse(gunzipSync(readFileSync(f)).toString('utf8')) as Doc, days = new Map<string, Set<string>>();
+    for (const [s, ds] of Object.entries(d.services)) for (const x of ds) (days.get(x) ?? days.set(x, new Set()).get(x)!).add(s);
+    doc = { at: m, d, days };
+  }
+  return doc.d;
+}
+
+/** trip id -> live delays (seconds) by stop, in the order given, or 'cancelled' */
+type Live = Map<string, 'cancelled' | { stop: string; arr?: number; dep?: number; skip: boolean }[]>;
+function updates(buf: Buffer): Live {
+  const out: Live = new Map();
+  const m = (x: Map<number, any[]> | undefined, n: number) => { const v = x?.get(n)?.[0]; return Buffer.isBuffer(v) ? pb(v) : undefined; };
+  const s = (x: Map<number, any[]> | undefined, n: number) => { const v = x?.get(n)?.[0]; return Buffer.isBuffer(v) ? v.toString('utf8') : undefined; };
+  const n = (x: Map<number, any[]> | undefined, k: number) => { const v = x?.get(k)?.[0]; return typeof v === 'number' ? v : undefined; };
+  // delays are int32 varints: a negative one arrives as a 64-bit two's complement
+  const i32 = (v: number | undefined) => (v == null ? undefined : v > 2 ** 31 ? v - 2 ** 64 : v);
+  for (const e of pb(buf).get(2) ?? []) {
+    if (!Buffer.isBuffer(e)) continue;
+    const tu = m(pb(e), 3), trip = m(tu, 1), id = s(trip, 1); if (!tu || !id) continue;
+    if (n(trip, 4) === 3) { out.set(id, 'cancelled'); continue; }
+    out.set(id, (tu.get(2) ?? []).filter(Buffer.isBuffer).map((b) => {
+      const u = pb(b as Buffer);
+      return { stop: s(u, 4) ?? '', arr: i32(n(m(u, 2), 1)), dep: i32(n(m(u, 3), 1)), skip: n(u, 5) === 1 };
+    }));
+  }
+  return out;
+}
+
+/** point and heading at a distance along a shape of [lat, lon, dist] */
+function along(sh: [number, number, number][], d: number): [number, number, number] | undefined {
+  if (!sh?.length) return undefined;
+  let lo = 0, hi = sh.length - 1;
+  if (d <= sh[0][2]) hi = 1; else if (d >= sh[hi][2]) lo = hi - 1;
+  else while (hi - lo > 1) { const k = (lo + hi) >> 1; if (sh[k][2] <= d) lo = k; else hi = k; }
+  const a = sh[lo], b = sh[Math.min(hi, sh.length - 1)]; if (!b) return [a[0], a[1], 0];
+  const f = b[2] > a[2] ? Math.min(1, Math.max(0, (d - a[2]) / (b[2] - a[2]))) : 0;
+  const hd = (Math.atan2((b[1] - a[1]) * Math.cos((a[0] * Math.PI) / 180), b[0] - a[0]) * 180) / Math.PI;
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, (hd + 360) % 360];
+}
+
+export default defineAdapter({
+  id: ID,
+  intervalMs: 30e3,
+  staleAfterMs: 240e3,
+  async poll(ctx) {
+    const d = load(); if (!d) throw new Error('no train timetable: bake the city (nl/rail.json.gz is missing from the tiles)');
+    let live: Live = new Map(), liveOk = true;
+    try { live = updates(await ctx.buffer(UPDATES, { timeoutMs: 20e3 })); } catch (e) { liveOk = false; ctx.log(`train updates: ${(e as Error).message}; timetable only`); }
+    const now = Date.now(), out: Entity[] = [];
+    for (const back of [0, 1]) {
+      const day = localDate(now - back * 86400e3), ymd = day.replace(/-/g, ''), running = doc!.days.get(ymd); if (!running) continue;
+      // GTFS times count from noon minus 12 hours, which is midnight except on the two days the clocks change
+      const base = localTime(`${day} 12:00`)! - 12 * 3600e3, sNow = (now - base) / 1000;
+      for (const [tid, rid, sid, num, head, shape, , stops] of d.trips) {
+        if (!running.has(sid) || sNow < stops[0][1] - 1800 || sNow > stops[stops.length - 1][2] + 3600) continue;
+        const u = live.get(tid); if (u === 'cancelled') continue;
+        // a delay holds for the stops after it until another is given (GTFS-realtime propagation)
+        const by = new Map((u ?? []).map((x) => [x.stop, x])); let carry = 0; const ev: [number, number][] = [];
+        const first = stops.map((st) => by.get(st[0])).find((x) => x && (x.arr ?? x.dep) != null);
+        carry = first ? (first.arr ?? first.dep)! : 0;
+        for (const st of stops) {
+          const x = by.get(st[0]); const a: number = x?.arr ?? x?.dep ?? carry, dp: number = x?.dep ?? x?.arr ?? a; carry = dp;
+          ev.push([st[1] + a, Math.max(st[1] + a, st[2] + dp)]);
+        }
+        if (sNow < ev[0][1] || sNow > ev[ev.length - 1][0]) continue;
+        let dist = stops[0][3], speed = 0, ni: number = stops.length - 1;
+        for (let i = 0; i < stops.length; i++) {
+          if (sNow <= ev[i][1]) { dist = stops[i][3]; ni = i; break; }
+          if (i + 1 < stops.length && sNow < ev[i + 1][0]) {
+            const f = (sNow - ev[i][1]) / Math.max(1, ev[i + 1][0] - ev[i][1]);
+            dist = stops[i][3] + (stops[i + 1][3] - stops[i][3]) * f; speed = (stops[i + 1][3] - stops[i][3]) / Math.max(1, ev[i + 1][0] - ev[i][1]); ni = i + 1; break;
+          }
+        }
+        const p = along(d.shapes[shape], dist); if (!p || !inBounds(p[0], p[1], 0.02)) continue;
+        const r = d.routes[rid] ?? ['', '', '', '2', ''], delay = Math.round((ev[ni][0] - stops[ni][1]) / 60), next = stops[ni][0];
+        out.push({
+          id: `${ID}:${tid}`, kind: 'commuter', source: ID, basis: u ? 'estimated' : 'scheduled', label: `${r[1] || 'Train'} to ${head}`,
+          lat: p[0], lon: p[1], heading: p[2], speed: speed || undefined, t: now, expires: now + 90e3,
+          props: {
+            route: rid, routeName: r[2] || r[1], agency: AGENCY[r[0]] ?? r[0], vehicle: num, train: num, headsign: head,
+            nextStop: d.stops[next]?.[2], delayMin: u ? delay : undefined, color: r[4] ? '#' + r[4] : undefined,
+            note: u ? 'Placed from the timetable and live delays; the feed has no train positions.' : liveOk ? 'Placed from the timetable; no live times for this train.' : 'Placed from the timetable; live delays unavailable.',
+          },
+        });
+      }
+    }
+    ctx.setEntities(out);
+  },
+});
