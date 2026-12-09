@@ -3,12 +3,24 @@
   "id": "eindhoven",
   "name": "Eindhoven",
   "title": "Living Eindhoven",
-  "region": "Eindhoven",
-  "description": "A miniature Eindhoven that runs on the real city's data.",
+  "region": "Eindhoven and Oirschot",
+  "description": "A miniature of Eindhoven and the village of Oirschot in North Brabant, with the airport between them, kept moving by live public data.",
   "tz": "Europe/Amsterdam",
-  "center": { "lat": 51.4416, "lon": 5.4697 },
-  "bounds": { "south": 51.3427, "west": 5.3112, "north": 51.5405, "east": 5.6282 },
-  "air": { "lat": 51.45, "lon": 5.37, "nm": 40 },
+  "center": {
+    "lat": 51.4416,
+    "lon": 5.4697
+  },
+  "bounds": {
+    "south": 51.3427,
+    "west": 5.22,
+    "north": 51.56,
+    "east": 5.6282
+  },
+  "air": {
+    "lat": 51.45,
+    "lon": 5.37,
+    "nm": 40
+  },
   "airport": {
     "icao": "EHEH",
     "iata": "EIN",
@@ -16,23 +28,104 @@
     "lat": 51.4501,
     "lon": 5.3745,
     "groundM": 23,
-    "geoidM": 0,
+    "geoidM": 44,
     "runways": [
-      ["03", 51.4390983581543, 5.362130165100098, "21", 51.46120071411133, 5.386889934539795]
+      [
+        "03",
+        51.4390983581543,
+        5.362130165100098,
+        "21",
+        51.46120071411133,
+        5.386889934539795
+      ]
     ]
   },
   "view": {
-    "open": { "x": 0, "z": 600, "dist": 5200, "az": 20, "tilt": 30 },
-    "openPhone": { "x": 0, "z": 600, "dist": 6800, "az": 20, "tilt": 32 }
+    "open": {
+      "x": 0,
+      "z": 600,
+      "dist": 5200,
+      "az": 20,
+      "tilt": 30
+    },
+    "openPhone": {
+      "x": 0,
+      "z": 600,
+      "dist": 6800,
+      "az": 20,
+      "tilt": 32
+    }
   },
   "places": [
     [
-      "Centre",
-      { "x": 0, "z": 0, "dist": 4500, "az": 20, "tilt": 36 }
+      "Eindhoven centre",
+      {
+        "x": 700,
+        "z": 100,
+        "dist": 3800,
+        "az": 20,
+        "tilt": 36
+      }
     ],
     [
-      "Whole city",
-      { "x": 0, "z": 0, "dist": 24200, "az": 0, "tilt": 50 }
+      "Eindhoven Centraal",
+      {
+        "x": 800,
+        "z": -189,
+        "dist": 1800,
+        "az": 200,
+        "tilt": 38
+      }
+    ],
+    [
+      "Strijp-S",
+      {
+        "x": -953,
+        "z": -790,
+        "dist": 2200,
+        "az": 30,
+        "tilt": 36
+      }
+    ],
+    [
+      "Eindhoven Airport",
+      {
+        "x": -6619,
+        "z": -946,
+        "dist": 4200,
+        "az": 45,
+        "tilt": 34
+      }
+    ],
+    [
+      "Oirschot, the Markt",
+      {
+        "x": -10902,
+        "z": -7043,
+        "dist": 1600,
+        "az": 20,
+        "tilt": 38
+      }
+    ],
+    [
+      "Oirschot",
+      {
+        "x": -10900,
+        "z": -7000,
+        "dist": 4500,
+        "az": 20,
+        "tilt": 40
+      }
+    ],
+    [
+      "Whole area",
+      {
+        "x": -3171,
+        "z": -1090,
+        "dist": 31000,
+        "az": 0,
+        "tilt": 50
+      }
     ]
   ],
   "text": {
