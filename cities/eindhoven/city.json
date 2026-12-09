@@ -1,0 +1,41 @@
+{
+  "v": 1,
+  "id": "eindhoven",
+  "name": "Eindhoven",
+  "title": "Living Eindhoven",
+  "region": "Eindhoven",
+  "description": "A miniature Eindhoven that runs on the real city's data.",
+  "tz": "Europe/Amsterdam",
+  "center": { "lat": 51.4416, "lon": 5.4697 },
+  "bounds": { "south": 51.3427, "west": 5.3112, "north": 51.5405, "east": 5.6282 },
+  "air": { "lat": 51.45, "lon": 5.37, "nm": 40 },
+  "airport": {
+    "icao": "EHEH",
+    "iata": "EIN",
+    "name": "Eindhoven",
+    "lat": 51.4501,
+    "lon": 5.3745,
+    "groundM": 23,
+    "geoidM": 0,
+    "runways": [
+      ["03", 51.4390983581543, 5.362130165100098, "21", 51.46120071411133, 5.386889934539795]
+    ]
+  },
+  "view": {
+    "open": { "x": 0, "z": 600, "dist": 5200, "az": 20, "tilt": 30 },
+    "openPhone": { "x": 0, "z": 600, "dist": 6800, "az": 20, "tilt": 32 }
+  },
+  "places": [
+    [
+      "Centre",
+      { "x": 0, "z": 0, "dist": 4500, "az": 20, "tilt": 36 }
+    ],
+    [
+      "Whole city",
+      { "x": 0, "z": 0, "dist": 24200, "az": 0, "tilt": 50 }
+    ]
+  ],
+  "text": {
+    "standing": "An independent experiment. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions."
+  }
+}
