@@ -299,6 +299,30 @@
   "adapter": "cities/eindhoven/bake.sh"
  },
  {
+  "id": "bake-rivm-gezondheid",
+  "name": "RIVM Gezondheid per wijk en buurt (health estimates for the data layer)",
+  "provider": "RIVM, from the Gezondheidsmonitor Volwassenen en Ouderen of the GGD'en, CBS and RIVM",
+  "category": "statistics",
+  "docs": "https://statline.rivm.nl/portal.html?_la=nl&_catalog=RIVM&tableId=50150NED",
+  "endpoint": "https://dataderden.cbs.nl/ODataApi/odata/50150NED/TypedDataSet",
+  "dataType": "OData, JSON",
+  "coverage": "The bounds",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; fetched once per bake",
+  "updateFrequency": "every four years (2012, 2016, 2020, 2022, 2024; next mid-2029)",
+  "observedLatency": null,
+  "license": "CC BY 4.0",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-10",
+   "result": "table answers with figures for Eindhoven's neighbourhoods (BU0772...)"
+  },
+  "limitations": "Model estimates (small area estimation, XGBoost) for adults 18+, not counts; some indicators were not asked every year. Brabantscan.nl shows similar figures but has no open licence or API, so it is not used.",
+  "adapter": "cities/eindhoven/bake/gezondheid.py"
+ },
+ {
   "id": "kadaster-parcels",
   "name": "Cadastral parcels (kadastrale kaart), relayed a cell at a time for the data layer",
   "provider": "Kadaster, via PDOK",

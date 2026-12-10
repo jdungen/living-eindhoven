@@ -3,8 +3,8 @@
   "id": "eindhoven",
   "name": "Eindhoven",
   "title": "Living Eindhoven",
-  "region": "Eindhoven and Oirschot",
-  "description": "A miniature of Eindhoven and the village of Oirschot in North Brabant, with the airport between them, kept moving by live public data.",
+  "region": "Eindhoven, Helmond and Oirschot",
+  "description": "A miniature of Eindhoven, Helmond and the village of Oirschot in North Brabant, with the airport between them, kept moving by live public data.",
   "by": {
     "name": "Jan van den Dungen",
     "url": "https://vandendungen.com/"
@@ -23,7 +23,7 @@
     "south": 51.3427,
     "west": 5.22,
     "north": 51.56,
-    "east": 5.6282
+    "east": 5.745
   },
   "air": {
     "lat": 51.45,
@@ -230,11 +230,31 @@
       }
     ],
     [
+      "Automotive Campus, Helmond",
+      {
+        "x": 10631,
+        "z": -3671,
+        "dist": 1200,
+        "az": 20,
+        "tilt": 40
+      }
+    ],
+    [
+      "Helmond",
+      {
+        "x": 12925,
+        "z": -4116,
+        "dist": 4000,
+        "az": 0,
+        "tilt": 40
+      }
+    ],
+    [
       "Whole area",
       {
-        "x": -3171,
+        "x": 890,
         "z": -1090,
-        "dist": 31000,
+        "dist": 38000,
         "az": 0,
         "tilt": 50
       }
@@ -242,7 +262,7 @@
   ],
   "text": {
     "picture": "Eindhoven's centre and station as a 3D miniature, with the village of Oirschot to the north-west",
-    "searchHint": "Try “Evoluon”, “Strijp”, “Oirschot”, “401” or “Intercity”.",
+    "searchHint": "Try “Evoluon”, “Strijp”, “Oirschot”, “Helmond”, “401” or “Intercity”.",
     "buildingCore": "Form: 3D BAG LoD2.2 models (TU Delft 3D geoinformation group and 3DGI, CC BY 4.0), measured from AHN laser scans",
     "buildingRest": "Footprints: BAG (Kadaster, CC0) through the 3D BAG; where it has none, OpenStreetMap and Overture, with estimated heights",
     "form": "Buildings are the 3D BAG's measured LoD2.2 models, with their roofs, dormers and towers; colours, windows and trees are stylized, and the material of each building is chosen from its age and use in the BAG.",
@@ -263,7 +283,7 @@
         "AHN",
         "https://www.ahn.nl/"
       ],
-      " (CC0). Streets, squares, trees and lamps: BGT (CC BY 4.0). Parcels: Kadaster, kadastrale kaart (CC BY 4.0). Districts and neighbourhood figures: CBS Wijk- en Buurtkaart and Kerncijfers wijken en buurten (CC BY 4.0), all through ",
+      " (CC0). Streets, squares, trees and lamps: BGT (CC BY 4.0). Parcels: Kadaster, kadastrale kaart (CC BY 4.0). Health per neighbourhood: RIVM estimates from the Gezondheidsmonitor Volwassenen en Ouderen, GGD'en/CBS/RIVM (CC BY 4.0). Districts and neighbourhood figures: CBS Wijk- en Buurtkaart and Kerncijfers wijken en buurten (CC BY 4.0), all through ",
       [
         "PDOK",
         "https://www.pdok.nl/"
@@ -298,8 +318,7 @@
         "adsb.lol",
         "https://adsb.lol/"
       ],
-      " (ODbL); aircraft at the stands estimated from the arrivals and departures of "
-      ,
+      " (ODbL); aircraft at the stands estimated from the arrivals and departures of ",
       [
         "Eindhoven Airport",
         "https://www.eindhovenairport.nl/en/arrivals-departures"
