@@ -56,6 +56,12 @@ De buurtcijfers zitten niet in de tegels: `cities/eindhoven/bake/cbs.py` schrijf
 Aan het eind draait `cbs.py` ook `bake/gezondheid.py`, dat het thema Gezondheid (RIVM, tabel 50150NED) toevoegt;
 alleen dat deel verversen kan met `python3 cities/eindhoven/bake/gezondheid.py` (alleen de standaardbibliotheek).
 
+De hoofdbestemmingen (datalaag, keuze Bestemming) schrijft `cities/eindhoven/bake/bestemming.py` naar
+`static/stats/bestemming.{json,png}`, op hetzelfde raster als de buurten. Het script vraagt een sleutel van Ruimtelijke
+plannen v4 (`RUIMTELIJKE_PLANNEN_API_KEY` of `~/.living-eindhoven-ruimtelijke-plannen-key` op de Mac mini) en bewaart de
+antwoorden in `.geo/ruimtelijke-plannen`. De app heeft de sleutel niet nodig. Draaien:
+`CITY=eindhoven PYTHONPATH=tools/bake .geo/venv-world/bin/python cities/eindhoven/bake/bestemming.py`.
+
 ## Wat er op 10 december is gebouwd
 
 - **Straten en pleinen** uit de ingemeten wegvlakken van de BGT (asfalt, klinkers, stoeptegels, pleinbestrating, rode
@@ -90,9 +96,7 @@ alleen dat deel verversen kan met `python3 cities/eindhoven/bake/gezondheid.py` 
 
 ## Wat Jan nog wil
 
-1. **Bestemming** (wonen, bedrijven, horeca, groen per vlak). De open kaartdienst bestaat niet meer. Jan vraagt een
-   sleutel aan via https://developer.omgevingswet.overheid.nl/formulieren/api-key-aanvragen-0/ (API "Ruimtelijke
-   plannen opvragen", v4) en zet die in de sleutelhanger als `ruimtelijke-plannen-api-key`.
+1. **Bestemming**: gebouwd (bake/bestemming.py, zie boven). Sleutel aangevraagd op 10-12-2026, staat in Keeper.
 2. **Google-fotomodus** naast het eigen model (Photorealistic 3D Tiles). Vraagt een Google Maps-sleutel met
    betaalaccount; voorwaarden en kosten eerst lezen.
 3. **Echt verkeer** uit de meetlussen van het NDW; de engine volgt al entiteiten van het soort `roadsegment`.

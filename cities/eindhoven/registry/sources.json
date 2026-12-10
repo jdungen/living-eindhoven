@@ -485,5 +485,25 @@
   "auth": "RapidAPI key",
   "license": "RapidAPI terms plus the provider's; the provider's source and right to relicense the messages are not stated",
   "limitations": "Not built: needs a RapidAPI key (none available, none invented) and the provenance of the messages is unclear."
+ },
+ {
+  "id": "bake-ruimtelijke-plannen",
+  "name": "Main zoning (enkelbestemming) of the plans in force, for the data layer",
+  "provider": "DSO / Informatiehuis Ruimte, API Ruimtelijke plannen opvragen v4",
+  "category": "land",
+  "docs": "https://developer.omgevingswet.overheid.nl/",
+  "endpoint": "https://ruimte.omgevingswet.overheid.nl/ruimtelijke-plannen/api/opvragen/v4",
+  "dataType": "Plans and their bestemmingsvlakken (GeoJSON in RD New), rasterised at bake time onto the data layer's 20 m grid",
+  "coverage": "The frame",
+  "auth": "API key (x-api-key), read at bake time from RUIMTELIJKE_PLANNEN_API_KEY or a file outside the repository; the app needs none",
+  "pricing": "free",
+  "rateLimit": "Fair Use Policy; the bake waits 0.15 s between calls and caches every answer",
+  "updateFrequency": "at bake time",
+  "observedLatency": null,
+  "license": "CC0 1.0 (data.overheid.nl dataset 83516, Ruimtelijke plannen Wro, read 2026-12-10); the API key falls under the DSO Fair Use Policy. Credit Ruimtelijkeplannen.nl as a courtesy.",
+  "class": "static",
+  "status": "baked",
+  "tested": null,
+  "limitations": "Main use only: dubbelbestemmingen and aanduidingen are left out, as are parapluplannen. Where plans overlap the most recently adopted wins. Areas smaller than 20 m can vanish. Not a legal statement: only the plan itself counts."
  }
 ]
