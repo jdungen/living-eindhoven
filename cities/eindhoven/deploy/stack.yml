@@ -16,6 +16,10 @@
 #   AIRCRAFT_PROVIDER  adsb.lol (default here, ODbL) suits a public site that names its maker; adsb.fi is for personal, non-commercial use
 #   NS_API_KEY       a key from apiportal.ns.nl: trains are then placed where the NS reports them, not by timetable.
 #                    Keep it here on the stack, never in the repository, which is public.
+#   ADSB_LOL_API_KEY a free key from adsb.lol: aircraft are fetched more often and with a higher limit.
+#   OPENWATERS_TOKEN a free personal token from openwaters.io/ais/token: higher limits for ships.
+#   EBIRD_API_KEY    a free key from ebird.org/api/keygen: recent and notable bird sightings as an extra layer.
+#                    Like the NS key, these three belong on the stack only, never in the repository.
 #   TUNNEL_TOKEN     a Cloudflare Tunnel token, together with COMPOSE_PROFILES=tunnel, to run the tunnel here.
 #                    With a tunnel you already have, add a public hostname there that points at http://<machine>:8787.
 name: living-eindhoven
@@ -61,6 +65,9 @@ services:
       PUBLIC_URL: ${PUBLIC_URL:-}
       AIRCRAFT_PROVIDER: ${AIRCRAFT_PROVIDER:-adsb.lol}
       NS_API_KEY: ${NS_API_KEY:-}
+      ADSB_LOL_API_KEY: ${ADSB_LOL_API_KEY:-}
+      OPENWATERS_TOKEN: ${OPENWATERS_TOKEN:-}
+      EBIRD_API_KEY: ${EBIRD_API_KEY:-}
     ports: ["${LIVING_PORT:-8787}:8787"]
     volumes:
       - data:/app/data

@@ -25,7 +25,7 @@ leeftijd, trends per wijk, kavels, bestemming).
   IP of `vddcnas25.local`.
 - Portainer op de NAS: http://192.168.97.10:9000, stack `living-eindhoven` (id 34, endpoint 3). De stack bouwt de image
   op de NAS uit git, de stap `tiles` haalt de tegels op, daarna starten `app` en `tunnel`.
-- Stackvariabelen: `TUNNEL_TOKEN`, `COMPOSE_PROFILES=tunnel`, `PUBLIC_URL`, `AIRCRAFT_PROVIDER=adsb.lol`, `NS_API_KEY`.
+- Stackvariabelen: `TUNNEL_TOKEN`, `COMPOSE_PROFILES=tunnel`, `PUBLIC_URL`, `AIRCRAFT_PROVIDER=adsb.lol`, `NS_API_KEY`, en zodra aangevraagd `ADSB_LOL_API_KEY`, `OPENWATERS_TOKEN`, `EBIRD_API_KEY`.
   Portainer vervangt bij elke uitrol alle variabelen, dus altijd alle vijf meesturen.
 
 Alleen de Mac mini kan de NAS en Portainer bereiken. Een cloudsessie kan wel code schrijven en pushen, maar niet uitrollen.
