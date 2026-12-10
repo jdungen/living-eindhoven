@@ -5,7 +5,7 @@ Voor een volgende Claude-sessie of chat die aan Living Eindhoven verder werkt. G
 
 ## Wat het is
 
-Een 3D-miniatuur van Eindhoven en Oirschot in de browser, een stad in de open-source engine Living Boston. Jan wil er
+Een 3D-miniatuur van Eindhoven, Helmond en Oirschot in de browser, een stad in de open-source engine Living Boston. Jan wil er
 later allerlei toepassingen op bouwen: het moet er eerst heel goed uitzien, daarna datalagen (bevolking, inkomen,
 leeftijd, trends per wijk, kavels, bestemming).
 
