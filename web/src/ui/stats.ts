@@ -141,7 +141,7 @@ export async function initStats(host: Host) {
       h('label', {}, 'Filter', range('lo'), range('hi')), h('p', { class: 'flt' }, filt()), h('label', {}, 'Selectie'), levels, pick, zr,
       CITY.parcels ? h('label', {}, 'Kavels') : null, CITY.parcels ? h('div', { class: 'seg' }, h('button', { class: PC.on ? 'on' : '', onclick: () => { PC.on = !PC.on; if (!PC.on) { PC.sel = null; } render(); } }, PC.on ? 'Kavelgrenzen aan' : 'Kavelgrenzen tonen')) : null,
       PC.on ? (PC.sel ? h('div', { class: 'zone' }, h('b', {}, 'Kavel ' + PC.sel[0]), h('p', {}, `${PC.sel[1].toLocaleString('nl-NL')} m² volgens het Kadaster`)) : h('p', { class: 'hint' }, 'Zoom in tot onder 1,7 km en klik op een kavel.')) : null,
-      h('small', { class: 'src' }, (CITY.parcels ? 'Kavels: Kadaster, kadastrale kaart (CC0). ' : '') + d.source + '. Buurtindeling ' + d.years[d.years.length - 1] + '; een buurt die is gesplitst of samengevoegd heeft geen cijfers van daarvoor.')].filter(Boolean) as Node[]));
+      h('small', { class: 'src' }, (CITY.parcels ? 'Kavels: Kadaster, kadastrale kaart (CC BY 4.0). ' : '') + d.source + '. Buurtindeling ' + d.years[d.years.length - 1] + '; een buurt die is gesplitst of samengevoegd heeft geen cijfers van daarvoor.')].filter(Boolean) as Node[]));
   }
   function toggle(on: boolean) { st.on = on; box.hidden = !on; btn.classList.toggle('on', on); U.uZoneOn.value = on ? 1 : 0; host.plain(on); if (on) render(); }
   host.canvas.addEventListener('click', (e) => {
