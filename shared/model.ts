@@ -55,7 +55,7 @@ export type EventKind =
   | 'weather-alert' | 'emergency-alert' | 'flood' | 'lightning' | 'air-quality' | 'water-quality' | 'power-outage' | 'water-main'
   | 'crime-report' | 'fire-report' | '311' | 'permit' | 'development' | 'public-meeting' | 'public-works' | 'business'
   | 'sports' | 'concert' | 'theater' | 'festival' | 'market' | 'museum' | 'university' | 'lecture' | 'parade' | 'fireworks' | 'demonstration' | 'community' | 'film'
-  | 'military-exercise'
+  | 'military-exercise' | 'drone-zone'
   | 'wildlife' | 'astronomy' | 'satellite-pass' | 'earthquake' | 'internet-outage' | 'launch' | 'news' | 'other';
 
 export interface CityEvent {

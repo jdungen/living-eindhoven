@@ -629,5 +629,29 @@
   },
   "limitations": "Only exercises that need a decision are announced; routine helicopter training over the Oirschotse Heide is not, so that standing low-flying area (GLV 5) is shown as a permanent area. An area that crosses half the country is shown as region-wide, without an outline. Times are as published; the flights themselves may be shorter. Arcs and borders in a boundary are drawn as straight lines. No military aircraft positions.",
   "adapter": "cities/eindhoven/adapters/air/mla.ts"
+ },
+ {
+  "id": "lvnl-airspace",
+  "name": "Drone zones from the airspace data of Air Traffic Control the Netherlands (LVNL)",
+  "provider": "Luchtverkeersleiding Nederland (LVNL), LVNL Geoportaal",
+  "category": "air",
+  "docs": "https://geoportaal.lvnl.nl/maps/f70d761a86654aea8a7f1764c83d183a",
+  "endpoint": "https://services-eu1.arcgis.com/OtUwzhpKSdeXgRIB/arcgis/rest/services/Airspaces_data/FeatureServer/{15,7,9,19,18,17}/query (f=geojson, envelope of the city bounds)",
+  "dataType": "GeoJSON polygons with designator, class and lower/upper limits",
+  "coverage": "Dutch FIR; only zones that intersect the city bounds are kept",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; six small queries a day",
+  "updateFrequency": "every AIRAC cycle (28 days)",
+  "observedLatency": null,
+  "license": "CC BY 4.0, attribution 'Air Traffic Control the Netherlands' (licenseInfo of the ArcGIS item, read 2026-12-10).",
+  "class": "static",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-10",
+   "result": "Within the bounds: the CTRs of Eindhoven (EHEH), Volkel (EHVK) and De Peel (EHDPD), class D, ground to 3000 ft MSL; low-flying area GLV V; no ATZ, HPZ/HTZ or P/R/D areas. Read through a scraper: the cloud host of this project cannot reach services-eu1.arcgis.com (proxy); the NAS is expected to."
+  },
+  "limitations": "Outlines are lateral only and follow the eAIP; NOTAMs and temporary areas are not in it (temporary military drone areas come from mla-exercises). Not a flight-planning tool. Individual drone permits are not published by ILT or Defence. PDOK's 'Drone no-fly zones' set was withdrawn by LVNL on 30 June 2026. DJI FlySafe GEO zones have no open licence or public API and are not used. LVNL's own GoDrone map (map.godrone.nl) shows the official drone geozones, including those opened in civil CTRs on 26 Nov 2026 (not Eindhoven); it has no open licence or public API, so the text points people there.",
+  "adapter": "cities/eindhoven/adapters/air/lvnl.ts"
  }
 ]

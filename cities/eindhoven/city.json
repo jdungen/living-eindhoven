@@ -327,7 +327,12 @@
         "Eindhoven Airport",
         "https://www.eindhovenairport.nl/en/arrivals-departures"
       ],
-      ". Weather: ",
+      ". Drone zones: airspace data of ",
+      [
+        "LVNL",
+        "https://geoportaal.lvnl.nl/"
+      ],
+      " (Air Traffic Control the Netherlands, CC BY 4.0). Weather: ",
       [
         "Open-Meteo",
         "https://open-meteo.com/"
