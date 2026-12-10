@@ -36,6 +36,9 @@ export interface City {
     geoidM?: number;
     /** threshold coordinates of each runway's two ends (OurAirports publishes them) */
     runways?: RunwayPair[];
+    /** where airliners stand: name, latitude, longitude and the heading of a parked aircraft, the first used first.
+     * With these, an arrival that leaves the receivers' view on the ground is shown at a stand until it is seen again. */
+    stands?: [string, number, number, number][];
   };
   /**
    * Transit agencies that publish GTFS-realtime vehicle positions. Each becomes a feed named transit-<id>, with no code:
@@ -49,6 +52,11 @@ export interface City {
    * grass stays green.
    */
   seasons?: 'north' | 'south' | 'evergreen';
+  /** how the roads are drawn where the place differs from the default: the share of simulated cars on streets, main roads
+   * and motorways (1 is the default), and the colour of the centre line (yellow by default) */
+  roads?: { cars?: [number, number, number]; centre?: 'yellow' | 'white' };
+  /** a public register of land parcels the data layer can draw: 'pdok' is the Dutch cadastral map */
+  parcels?: 'pdok';
   view: { open: Pose; openPhone?: Pose };
   /** saved views offered under Places */
   places?: [string, Partial<Pose>][];
@@ -86,6 +94,8 @@ export interface City {
    * under it, and `credit` a [text, address] link to the service that sends the mail.
    */
   newsletter?: { action: string; label: string; tag?: string; note?: string; credit?: [string, string] };
+  /** who made the engine this city is built on, as [name, address]: credited beside "Built on" under the title and in About */
+  engineBy?: [string, string];
   /** false takes away the engine's own credit in About: "Built on Living Boston" and "Part of Living World" */
   credit?: boolean;
 }
@@ -133,6 +143,7 @@ export function check(c: any, id: string): City {
   if (!c.view?.open || !['x', 'z', 'dist', 'az', 'tilt'].every((k) => typeof c.view.open[k] === 'number')) bad('"view.open" needs x, z, dist, az and tilt');
   const web = (v: unknown) => { try { return typeof v === 'string' && new URL(v).protocol === 'https:'; } catch { return false; } };
   if (c.by !== undefined && (typeof c.by?.name !== 'string' || !c.by.name || (c.by.url !== undefined && !web(c.by.url)))) bad('"by" needs a name, and its "url" must be an https address');
+  if (c.engineBy !== undefined && !(Array.isArray(c.engineBy) && typeof c.engineBy[0] === 'string' && c.engineBy[0] && web(c.engineBy[1]))) bad('"engineBy" is [name, https address]');
   if (c.home !== undefined && !web(c.home)) bad('"home" must be an https address');
   if (c.repo !== undefined && !web(c.repo)) bad('"repo" must be an https address');
   const n = c.newsletter;

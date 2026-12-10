@@ -1,0 +1,86 @@
+# Living Eindhoven as one Portainer stack (or: docker compose -f cities/eindhoven/deploy/stack.yml up -d --build).
+#
+# In Portainer: Stacks > Add stack > Repository
+#   Repository URL   https://github.com/jdungen/living-eindhoven
+#   Reference        refs/heads/claude/living-eindhoven   (refs/heads/main once it is merged)
+#   Compose path     cities/eindhoven/deploy/stack.yml
+#
+# The image is built on the machine itself from this repository. The baked city (about 85 MB) is not in the
+# repository's code: the "tiles" step downloads the version pinned in cities/eindhoven/tiles.env, checks it,
+# and puts it in a volume. History is kept in a second volume. Nothing here needs a key.
+#
+# Environment variables you can set on the stack (all optional):
+#   LIVING_PORT      port on the machine, 8787 when unset. http://<machine>:8787 then shows the city.
+#   PUBLIC_URL       the public address, for link previews: https://eindhoven.example.nl
+#   TRUST_PROXY      who sits in front: cloudflare (default) | proxy | none
+#   AIRCRAFT_PROVIDER  adsb.lol (default here, ODbL) suits a public site that names its maker; adsb.fi is for personal, non-commercial use
+#   NS_API_KEY       a key from apiportal.ns.nl: trains are then placed where the NS reports them, not by timetable.
+#                    Keep it here on the stack, never in the repository, which is public.
+#   TUNNEL_TOKEN     a Cloudflare Tunnel token, together with COMPOSE_PROFILES=tunnel, to run the tunnel here.
+#                    With a tunnel you already have, add a public hostname there that points at http://<machine>:8787.
+name: living-eindhoven
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
+
+x-app: &app
+  build:
+    context: ../../..
+    args: { CITY: eindhoven }
+  image: living-eindhoven
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: *logging
+
+services:
+  tiles:
+    <<: *app
+    restart: "no"
+    command: ["node", "cities/eindhoven/deploy/fetch-tiles.mjs"]
+    environment: { CITY: eindhoven }
+    healthcheck: { disable: true }
+    volumes:
+      - city:/app/web/public/city
+    tmpfs: ["/tmp:size=32m"]
+    mem_limit: 512m
+
+  app:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      tiles: { condition: service_completed_successfully }
+    environment:
+      CITY: eindhoven
+      PORT: "8787"
+      HOST: 0.0.0.0
+      DATA_DIR: data
+      TRUST_PROXY: ${TRUST_PROXY:-cloudflare}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      AIRCRAFT_PROVIDER: ${AIRCRAFT_PROVIDER:-adsb.lol}
+      NS_API_KEY: ${NS_API_KEY:-}
+    ports: ["${LIVING_PORT:-8787}:8787"]
+    volumes:
+      - data:/app/data
+      - city:/app/web/public/city:ro
+    tmpfs: ["/tmp:size=32m"]
+    mem_limit: 2g
+    pids_limit: 200
+    ulimits: { nofile: 16384 }
+    stop_grace_period: 15s
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    profiles: [tunnel]
+    command: tunnel --no-autoupdate run
+    environment: { TUNNEL_TOKEN: "${TUNNEL_TOKEN:-}" }
+    depends_on: [app]
+    mem_limit: 256m
+    logging: *logging
+
+volumes:
+  data:
+  city:

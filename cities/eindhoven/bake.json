@@ -1,0 +1,100 @@
+{
+  "osm": "https://download.geofabrik.de/europe/netherlands/noord-brabant-latest.osm.pbf",
+  "gtfs": [],
+  "dense": [
+    "Best",
+    "Centrum",
+    "Oud-Stratum",
+    "Kortonjo",
+    "Putten",
+    "De Laak",
+    "Doornakkers",
+    "Oud-Tongelre",
+    "Oud-Woensel",
+    "Erp (Eindhoven)",
+    "Begijnenbroek",
+    "Ontginning",
+    "Achtse Molen",
+    "Aanschot",
+    "Dommelbeemd",
+    "Oud-Strijp",
+    "Halve Maan",
+    "Meerhoven",
+    "Rozenknopje",
+    "Oud-Gestel",
+    "Gestelse Ontginning",
+    "'t Hout",
+    "Warande",
+    "Brandevoort",
+    "Nuenen",
+    "Oirschot",
+    "Valkenswaard",
+    "Kloosterakkers en Dommelen",
+    "Veldhoven",
+    "Noordelijk Woongebied",
+    "Geldrop",
+    "Veghel"
+  ],
+  "landmarks": [
+    [
+      "^Evoluon",
+      "structure",
+      9
+    ],
+    [
+      "Philips Stadion",
+      "structure",
+      0
+    ],
+    [
+      "Lichttoren",
+      "stone",
+      0
+    ],
+    [
+      "Witte Dame",
+      "concrete",
+      9
+    ],
+    [
+      "Catharinakerk|Sint-Catharina",
+      "brick",
+      0
+    ],
+    [
+      "Vesteda ?toren",
+      "glass",
+      0
+    ],
+    [
+      "Admirant|Regent|De Kroon|Stadhuis Eindhoven",
+      "glass",
+      0
+    ],
+    [
+      "Klokgebouw|Veemgebouw|Apparatenfabriek|Anton|Philitegebouw|Ketelhuis|Hall 7|Machinekamer|SAN-gebouw|Natlab|Glaspaleis",
+      "industrial",
+      0
+    ],
+    [
+      "Sint-Petrus|Petrusbasiliek|Sint Petrus",
+      "brick",
+      0
+    ],
+    [
+      "Raadhuis Oirschot|Oude Raadhuis",
+      "brick",
+      0
+    ],
+    [
+      "High Tech Campus|^HTC ",
+      "modern",
+      0
+    ],
+    [
+      "Sint-Joriskerk|Augustijnenkerk|Sint-Lambertus|Sint Lambertus|Sint-Antonius|Kerk",
+      "brick",
+      0
+    ]
+  ]
+}

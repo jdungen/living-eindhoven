@@ -28,7 +28,7 @@ BAKE = json.load(open(os.path.join(CITY_DIR, 'bake.json'), encoding='utf8')) if 
 ONLY = sys.argv[3] if len(sys.argv) > 3 else ''
 Q = 16.0
 for d in 'gfbmlt': os.makedirs(f'{OUT}/{d}', exist_ok=True)
-MAT = {k: i for i, k in enumerate(['land', 'park', 'wood', 'grass', 'pitch', 'cemetery', 'golf', 'beach', 'wetland', 'rock', 'residential', 'commercial', 'industrial', 'campus', 'railyard', 'construction', 'parking', 'plaza', 'aerodrome', 'apron', 'pier', 'seawall', 'track', 'playground', 'scrub', 'reserve', 'pool', 'sidewalk', 'footpath', 'service', 'street', 'avenue', 'highway', 'runway', 'taxiway', 'rail', 'breakwater', 'water', 'deckside', 'busway', 'concourse'])}
+MAT = {k: i for i, k in enumerate(['land', 'park', 'wood', 'grass', 'pitch', 'cemetery', 'golf', 'beach', 'wetland', 'rock', 'residential', 'commercial', 'industrial', 'campus', 'railyard', 'construction', 'parking', 'plaza', 'aerodrome', 'apron', 'pier', 'seawall', 'track', 'playground', 'scrub', 'reserve', 'pool', 'sidewalk', 'footpath', 'service', 'street', 'avenue', 'highway', 'runway', 'taxiway', 'rail', 'breakwater', 'water', 'deckside', 'busway', 'concourse', 'asphalt', 'clinker', 'paving', 'square', 'cyclepath'])}
 t0 = time.time()
 def log(*a): print(f'[{time.time() - t0:6.1f}]', *a, flush=True)
 
@@ -119,6 +119,20 @@ for g, c, link, br, tn, ly, name, ln, ow, svc, ref, sw, hw, ms, lit in L['road']
     if hw == 'footway' and g.length < 4: continue
     ROADS.append((g, c, MAT[mat], w, br, lyr, one, n, name, link, lit))
 rd_tree = STRtree([r[0] for r in ROADS])
+# surveyed street surfaces, where a city's recipe has put them in the layers (L['surface']: polygon, material). A road
+# that lies on them is not drawn as a ribbon of guessed width: the surface is the street. The main roads keep a ribbon,
+# narrowed to its lanes, for their markings, lamps and traffic.
+SURF_ORDER = ['grass', 'land', 'footpath', 'paving', 'square', 'parking', 'clinker', 'cyclepath', 'asphalt']
+SURF = [(p, c) for p, c in L.get('surface', []) if c in SURF_ORDER]
+sf_tree = STRtree([q[0] for q in SURF]) if SURF else None
+ON_SURF = np.zeros(len(ROADS), bool)
+if SURF:
+    PAVED = np.array([c not in ('grass', 'land') for _, c in SURF])
+    for i, r in enumerate(ROADS):
+        g = r[0]; pts = shapely.line_interpolate_point(g, np.linspace(0, g.length, max(3, min(40, int(g.length / 12) + 2))))
+        a, b = sf_tree.query(pts, predicate='within'); hit = np.zeros(len(pts), bool); hit[a[PAVED[b]]] = True
+        ON_SURF[i] = hit.mean() >= 0.6
+    log('surfaces', len(SURF), 'roads on them', int(ON_SURF.sum()), 'of', len(ROADS))
 RAILS = [(g, k, br, tn, n, s) for g, k, br, tn, ly, n, s, u in L['rail'] if not tn]
 rl_tree = STRtree([r[0] for r in RAILS])
 RUN = [(g, k, (float(w) if w.replace('.', '').isdigit() else (45 if k == 'runway' else 22))) for g, k, r, w in L['runway']]
@@ -284,6 +298,18 @@ def ground_tile(tx, ty):
             q = shapely.intersection(AREAS[k][0], bx)
             if seen_land is not None and not q.is_empty: q = shapely.intersection(q, seen_land)
             drape(ov_, q, cells, ct, MAT[c], height, rnd=k % 256)
+    if SURF:
+        bys = collections.defaultdict(list)
+        for k in sf_tree.query(bx, predicate='intersects'): bys[SURF[k][1]].append(SURF[k][0])
+        over = None
+        for c in reversed(SURF_ORDER):
+            if c not in bys: continue
+            q = shapely.intersection(shapely.union_all(bys[c]), bx)
+            if seen_land is not None and not q.is_empty: q = shapely.intersection(q, seen_land)
+            if over is not None: q = q.difference(over)
+            bys[c] = q; over = q if over is None else shapely.union(over, q)
+        for c in SURF_ORDER:
+            if c in bys: drape(ov_, bys[c], cells, ct, MAT[c], height)
     rk = [k for k in rd_tree.query(bx.buffer(20), predicate='intersects')]
     surf = sorted([k for k in rk if not ROADS[k][4]], key=lambda k: (-ROADS[k][1], k))
     def pieces(k):
@@ -293,10 +319,13 @@ def ground_tile(tx, ty):
     P = {k: list(pieces(k)) for k in surf}
     for k in surf:
         _, cl, mat, w, _, _, one, nl, _, link, _ = ROADS[k]
-        if cl in (2, 3, 4, 5) and not link:
+        if cl in (2, 3, 4, 5) and not link and not ON_SURF[k]:
             for c, s0 in P[k]: ribbon(ov_, c, w + (3.6 if cl < 5 else 2.6), MAT['sidewalk'], height(c[:, 0], c[:, 1]))
     for k in surf:
         _, cl, mat, w, _, _, one, nl, _, link, _ = ROADS[k]; info = min(nl, 15) | (16 if one else 0) | (32 if link else 0)
+        if ON_SURF[k]:
+            if cl > 4: continue
+            w = max(2.8, nl * WIDTH[cl] - 0.3)
         for c, s0 in P[k]: ribbon(ov_, c, w, mat, height(c[:, 0], c[:, 1]), info, along0=s0)
     for k in rn_tree.query(bx.buffer(40), predicate='intersects'):
         g, kd, w = RUN[k]

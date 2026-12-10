@@ -142,6 +142,23 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
         return gz(JSON.stringify(registry.map((r) => { const h = store.health.get(r.id), p = past.get(r.id); return { ...r, health: h ?? null, lastSuccess: h?.lastSuccess ?? p?.last_success ?? null, reliability: p && p.ok + p.fail ? p.ok / (p.ok + p.fail) : null }; })));
       }), 'public, max-age=10');
     }
+    case '/api/parcels': {
+      // cadastral parcels for one small cell of the map, where the city names a register for them (the Netherlands: the Kadaster's map at PDOK, CC BY 4.0)
+      if (CITY.parcels !== 'pdok') return send(req, res, { error: 'no parcels here' }, 404);
+      const ix = Math.round(num(q.get('x'), NaN)), iy = Math.round(num(q.get('y'), NaN)), DX = 0.004, DY = 0.0025;
+      const w = ix * DX, s0 = iy * DY, b = CITY.bounds;
+      if (!Number.isFinite(ix) || !Number.isFinite(iy) || w + DX < b.west || w > b.east || s0 + DY < b.south || s0 > b.north) return send(req, res, { error: 'x, y: a cell inside the city' }, 400);
+      return body(res, await cachedBody(`parcels:${ix}:${iy}`, 24 * 3600e3, async () => {
+        const out: [string, number, number[][]][] = []; let url: string | undefined = `https://api.pdok.nl/kadaster/brk-kadastrale-kaart/ogc/v1/collections/perceel/items?f=json&limit=1000&bbox=${w.toFixed(5)},${s0.toFixed(5)},${(w + DX).toFixed(5)},${(s0 + DY).toFixed(5)}`;
+        for (let page = 0; url && page < 4; page++) {
+          const r = await fetch(url, { headers: { accept: 'application/geo+json', 'user-agent': 'living-city/1.0' }, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('parcels: HTTP ' + r.status);
+          const d: any = await r.json();
+          for (const f of d.features ?? []) { const p = f.properties ?? {}, g = f.geometry; if (!g) continue; const rings: number[][][] = g.type === 'Polygon' ? g.coordinates : g.type === 'MultiPolygon' ? g.coordinates.flat() : []; out.push([`${p.akr_kadastrale_gemeente_code_waarde ?? p.kadastrale_gemeente_waarde ?? ''} ${p.sectie ?? ''} ${p.perceelnummer ?? ''}`.trim(), p.kadastrale_grootte_waarde ?? 0, rings.map((ring) => ring.flatMap((c) => [+c[0].toFixed(6), +c[1].toFixed(6)]))]); }
+          url = (d.links ?? []).find((l: any) => l.rel === 'next')?.href;
+        }
+        return gz(JSON.stringify({ x: ix, y: iy, dx: DX, dy: DY, parcels: out }));
+      }), 'public, max-age=86400');
+    }
     case '/api/near': {
       const lat = num(q.get('lat'), NaN), lon = num(q.get('lon'), NaN), r = Math.min(num(q.get('r'), 800), 5000);
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return send(req, res, { error: 'lat, lon required' }, 400);

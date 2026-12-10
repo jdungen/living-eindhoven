@@ -1,0 +1,328 @@
+{
+  "v": 1,
+  "id": "eindhoven",
+  "name": "Eindhoven",
+  "title": "Living Eindhoven",
+  "region": "Eindhoven and Oirschot",
+  "description": "A miniature of Eindhoven and the village of Oirschot in North Brabant, with the airport between them, kept moving by live public data.",
+  "by": {
+    "name": "Jan van den Dungen",
+    "url": "https://vandendungen.com/"
+  },
+  "engineBy": [
+    "Philip Anderson",
+    "https://pja.fyi"
+  ],
+  "tz": "Europe/Amsterdam",
+  "center": {
+    "lat": 51.4416,
+    "lon": 5.4697
+  },
+  "bounds": {
+    "south": 51.3427,
+    "west": 5.22,
+    "north": 51.56,
+    "east": 5.6282
+  },
+  "air": {
+    "lat": 51.45,
+    "lon": 5.37,
+    "nm": 40
+  },
+  "airport": {
+    "icao": "EHEH",
+    "iata": "EIN",
+    "name": "Eindhoven",
+    "lat": 51.4501,
+    "lon": 5.3745,
+    "groundM": 23,
+    "geoidM": 44,
+    "runways": [
+      [
+        "03",
+        51.4390983581543,
+        5.362130165100098,
+        "21",
+        51.46120071411133,
+        5.386889934539795
+      ]
+    ],
+    "stands": [
+      [
+        "S7",
+        51.457306,
+        5.388691,
+        124
+      ],
+      [
+        "S8",
+        51.45696,
+        5.388311,
+        124
+      ],
+      [
+        "S6",
+        51.457659,
+        5.389075,
+        124
+      ],
+      [
+        "S9",
+        51.456594,
+        5.387968,
+        124
+      ],
+      [
+        "S5",
+        51.458007,
+        5.389451,
+        124
+      ],
+      [
+        "S10",
+        51.45624,
+        5.387584,
+        124
+      ],
+      [
+        "S4",
+        51.458353,
+        5.389848,
+        124
+      ],
+      [
+        "S11",
+        51.455914,
+        5.387212,
+        124
+      ],
+      [
+        "S3",
+        51.458702,
+        5.390233,
+        124
+      ],
+      [
+        "S12",
+        51.455586,
+        5.38684,
+        124
+      ],
+      [
+        "S2",
+        51.459044,
+        5.39063,
+        124
+      ],
+      [
+        "S13",
+        51.455255,
+        5.386472,
+        124
+      ],
+      [
+        "S1",
+        51.459389,
+        5.391003,
+        124
+      ],
+      [
+        "S14",
+        51.454869,
+        5.386036,
+        124
+      ]
+    ]
+  },
+  "transit": [
+    {
+      "id": "ovapi",
+      "name": "Bravo buses (Hermes, Arriva)",
+      "vehicles": "https://gtfs.ovapi.nl/nl/vehiclePositions.pb"
+    }
+  ],
+  "view": {
+    "open": {
+      "x": 0,
+      "z": 600,
+      "dist": 5200,
+      "az": 20,
+      "tilt": 30
+    },
+    "openPhone": {
+      "x": 0,
+      "z": 600,
+      "dist": 6800,
+      "az": 20,
+      "tilt": 32
+    }
+  },
+  "places": [
+    [
+      "Eindhoven centre",
+      {
+        "x": 650,
+        "z": 150,
+        "dist": 3800,
+        "az": 20,
+        "tilt": 36
+      }
+    ],
+    [
+      "Eindhoven Centraal",
+      {
+        "x": 683,
+        "z": -152,
+        "dist": 1600,
+        "az": 200,
+        "tilt": 38
+      }
+    ],
+    [
+      "Strijp-S",
+      {
+        "x": -950,
+        "z": -800,
+        "dist": 2200,
+        "az": 30,
+        "tilt": 36
+      }
+    ],
+    [
+      "Evoluon",
+      {
+        "x": -1588,
+        "z": -213,
+        "dist": 1200,
+        "az": 20,
+        "tilt": 34
+      }
+    ],
+    [
+      "Eindhoven Airport",
+      {
+        "x": -6000,
+        "z": -1500,
+        "dist": 4500,
+        "az": 45,
+        "tilt": 34
+      }
+    ],
+    [
+      "Oirschot, the Markt",
+      {
+        "x": -11223,
+        "z": -6861,
+        "dist": 900,
+        "az": 20,
+        "tilt": 40
+      }
+    ],
+    [
+      "Oirschot",
+      {
+        "x": -11200,
+        "z": -6900,
+        "dist": 4000,
+        "az": 20,
+        "tilt": 40
+      }
+    ],
+    [
+      "Whole area",
+      {
+        "x": -3171,
+        "z": -1090,
+        "dist": 31000,
+        "az": 0,
+        "tilt": 50
+      }
+    ]
+  ],
+  "text": {
+    "picture": "Eindhoven's centre and station as a 3D miniature, with the village of Oirschot to the north-west",
+    "searchHint": "Try “Evoluon”, “Strijp”, “Oirschot”, “401” or “Intercity”.",
+    "buildingCore": "Form: 3D BAG LoD2.2 models (TU Delft 3D geoinformation group and 3DGI, CC BY 4.0), measured from AHN laser scans",
+    "buildingRest": "Footprints: BAG (Kadaster, CC0) through the 3D BAG; where it has none, OpenStreetMap and Overture, with estimated heights",
+    "form": "Buildings are the 3D BAG's measured LoD2.2 models, with their roofs, dormers and towers; colours, windows and trees are stylized, and the material of each building is chosen from its age and use in the BAG.",
+    "more": [
+      "Click a building for what the BAG, the national register of buildings and addresses, says about it: the year it was built, what it is used for, how many homes it holds and its address.",
+      "Buses are where their operators report them. Trains are where NS reports them when the server has an NS API key; otherwise they are placed from the timetable and their live delays.",
+      "Street trees and street lamps are the ones the municipalities record in the BGT, with OpenStreetMap's beside them.",
+      "The years slider shows each building from the year the BAG says it was built; buildings with no recorded year always show. Buildings approved or under construction come from the BAG too: their footprint is the register's, their height is an estimate from the floor area of their units, not a measurement."
+    ],
+    "credits": [
+      "Buildings: ",
+      [
+        "3D BAG",
+        "https://3dbag.nl/"
+      ],
+      " LoD2.2 (TU Delft 3D geoinformation group and 3DGI, CC BY 4.0) and the BAG (Kadaster, CC0); buildings to come: BAG footprints with estimated heights. Ground: ",
+      [
+        "AHN",
+        "https://www.ahn.nl/"
+      ],
+      " (CC0). Streets, squares, trees and lamps: BGT (CC BY 4.0). Parcels: Kadaster, kadastrale kaart (CC BY 4.0). Districts and neighbourhood figures: CBS Wijk- en Buurtkaart and Kerncijfers wijken en buurten (CC BY 4.0), all through ",
+      [
+        "PDOK",
+        "https://www.pdok.nl/"
+      ],
+      ". Map: © ",
+      [
+        "OpenStreetMap contributors",
+        "https://www.openstreetmap.org/copyright"
+      ],
+      " (ODbL), ",
+      [
+        "Overture Maps Foundation",
+        "https://overturemaps.org/"
+      ],
+      " (ODbL). Transit: ",
+      [
+        "OVapi",
+        "https://gtfs.ovapi.nl/"
+      ],
+      " national GTFS and GTFS-realtime (CC0; line shapes ODbL), from the operators' NDOV data; train positions, where enabled, from the NS API. Roads: ",
+      [
+        "NDW",
+        "https://opendata.ndw.nu/"
+      ],
+      " open data incl. planned road works (CC0). Aircraft: ",
+      [
+        "adsb.fi",
+        "https://adsb.fi/"
+      ],
+      " and ",
+      [
+        "adsb.lol",
+        "https://adsb.lol/"
+      ],
+      " (ODbL). Weather: ",
+      [
+        "Open-Meteo",
+        "https://open-meteo.com/"
+      ],
+      " (CC BY 4.0). Ships: ",
+      [
+        "Open Waters AIS",
+        "https://openwaters.io/ais"
+      ],
+      ". Sky: CelesTrak, NASA JPL. Earthquakes: USGS. Wildlife: ",
+      [
+        "iNaturalist",
+        "https://www.inaturalist.org/"
+      ],
+      ". "
+    ],
+    "standing": "A side hobby project by Jan van den Dungen: independent and non-commercial. Not affiliated with or endorsed by the municipalities, NS, Hermes, Arriva, Bravo or any data provider. Train positions are estimates unless marked as reported by NS. Not for navigation, safety or travel decisions."
+  },
+  "roads": {
+    "cars": [
+      0.3,
+      0.4,
+      0.75
+    ],
+    "centre": "white"
+  },
+  "parcels": "pdok"
+}
