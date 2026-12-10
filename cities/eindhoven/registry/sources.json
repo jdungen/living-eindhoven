@@ -115,6 +115,30 @@
   "limitations": "Not built: the Data Platform needs a key, and none was available. KNMI publishes a shared anonymous key on its developer site; it was not used here because no key is to be put in the repository."
  },
  {
+  "id": "eindhoven-airport-board",
+  "name": "Arrivals and departures of Eindhoven Airport",
+  "provider": "Eindhoven Airport N.V. (its own website)",
+  "category": "air",
+  "docs": "https://www.eindhovenairport.nl/en/arrivals-departures",
+  "endpoint": "https://www.eindhovenairport.nl/en/arrivals and https://www.eindhovenairport.nl/en/departures",
+  "dataType": "HTML (server-rendered list of flights: link with flight number, route and date; scheduled and expected time; city; status)",
+  "coverage": "Eindhoven Airport, from about an hour back to the end of the day",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; two pages every 3 minutes",
+  "updateFrequency": "minutes",
+  "observedLatency": "board status lags the event by a few minutes (an arrival expected at 09:48 still showed no Landed at 09:52)",
+  "license": "No terms for reuse are stated. Used for an estimate of how many aircraft stand on the apron, shown with credit; flight numbers and times are published by the airport for the public. Re-read before going public.",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-10",
+   "result": "Both pages HTTP 200 (read through a scraper, as this build environment cannot reach the site); 30 arrivals and 30 departures parsed, with Landed and Departed status and expected times."
+  },
+  "limitations": "No registrations, aircraft types or stands: which stand is not known, so parked aircraft fill the stands in city.json in order, and the type is the airline's usual one. Pairing an arrival with its departure is a rule of thumb (same route and neighbouring flight number, otherwise the next departure of the same airline). The page layout can change without notice; the adapter then reports an error instead of an empty apron.",
+  "adapter": "cities/eindhoven/adapters/air/board.ts"
+ },
+ {
   "id": "bake-3dbag",
   "name": "3D BAG building models (LoD2.2) and roof heights",
   "provider": "3D BAG (TU Delft 3D geoinformation group, 3DGI)",

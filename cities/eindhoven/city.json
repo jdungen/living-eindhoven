@@ -297,7 +297,13 @@
         "adsb.lol",
         "https://adsb.lol/"
       ],
-      " (ODbL). Weather: ",
+      " (ODbL); aircraft at the stands estimated from the arrivals and departures of "
+      ,
+      [
+        "Eindhoven Airport",
+        "https://www.eindhovenairport.nl/en/arrivals-departures"
+      ],
+      ". Weather: ",
       [
         "Open-Meteo",
         "https://open-meteo.com/"
