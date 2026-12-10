@@ -1,9 +1,11 @@
-import { defineAdapter, localTime, type AdapterContext } from '../../../../server/src/core/adapter.ts';
+import { defineAdapter, type AdapterContext } from '../../../../server/src/core/adapter.ts';
 import { CITY } from '../../../../shared/city.ts';
 import type { Entity } from '../../../../shared/model.ts';
 
 /**
  * Aircraft at the stands of Eindhoven Airport, from the airport's own arrivals and departures board.
+ * The site's pages fill their list in the browser from /api/flights: base64 of JSON, 30 flights a page, both directions,
+ * in time order; offset 0 starts about an hour back and other offsets page through yesterday and tomorrow.
  *
  * ADS-B receivers hardly see the apron and a parked aircraft has its transponder off, so the live feed cannot say what
  * stands there. The board can: an aircraft is on the ground from the moment its arrival has landed until its next
@@ -11,16 +13,18 @@ import type { Entity } from '../../../../shared/model.ts';
  * back to Budapest), then in order of time. A departure with no arrival before it on the board is an aircraft that was
  * already here (overnight, or landed before the board's window): it is counted from three hours before it leaves, or
  * through the night for the first wave of the morning. An evening arrival with no departure after it stays the night.
- * Rows are kept in the adapter's cache for a day and a half, as the board only shows from about an hour back.
+ * Five pages (offsets -60 to 60) cover yesterday afternoon to tomorrow morning; rows are also kept in the adapter's cache
+ * for a day and a half, so a missed poll changes nothing.
  * Which stand each aircraft is given is not known: they are filled in order, and the entity says so.
  */
-const ID = 'eindhoven-airport-board', BASE = 'https://www.eindhovenairport.nl/en/';
+const ID = 'eindhoven-airport-board', API = 'https://www.eindhovenairport.nl/api/flights?pageSize=30&dayOffset=0&offset=';
+const OFFSETS = [-60, -30, 0, 30, 60];
 const STANDS = CITY.airport?.stands ?? [], GROUND = CITY.airport?.groundM ?? 0;
 const KEEP = 36 * 3600e3, BEFORE = 3 * 3600e3, NIGHT = 12 * 3600e3, MORNING = 10;
 
 export interface Row {
   /** flight and date, as in the board's link: W62272_EIN-BUD-2026-12-10 */
-  key: string; dir: 'arr' | 'dep'; airline: string; num: number; flight: string; other: string; city: string;
+  key: string; callsign?: string; dir: 'arr' | 'dep'; airline: string; num: number; flight: string; other: string; city: string;
   /** scheduled, and expected or actual if the board gives one (epoch ms) */
   sched: number; est?: number;
   status?: string; landed?: boolean; departed?: boolean; cancelled?: boolean;
@@ -35,39 +39,43 @@ const AIRLINES: Record<string, [string, string, string]> = {
   VY: ['Vueling', '#ffcc00', 'A320'], A3: ['Aegean', '#1f3d7a', 'A320'], OU: ['Croatia Airlines', '#1d3f8f', 'A20N'],
 };
 
-const unesc = (s: string) => s.replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+/** One page of /api/flights as the site serves it (base64 of JSON), or the JSON itself. */
+export function decodePage(body: string): any {
+  const t = body.trim();
+  if (t.startsWith('{')) return JSON.parse(t);
+  return JSON.parse(Buffer.from(t.startsWith('"') ? JSON.parse(t) : t, 'base64').toString('utf8'));
+}
 
-/** The flights on one page of the board. Each is a link to /flight/<code>_<from>-<to>-<date> holding its times, city, number and status. */
-export function parseBoard(html: string, dir: 'arr' | 'dep'): Row[] {
+const ms = (s?: string) => { const t = s ? Date.parse(s) : NaN; return Number.isFinite(t) ? t : undefined; };
+
+/** The flights of one page. Arrivals carry in-block times (on the stand), departures off-block times (pushed back). */
+export function parseFlights(page: any): Row[] {
   const out: Row[] = [];
-  for (const m of html.matchAll(/<a [^>]*href="[^"]*\/flight\/(([A-Z0-9]{2})(\d+)[A-Z]?_([A-Z]{3})-([A-Z]{3})-(\d{4}-\d{2}-\d{2}))"[^>]*>([\s\S]*?)<\/a>/g)) {
-    const [, key, airline, num, from, to, date, body] = m;
-    const texts = [...body.matchAll(/>([^<]+)</g)].map((t) => unesc(t[1])).filter(Boolean);
-    const times = texts.filter((t) => /^\d{1,2}:\d{2}$/.test(t)), rest = texts.filter((t) => !/^\d{1,2}:\d{2}$/.test(t));
-    const at = (hm: string) => localTime(`${date} ${hm}`)!;
-    if (!times.length) continue;
-    const sched = at(times[0]);
-    // the second time is the expected or actual one; a time in the status ("Landed 08:35") is the actual one
-    const status = rest.find((t) => /landed|departed|cancel|divert|gate|boarding|delayed|closed|expected|on time|geland|vertrokken/i.test(t)) ?? (rest.length > 2 ? rest[rest.length - 1] : undefined);
-    const st = status && /(\d{1,2}:\d{2})/.exec(status)?.[1];
-    let est = st ? at(st) : times[1] ? at(times[1]) : undefined;
-    // a time just after midnight belongs to the next day
-    if (est != null && est < sched - 12 * 3600e3) est += 24 * 3600e3;
+  for (const f of page?.flights ?? []) {
+    const dir = f.flightDirection === 'A' ? 'arr' : f.flightDirection === 'D' ? 'dep' : undefined, n = f.flightNumber ?? {};
+    if (!dir || !f.link || !n.prefixIATA) continue;
+    const end = dir === 'arr' ? f.route?.origin : f.route?.destination;
+    const sched = ms(dir === 'arr' ? f.scheduledInBlockTime : f.scheduledOffBlockTime) ?? ms(f.publicTime);
+    if (sched == null) continue;
+    const est = dir === 'arr' ? ms(f.actualInBlockTime) ?? ms(f.actualLandingTime) ?? ms(f.estimatedInBlockTime) ?? ms(f.estimatedLandingTime)
+      : ms(f.actualOffBlockTime) ?? ms(f.estimatedOffBlockTime);
     out.push({
-      key, dir, airline, num: +num, flight: `${airline} ${num}`, other: dir === 'arr' ? from : to, city: rest[0] ?? (dir === 'arr' ? from : to), sched, est, status,
-      landed: dir === 'arr' && !!status && /landed|geland/i.test(status), departed: dir === 'dep' && !!status && /departed|vertrokken/i.test(status),
-      cancelled: !!status && /cancel|geannuleerd|divert|uitgeweken/i.test(status),
+      key: f.link, dir, airline: n.prefixIATA, num: +n.number || 0, flight: n.flightName ?? `${n.prefixIATA} ${n.number}`, callsign: f.callSign || undefined,
+      other: end?.codeIATA ?? '', city: end?.name ?? end?.codeIATA ?? '', sched, est, status: f.flightStatus,
+      landed: dir === 'arr' && !!(f.actualInBlockTime || f.actualLandingTime), departed: dir === 'dep' && !!(f.actualOffBlockTime || f.actualTakeOffTime),
+      // X cancelled, V diverted (the site's own reading of these codes)
+      cancelled: f.flightStatus === 'X' || f.flightStatus === 'V',
     });
   }
   return out;
 }
 
 const when = (r: Row) => r.est ?? r.sched;
-/** Landed by now: the board says so, its expected time has passed, or with no expected time it was due a quarter of an hour ago. */
-const down = (r: Row, now: number) => !r.cancelled && (!!r.landed || (r.est != null ? r.est <= now : r.sched + 15 * 60e3 < now));
+/** Landed by now: its actual or expected time has passed, or with neither it was due a quarter of an hour ago (the board lags). */
+const down = (r: Row, now: number) => !r.cancelled && (r.est != null ? r.est <= now : r.sched + 15 * 60e3 < now);
+/** Gone by now: pushed back, or due more than half an hour ago without word. */
+const gone = (r: Row, now: number) => !!r.cancelled || (r.departed ? when(r) <= now : when(r) + 30 * 60e3 < now);
 const hour = (t: number) => +new Intl.DateTimeFormat('en-GB', { timeZone: CITY.tz, hour: 'numeric', hourCycle: 'h23' }).format(t);
-/** Gone by now: the board says so, or it was due more than half an hour ago. */
-const gone = (r: Row, now: number) => !!r.cancelled || !!r.departed || when(r) + 30 * 60e3 < now;
 
 export interface Parked { key: string; arr?: Row; dep?: Row; since: number }
 
@@ -126,7 +134,7 @@ export function draw(parked: Parked[], now: number): Entity[] {
       id: `${ID}:${p.key}`, kind: 'aircraft', source: ID, basis: 'estimated', label: `${name} ${p.dep?.flight ?? p.arr!.flight}`,
       lat, lon, alt: GROUND, heading: hdg, speed: 0, t: now, expires: now + 15 * 60e3,
       props: {
-        airline: name, color, type, onGround: true, parked: true, stand: ref, from: p.arr?.city, to: p.dep?.city,
+        airline: name, color, type, callsign: r.callsign, onGround: true, parked: true, stand: ref, from: p.arr?.city, to: p.dep?.city,
         phase: `On the apron (stand estimated): ${came}, ${next}`, routeBasis: 'scheduled',
       },
     });
@@ -142,10 +150,10 @@ export function remember(rows: Row[], now: number) {
 async function poll(ctx: AdapterContext) {
   const now = Date.now();
   if (!restored) { restored = true; for (const r of ctx.cacheGet<Row[]>('rows') ?? []) log.set(r.key, r); }
-  const [arr, dep] = await Promise.all([ctx.text(BASE + 'arrivals', { timeoutMs: 20e3 }), ctx.text(BASE + 'departures', { timeoutMs: 20e3 })]);
-  const rows = [...parseBoard(arr, 'arr'), ...parseBoard(dep, 'dep')];
-  // a page without flights is a changed page, not an empty airport: keep what was known and say so
-  if (!rows.length) throw new Error('no flights found on the airport board; has the page changed?');
+  const pages = await Promise.all(OFFSETS.map((o) => ctx.text(API + o, { timeoutMs: 20e3, headers: { accept: 'application/json, text/plain, */*' } })));
+  const rows = pages.flatMap((p) => parseFlights(decodePage(p)));
+  // no flights at all is a changed interface, not an empty airport: keep what was known and say so
+  if (!rows.length) throw new Error('no flights in the airport\'s /api/flights; has it changed?');
   remember(rows, now);
   ctx.cacheSet('rows', [...log.values()], KEEP);
   const parked = onStand([...log.values()], now), ents = draw(parked, now);
@@ -153,4 +161,4 @@ async function poll(ctx: AdapterContext) {
   ctx.env('apron', { airport: CITY.airport?.iata, parked: ents.length, wanted: parked.length, stands: STANDS.length }, now, 'estimated');
 }
 
-export default defineAdapter({ id: ID, intervalMs: 180e3, staleAfterMs: 20 * 60e3, poll });
+export default defineAdapter({ id: ID, intervalMs: 300e3, staleAfterMs: 20 * 60e3, poll });

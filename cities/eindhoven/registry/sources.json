@@ -120,22 +120,22 @@
   "provider": "Eindhoven Airport N.V. (its own website)",
   "category": "air",
   "docs": "https://www.eindhovenairport.nl/en/arrivals-departures",
-  "endpoint": "https://www.eindhovenairport.nl/en/arrivals and https://www.eindhovenairport.nl/en/departures",
-  "dataType": "HTML (server-rendered list of flights: link with flight number, route and date; scheduled and expected time; city; status)",
-  "coverage": "Eindhoven Airport, from about an hour back to the end of the day",
+  "endpoint": "https://www.eindhovenairport.nl/api/flights?pageSize=30&dayOffset=0&offset=<n> (the API behind the site's arrivals and departures pages)",
+  "dataType": "Base64 of JSON: 30 flights a page, arrivals and departures together in time order, with flight number, ICAO callsign, route, scheduled, estimated and actual in-block and off-block times, landing and take-off times, gate and status (X cancelled, V diverted). Offset 0 starts about an hour back; negative and positive offsets page through the day before and after.",
+  "coverage": "Eindhoven Airport; offsets -60 to 60 cover the previous afternoon to the next morning",
   "auth": "none",
   "pricing": "free",
-  "rateLimit": "not published; two pages every 3 minutes",
+  "rateLimit": "not published; five pages every 5 minutes",
   "updateFrequency": "minutes",
-  "observedLatency": "board status lags the event by a few minutes (an arrival expected at 09:48 still showed no Landed at 09:52)",
+  "observedLatency": "refreshTime in the answer was 2 minutes old; actual in-block and off-block times appear within minutes",
   "license": "No terms for reuse are stated. Used for an estimate of how many aircraft stand on the apron, shown with credit; flight numbers and times are published by the airport for the public. Re-read before going public.",
   "class": "live",
   "status": "integrated",
   "tested": {
    "at": "2026-12-10",
-   "result": "Both pages HTTP 200 (read through a scraper, as this build environment cannot reach the site); 30 arrivals and 30 departures parsed, with Landed and Departed status and expected times."
+   "result": "HTTP 200 for offsets -60, -30, 0 and 30 (read through a scraper, as this build environment cannot reach the site); 30 flights a page, the pages follow on from each other; pageSize above 30 still returns 30. The server-rendered HTML of the arrivals and departures pages holds no flights: they are fetched in the browser."
   },
-  "limitations": "No registrations, aircraft types or stands: which stand is not known, so parked aircraft fill the stands in city.json in order, and the type is the airline's usual one. Pairing an arrival with its departure is a rule of thumb (same route and neighbouring flight number, otherwise the next departure of the same airline). The page layout can change without notice; the adapter then reports an error instead of an empty apron.",
+  "limitations": "No registrations, aircraft types or stands: which stand is not known, so parked aircraft fill the stands in city.json in order, and the type is the airline's usual one. Pairing an arrival with its departure is a rule of thumb (same route and neighbouring flight number, otherwise the next departure of the same airline). The API is the site's own and undocumented; it can change without notice, and the adapter then reports an error instead of an empty apron.",
   "adapter": "cities/eindhoven/adapters/air/board.ts"
  },
  {
