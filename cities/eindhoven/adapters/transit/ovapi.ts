@@ -35,7 +35,7 @@ export default defineAdapter({
       out.push({
         id: `${ID}:${v.id}`, kind, source: ID, basis: 'observed', label: rail ? r?.name || short : short || 'Bus',
         lat: v.lat, lon: v.lon, heading: v.bearing, speed: v.speed, t, expires: now + 90e3,
-        props: { route: rail ? v.route : short || v.route, routeName: r?.name || undefined, agency, vehicle: v.label ?? v.id, color: r?.color, trip: v.trip },
+        props: { route: rail ? v.route : short || v.route, routeName: r?.name || undefined, agency, vehicle: v.label ?? v.id, color: r?.color, trip: v.trip, dir: v.dir },
       });
     }
     ctx.setEntities(out);
