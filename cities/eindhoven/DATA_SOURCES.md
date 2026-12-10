@@ -1,6 +1,6 @@
 # Bronnen van Living Eindhoven
 
-Living Eindhoven is gemaakt door [Jan van den Dungen](https://vandendungen.com/) en gebouwd op
+Living Eindhoven is een side hobby project van [Jan van den Dungen](https://vandendungen.com/), gebouwd op
 [Living Boston](https://github.com/RealMithrandir/living-boston) van [Philip Anderson](https://pja.fyi) (MIT). De MIT-licentie geldt voor de code, niet voor de
 gegevens: elke bron houdt haar eigen voorwaarden. Het volledige verslag per bron staat in
 [registry/sources.json](registry/sources.json) en in de app onder About › All sources and their status. De vermelding in
@@ -54,5 +54,5 @@ blijft (besluit Jan, 10-12-2026: "niet made by vddungenconsultancy maar Jan van 
 site, dan horen bij het weer (Open-Meteo) en de schepen (Open Waters) een betaald abonnement of een afspraak, of gaan
 die bronnen uit met `DISABLE_ADAPTERS`: hun gratis toegang is alleen voor niet-commercieel gebruik.
 
-Living Eindhoven is een onafhankelijk experiment en niet verbonden aan of goedgekeurd door de gemeenten, NS, Hermes,
+Living Eindhoven is een onafhankelijk, niet-commercieel side hobby project en niet verbonden aan of goedgekeurd door de gemeenten, NS, Hermes,
 Arriva, Bravo of een gegevensleverancier. Namen en merken zijn van hun eigenaren.
