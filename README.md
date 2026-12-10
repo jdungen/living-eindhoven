@@ -91,6 +91,22 @@ the bake, and the local adapters for the airport board, NDW, OVapi and NS. The e
 names no place. How it works: [ARCHITECTURE.md](ARCHITECTURE.md), [writing an adapter](docs/ADAPTERS.md),
 [starting a new city](docs/NEW_CITY.md).
 
+## Contributing
+
+Living Eindhoven is meant to grow with the people who know the region. Ideas, bug reports and pull requests for
+Eindhoven and Brainport are welcome: a local feed that should be in it, a neighbouring town, a layer, a building that
+looks wrong, or a fix to the texts.
+
+- **Have an idea or found something off?** Open an [issue](https://github.com/jdungen/living-eindhoven/issues), or start a
+  conversation in [Discussions](https://github.com/jdungen/living-eindhoven/discussions).
+- **Want to build something?** Pick an open issue or propose your own, and send a pull request to `main`. Everything about
+  Eindhoven lives in [cities/eindhoven/](cities/eindhoven/); a new source is usually one small adapter
+  ([how](docs/ADAPTERS.md)). Run `CITY=eindhoven npm test` and `npm run typecheck` before you send it.
+- **Thinking of your own fork for this region?** Join in here instead, so there is one Living Eindhoven that keeps
+  improving. A fork for another city is a different story: start from [Living Boston](https://github.com/RealMithrandir/living-boston).
+
+Changes that are useful to every city, not only Eindhoven, are offered back to Living Boston.
+
 ## Credits
 
 **Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Philip Anderson](https://pja.fyi).**
