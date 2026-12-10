@@ -9,6 +9,10 @@
     "name": "Van den Dungen Consultancy",
     "url": "https://vddungenconsultancy.nl/"
   },
+  "engineBy": [
+    "Philip Anderson",
+    "https://pja.fyi"
+  ],
   "tz": "Europe/Amsterdam",
   "center": {
     "lat": 51.4416,

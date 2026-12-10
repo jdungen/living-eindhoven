@@ -94,6 +94,8 @@ export interface City {
    * under it, and `credit` a [text, address] link to the service that sends the mail.
    */
   newsletter?: { action: string; label: string; tag?: string; note?: string; credit?: [string, string] };
+  /** who made the engine this city is built on, as [name, address]: credited beside "Built on" under the title and in About */
+  engineBy?: [string, string];
   /** false takes away the engine's own credit in About: "Built on Living Boston" and "Part of Living World" */
   credit?: boolean;
 }
@@ -141,6 +143,7 @@ export function check(c: any, id: string): City {
   if (!c.view?.open || !['x', 'z', 'dist', 'az', 'tilt'].every((k) => typeof c.view.open[k] === 'number')) bad('"view.open" needs x, z, dist, az and tilt');
   const web = (v: unknown) => { try { return typeof v === 'string' && new URL(v).protocol === 'https:'; } catch { return false; } };
   if (c.by !== undefined && (typeof c.by?.name !== 'string' || !c.by.name || (c.by.url !== undefined && !web(c.by.url)))) bad('"by" needs a name, and its "url" must be an https address');
+  if (c.engineBy !== undefined && !(Array.isArray(c.engineBy) && typeof c.engineBy[0] === 'string' && c.engineBy[0] && web(c.engineBy[1]))) bad('"engineBy" is [name, https address]');
   if (c.home !== undefined && !web(c.home)) bad('"home" must be an https address');
   if (c.repo !== undefined && !web(c.repo)) bad('"repo" must be an https address');
   const n = c.newsletter;
