@@ -261,6 +261,10 @@
     ]
   ],
   "text": {
+    "bikeshare": "Shared bikes and scooters",
+    "layers": {
+      "bikes": "Shared bikes and scooters"
+    },
     "picture": "Eindhoven's centre and station as a 3D miniature, with the village of Oirschot to the north-west",
     "searchHint": "Try “Evoluon”, “Strijp”, “Oirschot”, “Helmond”, “401” or “Intercity”.",
     "buildingCore": "Form: 3D BAG LoD2.2 models (TU Delft 3D geoinformation group and 3DGI, CC BY 4.0), measured from AHN laser scans",
@@ -328,7 +332,22 @@
         "Open-Meteo",
         "https://open-meteo.com/"
       ],
-      " (CC BY 4.0). Ships: ",
+      " (CC BY 4.0); warnings, where enabled, from the ",
+      [
+        "KNMI",
+        "https://www.knmi.nl/nederland-nu/weer/waarschuwingen"
+      ],
+      " (CC BY 4.0). Air quality: ",
+      [
+        "Luchtmeetnet",
+        "https://www.luchtmeetnet.nl/"
+      ],
+      " (RIVM and provinces) and the regional network ILM2 (TNO, through data.eindhoven.nl, CC BY-SA 4.0). Shared bikes and scooters: ",
+      [
+        "Dashboard Deelmobiliteit",
+        "https://dashboarddeelmobiliteit.nl/"
+      ],
+      " (CROW), from the operators' own feeds. Ships: ",
       [
         "Open Waters AIS",
         "https://openwaters.io/ais"
