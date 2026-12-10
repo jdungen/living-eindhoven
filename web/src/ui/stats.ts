@@ -9,6 +9,9 @@ import { toLat, toLon, toX, toZ } from '../../../shared/geo.ts';
  * A city without the files gets no button. */
 /* A figure may name its own source and a note (the RIVM's health estimates do); the others are the file's source. */
 interface Data { source: string; box: number[]; w: number; h: number; cell: number; years: number[]; zones: [string, string, string, number, number, string][]; ind: { id: string; label: string; unit: string; group: string; digits: number; src?: string; note?: string }[]; v: Record<string, (number | null)[][]> }
+/* Zoning (cities/<city>/static/stats/bestemming.*, made by bake/bestemming.py) on the same grid: one entry per bestemming of a plan */
+interface Best { source: string; note: string; w: number; h: number; cell: number; groups: [string, string, string][]; plans: [string, string, string, string][]; zones: [number, string, number][] }
+const BEST = '__bestemming';
 type Host = { canvas: HTMLCanvasElement; pick: (x: number, y: number) => { x: number; z: number } | null; plain: (on: boolean) => void; fly: (x: number, z: number) => void; scene: THREE.Scene; height: (x: number, z: number) => number; focus: () => { x: number; z: number; dist: number } };
 
 const SEQ = ['#2b2f6b', '#3d5a9e', '#3f8fb0', '#55b9a3', '#a5d67f', '#f1e36c', '#fbb04a'];           // low to high
@@ -104,9 +107,41 @@ export async function initStats(host: Host) {
   const box = h('section', { class: 'statsbox', 'aria-label': 'Buurtcijfers', hidden: true });
   const btn = h('button', { class: 'ib', id: 'b-stats', title: 'Buurtcijfers', 'aria-label': 'Buurtcijfers', onclick: () => toggle(!st.on) }, svg(ICON));
   rail.insertBefore(btn, document.getElementById('b-settings')); document.querySelector('.rail')!.parentElement!.append(box);
+  // ---------------------------------------------------------------- zoning: loaded beside the figures, offered once it is there
+  const BS = { d: null as Best | null, ids: null as Uint16Array | null, sel: -1 };
+  function paintBest() {
+    const b = BS.d!, q = BS.ids!, n = b.zones.length, col = new Uint8Array((n + 1) * 4), any = BS.sel >= 0;
+    for (let z = 0; z < n; z++) { const c = rgb(b.groups[b.zones[z][0]][2]), o = (z + 1) * 4, dim = any && z !== BS.sel; col.set(dim ? [c[0] * 0.45 + 40, c[1] * 0.45 + 41, c[2] * 0.45 + 44, 215] : [c[0], c[1], c[2], 235], o); }
+    const out = tex.image.data as Uint8Array, W = b.w;
+    for (let i = 0; i < q.length; i++) {
+      const o = q[i] * 4, p = i * 4, e = i + W < q.length && (q[i] !== q[i + 1] || q[i] !== q[i + W]), s = any && e && ((q[i] - 1 === BS.sel) !== (q[i + 1] - 1 === BS.sel) || (q[i] - 1 === BS.sel) !== (q[i + W] - 1 === BS.sel));
+      out[p] = s ? 255 : col[o] * (e ? 0.7 : 1); out[p + 1] = s ? 255 : col[o + 1] * (e ? 0.7 : 1); out[p + 2] = s ? 255 : col[o + 2] * (e ? 0.7 : 1); out[p + 3] = s ? 255 : col[o + 3];
+    }
+    tex.needsUpdate = true;
+  }
+  function renderBest(rest: Node[]) {
+    const b = BS.d!; paintBest();
+    const seen = [...new Set(b.zones.map((z) => z[0]))].sort((p, q) => p - q);
+    const legend = h('div', { class: 'legend' }, seen.map((g) => h('span', {}, h('i', { style: `background:${b.groups[g][2]};display:inline-block;width:.8em;height:.8em;margin-right:.3em;border-radius:2px` }), b.groups[g][1] + ' ')));
+    const z = BS.sel >= 0 ? b.zones[BS.sel] : null, pl = z ? b.plans[z[2]] : null;
+    const info = z && pl ? h('div', { class: 'zone' }, h('b', {}, z[1]), h('span', {}, b.groups[z[0]][1]), h('p', {}, `Plan: ${pl[1]}`), h('small', {}, [pl[2], pl[3] ? 'vastgesteld ' + pl[3].split('-').reverse().join('-') : ''].filter(Boolean).join(' · ')),
+      h('a', { href: `https://www.ruimtelijkeplannen.nl/viewer/view?planidn=${encodeURIComponent(pl[0])}`, target: '_blank', rel: 'noopener' }, 'Plan bekijken op ruimtelijkeplannen.nl'), h('button', { class: 'clr', onclick: () => { BS.sel = -1; render(); } }, 'Selectie wissen'))
+      : h('p', { class: 'hint' }, 'Klik op de kaart om een bestemming te zien.');
+    body.replaceChildren(...([legend, info, ...rest, h('p', { class: 'hint' }, b.note), h('small', { class: 'src' }, (CITY.parcels ? 'Kavels: Kadaster, kadastrale kaart (CC BY 4.0). ' : '') + b.source + '.')].filter(Boolean) as Node[]));
+  }
+
   const groups = [...new Set(d.ind.map((i) => i.group))];
   const sel = h('select', { 'aria-label': 'Kenmerk', onchange: (e: Event) => { st.ind = (e.target as HTMLSelectElement).value; st.lo = 0; st.hi = 1; render(); } }, groups.map((g) => { const og = h('optgroup', {}); og.label = g; og.append(...d.ind.filter((i) => i.group === g).map((i) => h('option', { value: i.id }, i.label))); return og; }));
   sel.value = st.ind;
+  void (async () => {
+    try {
+      const r = await fetch('/stats/bestemming.json'); if (!r.ok) return; const b = await r.json() as Best; if (b.w !== d.w || b.h !== d.h || b.cell !== d.cell) return;
+      const img = new Image(); img.src = '/stats/bestemming.png'; await img.decode();
+      const cv = document.createElement('canvas'); cv.width = b.w; cv.height = b.h; const cx = cv.getContext('2d', { willReadFrequently: true })!; cx.drawImage(img, 0, 0);
+      const px = cx.getImageData(0, 0, b.w, b.h).data, q = new Uint16Array(b.w * b.h); for (let i = 0; i < q.length; i++) q[i] = px[i * 4] | (px[i * 4 + 1] << 8);
+      BS.d = b; BS.ids = q; const og = h('optgroup', {}); og.label = 'Bestemming'; og.append(h('option', { value: BEST }, 'Hoofdbestemming (bestemmingsplannen)')); sel.append(og);
+    } catch { /* no zoning for this city */ }
+  })();
   const body = h('div', {}); box.append(h('h2', {}, 'Buurtcijfers', h('button', { class: 'x', 'aria-label': 'Sluiten', onclick: () => toggle(false) }, '×')), sel, body);
   function spark(zs: number[]) {
     const s = series(zs), ok = s.filter((v) => v != null) as number[]; if (ok.length < 2) return null;
@@ -116,7 +151,12 @@ export async function initStats(host: Host) {
     const yi = d.years.indexOf(st.year); if (s[yi] != null) { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('cx', String(x(yi))); c.setAttribute('cy', String(y(s[yi]!))); c.setAttribute('r', '3'); el.append(c); }
     return el;
   }
+  function parcelRows(): (Node | null)[] {
+    return [CITY.parcels ? h('label', {}, 'Kavels') : null, CITY.parcels ? h('div', { class: 'seg' }, h('button', { class: PC.on ? 'on' : '', onclick: () => { PC.on = !PC.on; if (!PC.on) { PC.sel = null; } render(); } }, PC.on ? 'Kavelgrenzen aan' : 'Kavelgrenzen tonen')) : null,
+      PC.on ? (PC.sel ? h('div', { class: 'zone' }, h('b', {}, 'Kavel ' + PC.sel[0]), h('p', {}, `${PC.sel[1].toLocaleString('nl-NL')} m² volgens het Kadaster`)) : h('p', { class: 'hint' }, 'Zoom in tot onder 1,7 km en klik op een kavel.')) : null];
+  }
   function render() {
+    if (st.ind === BEST && BS.d) { renderBest(parcelRows().filter(Boolean) as Node[]); return; }
     const i = def(), unit = st.mode === 'change' ? '%' : i.unit;
     const cover = d.years.map((_, k) => d.v[st.ind][k].filter((v) => v != null).length), best = Math.max(...cover); /* a year the CBS has only begun to fill is left out */ const have = d.years.filter((_, k) => cover[k] > 0 && cover[k] >= best * 0.6);
     if (!have.includes(st.year)) st.year = have[have.length - 1];
@@ -140,8 +180,7 @@ export async function initStats(host: Host) {
       h('div', { class: 'ramp', style: `background:linear-gradient(90deg,${stops.join(',')})` }),
       h('div', { class: 'ends' }, h('span', {}, `${fmt(lo, st.mode === 'change')} ${unit}`), h('span', {}, `${fmt(hi, st.mode === 'change')} ${unit}`)),
       h('label', {}, 'Filter', range('lo'), range('hi')), h('p', { class: 'flt' }, filt()), h('label', {}, 'Selectie'), levels, pick, zr,
-      CITY.parcels ? h('label', {}, 'Kavels') : null, CITY.parcels ? h('div', { class: 'seg' }, h('button', { class: PC.on ? 'on' : '', onclick: () => { PC.on = !PC.on; if (!PC.on) { PC.sel = null; } render(); } }, PC.on ? 'Kavelgrenzen aan' : 'Kavelgrenzen tonen')) : null,
-      PC.on ? (PC.sel ? h('div', { class: 'zone' }, h('b', {}, 'Kavel ' + PC.sel[0]), h('p', {}, `${PC.sel[1].toLocaleString('nl-NL')} m² volgens het Kadaster`)) : h('p', { class: 'hint' }, 'Zoom in tot onder 1,7 km en klik op een kavel.')) : null,
+      ...parcelRows(),
       i.note ? h('p', { class: 'hint' }, i.note) : null,
       h('small', { class: 'src' }, (CITY.parcels ? 'Kavels: Kadaster, kadastrale kaart (CC BY 4.0). ' : '') + (i.src ?? d.source) + '. Buurtindeling ' + d.years[d.years.length - 1] + '; een buurt die is gesplitst of samengevoegd heeft geen cijfers van daarvoor.')].filter(Boolean) as Node[]));
   }
@@ -150,6 +189,7 @@ export async function initStats(host: Host) {
     if (!st.on) return; const p = host.pick(e.clientX, e.clientY); if (!p) return;
     const x = Math.floor((p.x - d.box[0]) / d.cell), y = Math.floor((p.z + north) / d.cell); if (x < 0 || y < 0 || x >= d.w || y >= d.h) return;
     if (PC.on && PC.group.visible) { pickParcel(p.x, p.z); render(); return; }
+    if (st.ind === BEST && BS.ids) { const q = BS.ids[y * d.w + x] - 1; BS.sel = q === BS.sel ? -1 : q; render(); return; }
     const z = ids[y * d.w + x] - 1; if (z < 0) return; const zz = st.level === 'wijk' ? WIJK.get(wijk(z))! : [z], add = st.multi || e.shiftKey || e.metaKey || e.ctrlKey;
     if (!add) { const same = st.sel.size === zz.length && zz.every((q) => st.sel.has(q)); st.sel.clear(); if (!same) zz.forEach((q) => st.sel.add(q)); }
     else if (zz.every((q) => st.sel.has(q))) zz.forEach((q) => st.sel.delete(q)); else zz.forEach((q) => st.sel.add(q));

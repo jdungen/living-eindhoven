@@ -27,6 +27,7 @@ De tegels bevatten OpenStreetMap- en Overture-gegevens en vallen daarom onder de
 
 | Wat | Bron | Licentie en voorwaarden |
 |---|---|---|
+| Hoofdbestemmingen in de datalaag | Ruimtelijke plannen (DSO, Informatiehuis Ruimte), bestemmingsplannen van de gemeenten, gebakken door `bake/bestemming.py` | Openbare plannen; API met sleutel onder de Fair Use Policy. Voorwaarden voor hergebruik nog nalezen. Juridisch geldt alleen het plan zelf. |
 | Buurtcijfers in de datalaag | CBS, Kerncijfers wijken en buurten | CC BY 4.0 |
 | Gezondheid per buurt in de datalaag (thema Gezondheid) | RIVM, [Gezondheid per wijk en buurt](https://statline.rivm.nl/portal.html?_la=nl&_catalog=RIVM&tableId=50150NED) (tabel 50150NED), uit de Gezondheidsmonitor Volwassenen en Ouderen van GGD'en, CBS en RIVM | CC BY 4.0. Vermelding: "Gezondheidsmonitor Volwassenen en Ouderen, GGD'en/CBS/RIVM (bewerking o.b.v. SMAP-methodiek, RIVM)". Modelschattingen voor volwassenen, eens in de vier jaar (2012 tot 2024, volgende medio 2029). [Brabantscan](https://brabantscan.nl/) van de Brabantse GGD'en toont dezelfde soort cijfers, maar zonder open licentie of API; daarom de bron zelf. |
 | Kavelgrenzen in de datalaag | Kadaster, kadastrale kaart, via PDOK | CC BY 4.0 (gelezen 10-12-2026). Geeft de ligging van grenzen bij benadering; er kunnen geen maten aan worden ontleend. |
