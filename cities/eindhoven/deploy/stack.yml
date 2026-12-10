@@ -72,7 +72,7 @@ services:
       OPENWATERS_TOKEN: ${OPENWATERS_TOKEN:-}
       EBIRD_API_KEY: ${EBIRD_API_KEY:-}
       KNMI_API_KEY: ${KNMI_API_KEY:-}
-      USER_AGENT: ${USER_AGENT:-living-eindhoven/1.0 (+https://livingehv.vandendungen.com)}
+      USER_AGENT: ${USER_AGENT:-living-eindhoven/1.0 (+https://livingeindhoven.nl)}
     ports: ["${LIVING_PORT:-8787}:8787"]
     volumes:
       - data:/app/data

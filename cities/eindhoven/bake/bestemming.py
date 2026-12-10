@@ -29,7 +29,7 @@ OUT = os.path.join(CITY_DIR, 'static', 'stats')
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(CITY_DIR), '..', '.geo', 'ruimtelijke-plannen')
 os.makedirs(CACHE, exist_ok=True)
 KEY = os.environ.get('RUIMTELIJKE_PLANNEN_API_KEY') or open(os.path.expanduser('~/.living-eindhoven-ruimtelijke-plannen-key')).read().strip()
-UA = os.environ.get('USER_AGENT') or 'living-eindhoven/1.0 (+https://livingehv.vandendungen.com)'
+UA = os.environ.get('USER_AGENT') or 'living-eindhoven/1.0 (+https://livingeindhoven.nl)'
 # plan types that carry bestemmingsvlakken. The POST search ignores planType, so the types are filtered here.
 TYPES = {'bestemmingsplan', 'inpassingsplan', 'wijzigingsplan', 'uitwerkingsplan', 'rijksbestemmingsplan', 'beheersverordening',
          'gemeentelijk plan; bestemmingsplan artikel 10', 'gemeentelijk plan; uitwerkingsplan artikel 11',

@@ -20,7 +20,9 @@ leeftijd, trends per wijk, kavels, bestemming).
 
 ## Waar het draait
 
-- Openbaar: https://livingehv.vandendungen.com, via een Cloudflare-tunnel `living-eindhoven` naar de NAS.
+- Openbaar: https://livingeindhoven.nl (www.livingeindhoven.nl toont hetzelfde) en, blijvend, https://livingehv.vandendungen.com.
+  Alle drie lopen via de Cloudflare-tunnel `living-eindhoven` (remotely managed, ingress `http://app:8787`) naar de NAS.
+  De zone livingeindhoven.nl staat in hetzelfde Cloudflare-account als vandendungen.com. `PUBLIC_URL` = https://livingeindhoven.nl.
 - Intern: http://vddcnas25:8787 (NAS, IP 192.168.97.10). `vddcnas25` resolvet op de Mac mini niet via curl; gebruik het
   IP of `vddcnas25.local`.
 - Portainer op de NAS: http://192.168.97.10:9000, stack `living-eindhoven` (id 34, endpoint 3). De stack bouwt de image
