@@ -13,7 +13,7 @@
 #   LIVING_PORT      port on the machine, 8787 when unset. http://<machine>:8787 then shows the city.
 #   PUBLIC_URL       the public address, for link previews: https://eindhoven.example.nl
 #   TRUST_PROXY      who sits in front: cloudflare (default) | proxy | none
-#   AIRCRAFT_PROVIDER  adsb.lol for a public site; the default feed is for personal, non-commercial use
+#   AIRCRAFT_PROVIDER  adsb.lol (default here, ODbL) suits a public site that names its maker; adsb.fi is for personal, non-commercial use
 #   NS_API_KEY       a key from apiportal.ns.nl: trains are then placed where the NS reports them, not by timetable.
 #                    Keep it here on the stack, never in the repository, which is public.
 #   TUNNEL_TOKEN     a Cloudflare Tunnel token, together with COMPOSE_PROFILES=tunnel, to run the tunnel here.
@@ -59,7 +59,7 @@ services:
       DATA_DIR: data
       TRUST_PROXY: ${TRUST_PROXY:-cloudflare}
       PUBLIC_URL: ${PUBLIC_URL:-}
-      AIRCRAFT_PROVIDER: ${AIRCRAFT_PROVIDER:-}
+      AIRCRAFT_PROVIDER: ${AIRCRAFT_PROVIDER:-adsb.lol}
       NS_API_KEY: ${NS_API_KEY:-}
     ports: ["${LIVING_PORT:-8787}:8787"]
     volumes:

@@ -143,7 +143,7 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
       }), 'public, max-age=10');
     }
     case '/api/parcels': {
-      // cadastral parcels for one small cell of the map, where the city names a register for them (the Netherlands: the Kadaster's map at PDOK, CC0)
+      // cadastral parcels for one small cell of the map, where the city names a register for them (the Netherlands: the Kadaster's map at PDOK, CC BY 4.0)
       if (CITY.parcels !== 'pdok') return send(req, res, { error: 'no parcels here' }, 404);
       const ix = Math.round(num(q.get('x'), NaN)), iy = Math.round(num(q.get('y'), NaN)), DX = 0.004, DY = 0.0025;
       const w = ix * DX, s0 = iy * DY, b = CITY.bounds;

@@ -1,0 +1,57 @@
+# Bronnen van Living Eindhoven
+
+Living Eindhoven is gemaakt door [Van den Dungen Consultancy](https://vddungenconsultancy.nl/) en gebouwd op
+[Living Boston](https://github.com/RealMithrandir/living-boston) (MIT). De MIT-licentie geldt voor de code, niet voor de
+gegevens: elke bron houdt haar eigen voorwaarden. Het volledige verslag per bron staat in
+[registry/sources.json](registry/sources.json) en in de app onder About › All sources and their status. De vermelding in
+de app zelf staat in `text.credits` in [city.json](city.json).
+
+## Gebakken in de stad (tegels)
+
+De tegels bevatten OpenStreetMap- en Overture-gegevens en vallen daarom onder de
+[Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Houd deze vermelding erbij:
+
+| Wat | Bron | Licentie |
+|---|---|---|
+| Gebouwvormen (LoD2.2) en dakhoogtes | [3D BAG](https://3dbag.nl/), TU Delft 3D geoinformation group en 3DGI | CC BY 4.0 |
+| Gebouwen, adressen, bouwjaar, gebruik, gebouwen in aanbouw | BAG, Kadaster, via PDOK | CC0 1.0 |
+| Maaiveld | [AHN](https://www.ahn.nl/) | CC0 1.0 |
+| Straten, pleinen en paden (wegdeel) | BGT, gemeenten en andere bronhouders, via PDOK | CC BY 4.0 |
+| Straatbomen en lantaarnpalen | BGT, via PDOK | CC BY 4.0 |
+| Wijk- en buurtgrenzen | CBS Wijk- en Buurtkaart, via [PDOK](https://www.pdok.nl/) | CC BY 4.0 |
+| Wegen, spoor, water, landgebruik, plaatsnamen, vliegtuigstandplaatsen | © [OpenStreetMap-bijdragers](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
+| Gebouwen buiten de 3D BAG, kustlijn | [Overture Maps Foundation](https://overturemaps.org/) | ODbL 1.0 |
+| Dienstregeling | Landelijke GTFS van [OVapi](https://gtfs.ovapi.nl/) | CC0 1.0, lijnvormen ODbL 1.0 |
+
+## Naast de tegels, op het moment opgehaald
+
+| Wat | Bron | Licentie en voorwaarden |
+|---|---|---|
+| Buurtcijfers in de datalaag | CBS, Kerncijfers wijken en buurten | CC BY 4.0 |
+| Kavelgrenzen in de datalaag | Kadaster, kadastrale kaart, via PDOK | CC BY 4.0 (gelezen 10-12-2026). Geeft de ligging van grenzen bij benadering; er kunnen geen maten aan worden ontleend. |
+| Bussen | OVapi GTFS-realtime, uit de NDOV-gegevens van de vervoerders | CC0 1.0 |
+| Treinen | OVapi, en met een sleutel de NS API | Voorwaarden van de NS API zijn alleen ingelogd te lezen; nog nalezen vóór een openbare site |
+| Wegafsluitingen, werkzaamheden, incidenten | [NDW](https://opendata.ndw.nu/) | CC0 1.0, vermelding gewaardeerd |
+| Vliegtuigen | [adsb.lol](https://adsb.lol/) | ODbL 1.0 |
+| Vliegtuigen (alternatief) | [adsb.fi](https://adsb.fi/) | Alleen persoonlijk, niet-commercieel gebruik, met vermelding en link |
+| Weer | [Open-Meteo](https://open-meteo.com/) | CC BY 4.0; de gratis API is alleen voor niet-commercieel gebruik |
+| Schepen | [Open Waters AIS](https://openwaters.io/ais) | Gratis voor persoonlijk gebruik; commercieel na afspraak. Niet voor navigatie. |
+| Satellieten en hemel | CelesTrak, NASA JPL | Publiek |
+| Aardbevingen | USGS | Publiek domein |
+| Waarnemingen van dieren en planten | [iNaturalist](https://www.inaturalist.org/) | Licentie van elke waarnemer; alleen feiten en links worden getoond |
+
+## Niet gebruikt
+
+P2000-meldingen (Alarmeringen.nl, Livep2000, AlarmeringDroid, 112meldingen, P2000-online en een P2000-API op RapidAPI)
+en KNMI-waarschuwingen staan in de registry als `restricted`: hun voorwaarden of toegang laten dit gebruik niet toe.
+Brugopeningen van NDW zijn bekeken en afgewezen.
+
+## Commercieel of niet
+
+Een site die zijn maker noemt en naar diens bedrijf linkt, kan voor sommige bronnen als promotie gelden. Daarom staat
+`AIRCRAFT_PROVIDER` in [deploy/stack.yml](deploy/stack.yml) standaard op `adsb.lol` (ODbL). Voor het weer (Open-Meteo)
+en de schepen (Open Waters) geldt de gratis toegang alleen voor niet-commercieel gebruik: bij echte reclame op de site
+hoort daar een betaald abonnement of een afspraak bij, of de bron gaat uit met `DISABLE_ADAPTERS`.
+
+Living Eindhoven is een onafhankelijk experiment en niet verbonden aan of goedgekeurd door de gemeenten, NS, Hermes,
+Arriva, Bravo of een gegevensleverancier. Namen en merken zijn van hun eigenaren.

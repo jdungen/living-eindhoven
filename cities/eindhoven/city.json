@@ -5,6 +5,10 @@
   "title": "Living Eindhoven",
   "region": "Eindhoven and Oirschot",
   "description": "A miniature of Eindhoven and the village of Oirschot in North Brabant, with the airport between them, kept moving by live public data.",
+  "by": {
+    "name": "Van den Dungen Consultancy",
+    "url": "https://vddungenconsultancy.nl/"
+  },
   "tz": "Europe/Amsterdam",
   "center": {
     "lat": 51.4416,
@@ -249,12 +253,12 @@
         "3D BAG",
         "https://3dbag.nl/"
       ],
-      " LoD2.2 (CC BY 4.0) and the BAG (Kadaster, CC0); buildings to come: BAG footprints with estimated heights. Ground: ",
+      " LoD2.2 (TU Delft 3D geoinformation group and 3DGI, CC BY 4.0) and the BAG (Kadaster, CC0); buildings to come: BAG footprints with estimated heights. Ground: ",
       [
         "AHN",
         "https://www.ahn.nl/"
       ],
-      " (CC0). Trees and lamps: BGT (CC BY 4.0). Districts: CBS Wijk- en Buurtkaart 2024 (CC BY 4.0), all through ",
+      " (CC0). Streets, squares, trees and lamps: BGT (CC BY 4.0). Parcels: Kadaster, kadastrale kaart (CC BY 4.0). Districts and neighbourhood figures: CBS Wijk- en Buurtkaart and Kerncijfers wijken en buurten (CC BY 4.0), all through ",
       [
         "PDOK",
         "https://www.pdok.nl/"
@@ -264,7 +268,12 @@
         "OpenStreetMap contributors",
         "https://www.openstreetmap.org/copyright"
       ],
-      " (ODbL), Overture Maps Foundation. Transit: ",
+      " (ODbL), ",
+      [
+        "Overture Maps Foundation",
+        "https://overturemaps.org/"
+      ],
+      " (ODbL). Transit: ",
       [
         "OVapi",
         "https://gtfs.ovapi.nl/"
@@ -289,7 +298,12 @@
         "Open-Meteo",
         "https://open-meteo.com/"
       ],
-      " (CC BY 4.0). Ships: Open Waters. Sky: CelesTrak, NASA JPL. Earthquakes: USGS. Wildlife: ",
+      " (CC BY 4.0). Ships: ",
+      [
+        "Open Waters AIS",
+        "https://openwaters.io/ais"
+      ],
+      ". Sky: CelesTrak, NASA JPL. Earthquakes: USGS. Wildlife: ",
       [
         "iNaturalist",
         "https://www.inaturalist.org/"
