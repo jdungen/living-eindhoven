@@ -16,7 +16,12 @@ export class Path {
   project(x: number, z: number, hint = -1): [number, number] { let bd = Infinity, bs = 0; const p = this.p; for (let i = 0; i < this.n - 1; i++) { const ax = p[i * 4], az = p[i * 4 + 1], dx = p[i * 4 + 4] - ax, dz = p[i * 4 + 5] - az, l2 = dx * dx + dz * dz || 1, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l2)), ex = ax + dx * t - x, ez = az + dz * t - z, s = this.s[i] + Math.sqrt(l2) * t; let d = ex * ex + ez * ez; if (hint >= 0) d += Math.min(400, Math.abs(s - hint)) * 4; if (d < bd) { bd = d; bs = s; } } return [bs, Math.sqrt(bd)]; }
 }
 export interface RailRoute { color: string; name: string; type: string; lines: Path[] }
-/** Rendered state of one moving thing. Displayed position chases observed fixes; it never invents new ones. */
+/**
+ * Rendered state of one moving thing. Displayed position chases observed fixes; it never invents new ones.
+ * Ground vehicles glide to each new fix over about the time until the next one is due (t.gap, smoothed from the
+ * spacing of their own fixes). Feeds differ a lot: MBTA reports every 10-15 s, Dutch buses via OVapi (KV6) about once a
+ * minute. Capping that glide well below a minute made Eindhoven's buses cover a minute of road in 22 s and then wait.
+ */
 export interface Track { e: Entity; kind: EntityKind; x: number; y: number; z: number; hd: number; path: Path | null; s: number; s0: number; s1: number; x0: number; z0: number; y0: number; x1: number; z1: number; y1: number; t0: number; T: number; sgn: number; lastFix: number; gap: number; u: number; vx: number; vz: number; vy: number; seed: number; color: THREE.Color; model: string; born: number; trail: Float32Array; tn: number; ti: number; tt: number; fade: number; speed: number; fixes: number }
 const DR = new Set<EntityKind>(['aircraft', 'helicopter', 'vessel']);
 const ICAO_W = /^(B76|B77|B78|A33|A34|A35|A30|A31[0]|MD11|DC10|B74|A38|IL96)/, ICAO_R = /^(E1[0-9]|E7|E9[0]|CRJ|E45|E135|E145|E170|E75)/, ICAO_P = /^(DH8|AT[4-7]|DHC|SF34|C402|TECN|P212|PC12|C208|B190|BE[129]|SW4|JS|E120)/, ICAO_B = /^(GL|CL[36]|C25|C5[0-9]|C6[0-9]|C7[0-9]|LJ|F2T|F9|FA|E5|H25|G[A1-9]|GA|ASTR|BE40|HDJT|PRM|PC24|SF50|EA50)/;
@@ -51,9 +56,9 @@ export class Fleet {
   set(e: Entity, dur?: number) {
     if (!MOVING.has(e.kind)) return; const now = performance.now(), x = toX(e.lon), z = toZ(e.lat), air = e.kind === 'aircraft' || e.kind === 'helicopter'; let t = this.tracks.get(e.id); const ground = air && e.props.onGround === true, y = air ? (ground ? -2 : Math.max(0, e.alt ?? 0)) : -1;
     if (!t) { t = { e, kind: e.kind, x, y: 0, z, hd: e.heading ?? 0, path: null, s: 0, s0: 0, s1: 0, x0: x, z0: z, y0: y, x1: x, z1: z, y1: y, t0: now, T: 1, sgn: 1, lastFix: e.t, gap: 8000, u: 0, vx: 0, vz: 0, vy: 0, seed: Math.random(), color: new THREE.Color(), model: '', born: now, trail: new Float32Array(0), tn: 0, ti: 0, tt: 0, fade: 0, speed: e.speed ?? 0, fixes: 1 }; this.tracks.set(e.id, t); this.style(t); this.snap(t, x, z); t.s = t.s0 = t.s1; if (air && y >= 0) t.y = skyY(y); return; }
-    t.e = e; this.style(t); t.speed = e.speed ?? t.speed; if (e.t === t.lastFix && x === t.x1 && z === t.z1) return; const g = Math.max(800, e.t - t.lastFix); t.gap = t.gap * 0.6 + Math.min(g, 30000) * 0.4; t.lastFix = e.t; t.fixes++;
+    t.e = e; this.style(t); t.speed = e.speed ?? t.speed; if (e.t === t.lastFix && x === t.x1 && z === t.z1) return; const g = Math.min(Math.max(800, e.t - t.lastFix), 120000); t.gap = t.fixes <= 1 ? g : t.gap * 0.6 + g * 0.4; t.lastFix = e.t; t.fixes++;
     if (DR.has(e.kind)) { const v = e.speed ?? 0, h = ((e.heading ?? t.hd) * Math.PI) / 180; t.vx = Math.sin(h) * v; t.vz = -Math.cos(h) * v; t.vy = Number(e.props.vr ?? 0) || 0; t.x1 = x; t.z1 = z; t.y1 = y; t.t0 = now; t.T = dur ?? Math.min(2500, t.gap); t.x0 = t.x; t.z0 = t.z; t.y0 = t.y; return; }
-    const ox = t.x, oz = t.z; t.x0 = ox; t.z0 = oz; t.x1 = x; t.z1 = z; t.t0 = now; t.T = dur ?? Math.min(22000, Math.max(3000, t.gap * 1.08)); const op = t.path; this.snap(t, x, z); if (t.path && t.path === op) { t.s0 = t.s; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 12) t.sgn = Math.sign(ds); } else if (t.path) { const [s, d] = t.path.project(ox, oz); t.s0 = d < 260 ? s : t.s1; t.s = t.s0; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 6) t.sgn = Math.sign(ds); }
+    const ox = t.x, oz = t.z; t.x0 = ox; t.z0 = oz; t.x1 = x; t.z1 = z; t.t0 = now; t.T = dur ?? Math.min(90000, Math.max(3000, t.gap * 1.08)); const op = t.path; this.snap(t, x, z); if (t.path && t.path === op) { t.s0 = t.s; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 12) t.sgn = Math.sign(ds); } else if (t.path) { const [s, d] = t.path.project(ox, oz); t.s0 = d < 260 ? s : t.s1; t.s = t.s0; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 6) t.sgn = Math.sign(ds); }
     if (Math.hypot(x - ox, z - oz) > 4000) { t.x = t.x0 = x; t.z = t.z0 = z; }
   }
   private snap(t: Track, x: number, z: number) {
