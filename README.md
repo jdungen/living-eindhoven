@@ -3,7 +3,7 @@
 **A miniature Eindhoven that runs on the region's real open data.** Buses, trains, planes and ships move where they really are,
 the weather is the weather outside, and every neighbourhood carries its own figures.
 
-**See it live: [livingehv.vandendungen.com](https://livingehv.vandendungen.com)**
+**See it live: [livingeindhoven.nl](https://livingeindhoven.nl)**
 
 A side hobby project by [Jan van den Dungen](https://vandendungen.com/). Built on
 [Living Boston](https://github.com/RealMithrandir/living-boston) by [Philip Anderson](https://pja.fyi), and part of
