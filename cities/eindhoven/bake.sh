@@ -3,6 +3,7 @@
 #   buildings   3D BAG measured footprints and roof heights (CC BY 4.0) in place of Overture's, Overture kept where the 3D BAG has none
 #   ground      AHN terrain model (CC0) in place of the worldwide elevation tiles
 #   trees/lamps the BGT's street trees and lamps (CC BY 4.0) added to OpenStreetMap's
+#   streets     the BGT's surveyed road surfaces: carriageway, cycle path, pavement and square, asphalt or clinker
 #   transit     lines and the train timetable cut from OVapi's national GTFS (CC0, shapes ODbL)
 #   records     a card for each building from the BAG (CC0): year built, use, homes, address
 # Run through `npm run bake` (tools/bake.sh), which sets CITY, ROOT, G (downloads) and OUT (tiles) and puts tools/bake on PYTHONPATH.
@@ -30,6 +31,7 @@ OSM=$("$PY" -c "import json; print(json.load(open('$C/bake.json'))['osm'])")
 get "$OSM" "$G/osm/region.osm.pbf"
 [ -s "$G/osm/layers.pkl" ] || { rm -f "$G/osm/layers.osm.pkl"; "$PY" $T/osm_extract.py "$G/osm/region.osm.pbf" "$G/osm/layers.pkl"; }
 "$PY" $B/fetch_bgt.py "$G/bgt"
+"$PY" $B/fetch_bgt_surfaces.py "$G/bgt"
 "$PY" $B/bgt_layers.py "$G"
 
 # transit: the national timetable, cut to the lines here (shapes.py draws gtfs_*.zip) and the trains' timetable
