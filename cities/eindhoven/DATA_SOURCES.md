@@ -39,6 +39,7 @@ De tegels bevatten OpenStreetMap- en Overture-gegevens en vallen daarom onder de
 | Schepen | [Open Waters AIS](https://openwaters.io/ais) | Gratis voor persoonlijk gebruik; commercieel na afspraak. Niet voor navigatie. |
 | Satellieten en hemel | CelesTrak, NASA JPL | Publiek |
 | Aardbevingen | USGS | Publiek domein |
+| Vogelwaarnemingen (alleen met `EBIRD_API_KEY`) | [eBird](https://ebird.org/), Cornell Lab of Ornithology | Voorwaarden van de eBird API: niet-commercieel, met vermelding en link |
 | Waarnemingen van dieren en planten | [iNaturalist](https://www.inaturalist.org/) | Licentie van elke waarnemer; alleen feiten en links worden getoond |
 
 ## Niet gebruikt
