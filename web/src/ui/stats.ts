@@ -184,7 +184,10 @@ export async function initStats(host: Host) {
       i.note ? h('p', { class: 'hint' }, i.note) : null,
       h('small', { class: 'src' }, (CITY.parcels ? 'Kavels: Kadaster, kadastrale kaart (CC BY 4.0). ' : '') + (i.src ?? d.source) + '. Buurtindeling ' + d.years[d.years.length - 1] + '; een buurt die is gesplitst of samengevoegd heeft geen cijfers van daarvoor.')].filter(Boolean) as Node[]));
   }
-  function toggle(on: boolean) { st.on = on; box.hidden = !on; btn.classList.toggle('on', on); U.uZoneOn.value = on ? 1 : 0; host.plain(on); if (on) render(); }
+  function toggle(on: boolean) {
+    // on a phone the figures and an open drawer would sit on top of each other: close the drawer first
+    if (on && matchMedia('(max-width: 640px)').matches) { const id = document.querySelector('.drawer:not([hidden])')?.className.match(/\bd-(\w+)/)?.[1]; if (id) document.getElementById('b-' + id)?.click(); }
+    st.on = on; box.hidden = !on; btn.classList.toggle('on', on); U.uZoneOn.value = on ? 1 : 0; host.plain(on); if (on) render(); }
   host.canvas.addEventListener('click', (e) => {
     if (!st.on) return; const p = host.pick(e.clientX, e.clientY); if (!p) return;
     const x = Math.floor((p.x - d.box[0]) / d.cell), y = Math.floor((p.z + north) / d.cell); if (x < 0 || y < 0 || x >= d.w || y >= d.h) return;
