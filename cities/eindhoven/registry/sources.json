@@ -500,7 +500,7 @@
   "rateLimit": "Fair Use Policy; the bake waits 0.15 s between calls and caches every answer",
   "updateFrequency": "at bake time",
   "observedLatency": null,
-  "license": "Public plans of the municipalities; reuse terms still to be read",
+  "license": "CC0 1.0 (data.overheid.nl dataset 83516, Ruimtelijke plannen Wro, read 2026-12-10); the API key falls under the DSO Fair Use Policy. Credit Ruimtelijkeplannen.nl as a courtesy.",
   "class": "static",
   "status": "baked",
   "tested": null,

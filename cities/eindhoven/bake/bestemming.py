@@ -30,10 +30,12 @@ CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(CITY_
 os.makedirs(CACHE, exist_ok=True)
 KEY = os.environ.get('RUIMTELIJKE_PLANNEN_API_KEY') or open(os.path.expanduser('~/.living-eindhoven-ruimtelijke-plannen-key')).read().strip()
 UA = os.environ.get('USER_AGENT') or 'living-eindhoven/1.0 (+https://livingehv.vandendungen.com)'
-TYPES = ['bestemmingsplan', 'inpassingsplan', 'wijzigingsplan', 'uitwerkingsplan']
-# kept: plans that are adopted and not withdrawn
-STATUS_OK = ('vastgesteld', 'onherroepelijk', 'deels onherroepelijk', 'geconsolideerd')
-DOSSIER_OUT = ('vervallen', 'in voorbereiding', 'geheel niet in werking', 'niet in werking', 'ingetrokken', 'vernietigd')
+# plan types that carry bestemmingsvlakken. The POST search ignores planType, so the types are filtered here.
+TYPES = {'bestemmingsplan', 'inpassingsplan', 'wijzigingsplan', 'uitwerkingsplan', 'rijksbestemmingsplan', 'beheersverordening',
+         'gemeentelijk plan; bestemmingsplan artikel 10', 'gemeentelijk plan; uitwerkingsplan artikel 11',
+         'gemeentelijk plan; wijzigingsplan artikel 11'}
+# kept: what the API itself calls 'geldend' (regelStatus), i.e. in force; that leaves out drafts, withdrawn and superseded plans
+TILE = 4000   # the search returns at most 12 000 results, so the frame is asked for in squares of 4 km
 
 # the main groups of the national standard (SVBP 2012), with colours close to its own
 GROUPS = [
@@ -48,6 +50,8 @@ GROUPS = [
     ('water', 'Water', '#8fb8d8'), ('overig', 'Overig', '#a0a0a0'),
 ]
 GI = {g[0]: i for i, g in enumerate(GROUPS)}
+ALIAS = {'ontspanning en vermaak': 'cultuur en ontspanning', 'waterstaat': 'water', 'woondoeleinden': 'wonen',
+         'bedrijfsdoeleinden': 'bedrijf', 'groenvoorzieningen': 'groen', 'verkeersdoeleinden': 'verkeer'}
 
 
 # ---------------------------------------------------------------- RD New <-> WGS84 (Schreutelaar's series, about 1 m)
@@ -93,10 +97,10 @@ def call(method, path, body=None, tries=5):
         time.sleep(2 + 3 * t)
 
 
-def pages(method, path, key, body=None):
+def pages(method, path, key, body=None, size=100):
     sep = '&' if '?' in path else '?'; page = 1
     while True:
-        d = call(method, f'{path}{sep}pageSize=100&page={page}', body)
+        d = call(method, f'{path}{sep}pageSize={size}&page={page}', body)
         items = (d.get('_embedded') or {}).get(key) or []
         yield from items
         if not items or not (d.get('_links') or {}).get('next'): return
@@ -106,12 +110,14 @@ def pages(method, path, key, body=None):
 # ---------------------------------------------------------------- plans in the frame
 B = CITY['bounds']
 corners = [wgs_to_rd(lon, lat) for lon, lat in ((B['west'], B['south']), (B['east'], B['south']), (B['east'], B['north']), (B['west'], B['north']))]
-frame = {'type': 'Polygon', 'coordinates': [[list(map(lambda v: round(v, 1), c)) for c in corners + corners[:1]]]}
+xs, ys = [c[0] for c in corners], [c[1] for c in corners]
 plans = {}
-for t in TYPES:
-    for p in pages('POST', f'/plannen/_zoek?planType={t}', 'plannen', {'_geo': {'intersects': frame}}):
-        plans[p['id']] = p
-print(len(plans), 'plans touch the frame', flush=True)
+for x in range(int(min(xs)) // TILE * TILE, int(max(xs)) + 1, TILE):
+    for y in range(int(min(ys)) // TILE * TILE, int(max(ys)) + 1, TILE):
+        sq = {'type': 'Polygon', 'coordinates': [[[x, y], [x + TILE, y], [x + TILE, y + TILE], [x, y + TILE], [x, y]]]}
+        for p in pages('POST', '/plannen/_zoek?regelStatus=geldend', 'plannen', {'_geo': {'intersects': sq}}):
+            if p.get('type') in TYPES: plans[p['id']] = p
+print(len(plans), 'plans in force touch the frame', flush=True)
 
 
 def status(p):
@@ -119,11 +125,7 @@ def status(p):
 
 
 def keep(p):
-    st, _ = status(p)
-    if p.get('isParapluplan') or p.get('isHistorisch'): return False
-    if not any(st.startswith(s) for s in STATUS_OK): return False
-    ds = ((p.get('dossier') or {}).get('status') or '').lower()
-    return not any(ds.startswith(s) for s in DOSSIER_OUT)
+    return not (p.get('isParapluplan') or p.get('isHistorisch') or p.get('verwijderdOp')) and p.get('regelStatus') == 'geldend'
 
 
 kept = sorted((p for p in plans.values() if keep(p)), key=lambda p: (status(p)[1], p['id']))
@@ -133,11 +135,15 @@ print(len(kept), 'adopted plans in force', flush=True)
 to_wgs = lambda g: shapely.transform(g, lambda c: np.column_stack(rd_to_wgs(c[:, 0], c[:, 1])))
 shapes, zones, zi, plan_rows, pi = [], [], {}, [], {}
 for p in kept:
-    try: vlakken = list(pages('GET', f"/plannen/{p['id']}/bestemmingsvlakken", 'bestemmingsvlakken'))
+    try: vlakken = list(pages('GET', f"/plannen/{p['id']}/bestemmingsvlakken?expand=geometrie", 'bestemmingsvlakken'))   # without expand, no geometry
     except RuntimeError as e: print('skipped', p['id'], e); continue
     for v in vlakken:
         if (v.get('type') or '').lower() != 'enkelbestemming' or not v.get('geometrie'): continue
-        g = (v.get('bestemmingshoofdgroep') or 'overig').lower()
+        g = (v.get('bestemmingshoofdgroep') or '').lower()
+        if not g:   # IMRO2006 plans name functions instead of a main group
+            f = [b.get('bestemmingsfunctie') for b in v.get('bestemmingsfuncties') or [] if b.get('functieniveau') == 'hoofdfunctie']
+            g = (f[0] if f else 'overig').lower()
+        g = ALIAS.get(g, g)
         if g not in GI: g = 'overig'
         if p['id'] not in pi:
             pi[p['id']] = len(plan_rows)
