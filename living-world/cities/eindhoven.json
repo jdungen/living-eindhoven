@@ -1,0 +1,28 @@
+{
+  "name": "Eindhoven",
+  "place": "North Brabant, Netherlands",
+  "country": "NL",
+  "lat": 51.4416,
+  "lon": 5.4697,
+  "tz": "Europe/Amsterdam",
+  "added": "2026-12-10",
+  "projects": [
+    {
+      "title": "Living Eindhoven",
+      "kind": "living",
+      "status": "live",
+      "url": "https://livingehv.vandendungen.com",
+      "repo": "https://github.com/jdungen/living-eindhoven",
+      "maintainers": [
+        {
+          "name": "Jan van den Dungen",
+          "github": "jdungen",
+          "url": "https://vandendungen.com"
+        }
+      ],
+      "summary": "Eindhoven and the village of Oirschot in North Brabant, with the airport between them, kept moving by live public data.",
+      "image": "images/eindhoven.jpg",
+      "added": "2026-12-10"
+    }
+  ]
+}
