@@ -44,6 +44,29 @@ async function snapshot(ctx: AdapterContext): Promise<{ list: Ac[]; now: number;
   throw st.fiError ?? new Error('no aircraft provider available');
 }
 
+/* Aircraft at the stands. A transponder is switched off at the gate and receivers rarely see the apron, so an airliner
+ * that was last seen low on its way in, and then not at all, is taken to be parked: it is shown at a free stand, marked
+ * as inferred, until it is seen again or half a day has gone by. Kept in memory only: a restart empties the apron. */
+const STANDS = AIRPORT?.stands ?? [], PARK_MAX = 14 * 3600e3;
+const lastIn = new Map<string, { e: Entity; t: number }>(), parked = new Map<string, { e: Entity; since: number; stand: number }>();
+function apron(out: Entity[], seen: Set<string>, t0: number) {
+  if (!AIRPORT || !STANDS.length) return;
+  for (const h of seen) parked.delete(h);
+  for (const [h, p] of parked) if (t0 - p.since > PARK_MAX) parked.delete(h);
+  for (const [h, l] of lastIn) {
+    if (seen.has(h)) continue;
+    if (t0 - l.t > 20 * 60e3) { lastIn.delete(h); continue; }
+    if (t0 - l.t < 90e3) continue;
+    const used = new Set([...parked.values()].map((p) => p.stand)), k = STANDS.findIndex((_, i) => !used.has(i)); lastIn.delete(h);
+    if (k >= 0) parked.set(h, { e: l.e, since: l.t, stand: k });
+  }
+  for (const p of parked.values()) {
+    const [ref, lat, lon, hdg] = STANDS[p.stand];
+    out.push({ ...p.e, basis: 'estimated', lat, lon, alt: AIRPORT.groundM ?? 0, heading: hdg, speed: 0, t: t0, expires: t0 + 400e3,
+      props: { ...p.e.props, onGround: true, vr: undefined, runway: undefined, parked: true, stand: ref, phase: `At stand ${ref}, landed ${new Date(p.since).toLocaleTimeString('en-GB', { timeZone: CITY.tz, hour: '2-digit', minute: '2-digit' })}` } });
+  }
+}
+
 /** Aircraft around the city from community ADS-B receivers: adsb.fi, falling back to adsb.lol. */
 export default defineAdapter({
   id: 'aircraft',
@@ -57,7 +80,7 @@ export default defineAdapter({
     // regional pressure setting, from what crews have dialled in, turns pressure altitude into height near the ground
     const qnhs = list.map((a) => a.nav_qnh).filter((q): q is number => !!q && q > 940 && q < 1060 && Math.abs(q - 1013.25) > 0.3).sort((a, b) => a - b);
     const qnh = qnhs.length >= 5 ? qnhs[qnhs.length >> 1] : 1013.25;
-    const out: Entity[] = [], calls: string[] = []; let withheld = 0;
+    const out: Entity[] = [], calls: string[] = []; let withheld = 0; const seen = new Set<string>();
     for (const a of list) {
       if (a.lat == null || a.lon == null) continue;
       const ground = a.alt_baro === 'ground', age = a.seen_pos ?? 0;
@@ -91,7 +114,14 @@ export default defineAdapter({
           runway: rw?.rwy, phase: rw ? (rw.op === 'arr' ? `Landing runway ${rw.rwy}` : `Departing runway ${rw.rwy}`) : undefined, via,
         },
       });
+      if (airline && AIRPORT && !heli) {
+        seen.add(a.hex);
+        const near = distM(a.lat, a.lon, AIRPORT.lat, AIRPORT.lon), agl = alt == null ? 9e9 : alt - (AIRPORT.groundM ?? 0);
+        if (rw?.op === 'dep' || (!ground && agl > 600)) lastIn.delete(a.hex);
+        else if (near < 6000 && (ground || rw?.op === 'arr' || (agl < 300 && (vr ?? 0) <= 0))) lastIn.set(a.hex, { e: out[out.length - 1], t: t0 });
+      }
     }
+    apron(out, seen, t0);
     ctx.setEntities(out);
     const low = out.filter((e) => inBounds(e.lat, e.lon, 0.2) && (e.alt ?? 0) < 3000).sort((x, y) => distM(x.lat, x.lon, HUB.lat, HUB.lon) - distM(y.lat, y.lon, HUB.lat, HUB.lon));
     warm(ctx, [...low.map((e) => e.props.callsign as string | undefined).filter((c): c is string => !!c), ...calls]);

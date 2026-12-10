@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { U } from '../engine/env.ts';
 import { h, svg } from './dom.ts';
+import { CITY } from '../../../shared/city.ts';
+import { toLat, toLon, toX, toZ } from '../../../shared/geo.ts';
 
 /** The data layer: neighbourhood figures (cities/<city>/static/stats, made by the city's bake) painted over the ground
  * and the buildings. One figure at a time, for one year or as the change since an earlier year, with a range filter.
  * A city without the files gets no button. */
 interface Data { source: string; box: number[]; w: number; h: number; cell: number; years: number[]; zones: [string, string, string, number, number, string][]; ind: { id: string; label: string; unit: string; group: string; digits: number }[]; v: Record<string, (number | null)[][]> }
-type Host = { canvas: HTMLCanvasElement; pick: (x: number, y: number) => { x: number; z: number } | null; plain: (on: boolean) => void; fly: (x: number, z: number) => void };
+type Host = { canvas: HTMLCanvasElement; pick: (x: number, y: number) => { x: number; z: number } | null; plain: (on: boolean) => void; fly: (x: number, z: number) => void; scene: THREE.Scene; height: (x: number, z: number) => number; focus: () => { x: number; z: number; dist: number } };
 
 const SEQ = ['#2b2f6b', '#3d5a9e', '#3f8fb0', '#55b9a3', '#a5d67f', '#f1e36c', '#fbb04a'];           // low to high
 const DIV = ['#3b6fb6', '#7da7d9', '#c9d8e6', '#e9e4da', '#f0c3a6', '#e0825f', '#c24a3a'];           // fall, none, rise
@@ -66,6 +68,37 @@ export async function initStats(host: Host) {
     tex.needsUpdate = true;
   }
 
+  // ---------------------------------------------------------------- parcels: fetched a cell at a time around what is looked at, from close by
+  type Parcel = [string, number, number[][]];
+  const PC = { on: false, cells: new Map<string, { obj: THREE.LineSegments; parcels: Parcel[] }>(), busy: new Set<string>(), sel: null as Parcel | null, hl: null as THREE.Line | null, group: new THREE.Group(), DX: 0.004, DY: 0.0025, far: 1700 };
+  const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }), hlMat = new THREE.LineBasicMaterial({ color: 0xffd76a, depthTest: false, transparent: true });
+  PC.group.visible = false; PC.group.renderOrder = 5; host.scene.add(PC.group);
+  const lift = (lon: number, lat: number, up: number) => { const x = toX(lon), z = toZ(lat); return [x, host.height(x, z) + up, z]; };
+  async function loadCell(ix: number, iy: number) {
+    const k = ix + ':' + iy; if (PC.cells.has(k) || PC.busy.has(k)) return; PC.busy.add(k);
+    try {
+      const r = await fetch(`/api/parcels?x=${ix}&y=${iy}`); if (!r.ok) return; const d = await r.json() as { parcels: Parcel[] }, v: number[] = [];
+      for (const [, , rings] of d.parcels) for (const ring of rings) for (let i = 0; i + 3 < ring.length; i += 2) v.push(...lift(ring[i], ring[i + 1], 0.7), ...lift(ring[i + 2], ring[i + 3], 0.7));
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); const obj = new THREE.LineSegments(g, lineMat); obj.frustumCulled = false; PC.group.add(obj); PC.cells.set(k, { obj, parcels: d.parcels });
+      if (PC.cells.size > 80) { const f = host.focus(), cx = toLon(f.x) / PC.DX, cy = toLat(f.z) / PC.DY; const far = [...PC.cells.keys()].sort((a, b) => { const [ax, ay] = a.split(':').map(Number), [bx, by] = b.split(':').map(Number); return Math.hypot(bx - cx, by - cy) - Math.hypot(ax - cx, ay - cy); }).slice(0, 20); for (const q of far) { const c = PC.cells.get(q)!; PC.group.remove(c.obj); c.obj.geometry.dispose(); PC.cells.delete(q); } }
+    } catch { /* the register did not answer; the next look tries again */ } finally { PC.busy.delete(k); }
+  }
+  setInterval(() => {
+    if (!PC.on || !st.on) { PC.group.visible = false; return; }
+    const f = host.focus(), near = f.dist < PC.far; PC.group.visible = near; if (!near) return;
+    const cx = Math.floor(toLon(f.x) / PC.DX), cy = Math.floor(toLat(f.z) / PC.DY), n = f.dist > 900 ? 2 : 1;
+    for (let dx = -n; dx <= n; dx++) for (let dy = -n; dy <= n; dy++) void loadCell(cx + dx, cy + dy);
+  }, 600);
+  const inside = (ring: number[], lon: number, lat: number) => { let c = false; for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) { const xi = ring[i], yi = ring[i + 1], xj = ring[j], yj = ring[j + 1]; if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c; } return c; };
+  function pickParcel(x: number, z: number) {
+    const lon = toLon(x), lat = toLat(z); let hit: Parcel | null = null;
+    for (const c of PC.cells.values()) { for (const p of c.parcels) if (p[2].length && inside(p[2][0], lon, lat) && !p[2].slice(1).some((r) => inside(r, lon, lat))) { hit = p; break; } if (hit) break; }
+    if (PC.hl) { PC.group.remove(PC.hl); PC.hl.geometry.dispose(); PC.hl = null; }
+    PC.sel = hit; if (!hit) return;
+    const v: number[] = []; const ring = hit[2][0]; for (let i = 0; i + 1 < ring.length; i += 2) v.push(...lift(ring[i], ring[i + 1], 1.2));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); PC.hl = new THREE.Line(g, hlMat); PC.hl.frustumCulled = false; PC.hl.renderOrder = 6; PC.group.add(PC.hl);
+  }
+
   // ---------------------------------------------------------------- the panel
   const box = h('section', { class: 'statsbox', 'aria-label': 'Buurtcijfers', hidden: true });
   const btn = h('button', { class: 'ib', id: 'b-stats', title: 'Buurtcijfers', 'aria-label': 'Buurtcijfers', onclick: () => toggle(!st.on) }, svg(ICON));
@@ -106,12 +139,15 @@ export async function initStats(host: Host) {
       h('div', { class: 'ramp', style: `background:linear-gradient(90deg,${stops.join(',')})` }),
       h('div', { class: 'ends' }, h('span', {}, `${fmt(lo, st.mode === 'change')} ${unit}`), h('span', {}, `${fmt(hi, st.mode === 'change')} ${unit}`)),
       h('label', {}, 'Filter', range('lo'), range('hi')), h('p', { class: 'flt' }, filt()), h('label', {}, 'Selectie'), levels, pick, zr,
-      h('small', { class: 'src' }, d.source + '. Buurtindeling ' + d.years[d.years.length - 1] + '; een buurt die is gesplitst of samengevoegd heeft geen cijfers van daarvoor.')].filter(Boolean) as Node[]));
+      CITY.parcels ? h('label', {}, 'Kavels') : null, CITY.parcels ? h('div', { class: 'seg' }, h('button', { class: PC.on ? 'on' : '', onclick: () => { PC.on = !PC.on; if (!PC.on) { PC.sel = null; } render(); } }, PC.on ? 'Kavelgrenzen aan' : 'Kavelgrenzen tonen')) : null,
+      PC.on ? (PC.sel ? h('div', { class: 'zone' }, h('b', {}, 'Kavel ' + PC.sel[0]), h('p', {}, `${PC.sel[1].toLocaleString('nl-NL')} m² volgens het Kadaster`)) : h('p', { class: 'hint' }, 'Zoom in tot onder 1,7 km en klik op een kavel.')) : null,
+      h('small', { class: 'src' }, (CITY.parcels ? 'Kavels: Kadaster, kadastrale kaart (CC0). ' : '') + d.source + '. Buurtindeling ' + d.years[d.years.length - 1] + '; een buurt die is gesplitst of samengevoegd heeft geen cijfers van daarvoor.')].filter(Boolean) as Node[]));
   }
   function toggle(on: boolean) { st.on = on; box.hidden = !on; btn.classList.toggle('on', on); U.uZoneOn.value = on ? 1 : 0; host.plain(on); if (on) render(); }
   host.canvas.addEventListener('click', (e) => {
     if (!st.on) return; const p = host.pick(e.clientX, e.clientY); if (!p) return;
     const x = Math.floor((p.x - d.box[0]) / d.cell), y = Math.floor((p.z + north) / d.cell); if (x < 0 || y < 0 || x >= d.w || y >= d.h) return;
+    if (PC.on && PC.group.visible) { pickParcel(p.x, p.z); render(); return; }
     const z = ids[y * d.w + x] - 1; if (z < 0) return; const zz = st.level === 'wijk' ? WIJK.get(wijk(z))! : [z], add = st.multi || e.shiftKey || e.metaKey || e.ctrlKey;
     if (!add) { const same = st.sel.size === zz.length && zz.every((q) => st.sel.has(q)); st.sel.clear(); if (!same) zz.forEach((q) => st.sel.add(q)); }
     else if (zz.every((q) => st.sel.has(q))) zz.forEach((q) => st.sel.delete(q)); else zz.forEach((q) => st.sel.add(q));

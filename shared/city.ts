@@ -36,6 +36,9 @@ export interface City {
     geoidM?: number;
     /** threshold coordinates of each runway's two ends (OurAirports publishes them) */
     runways?: RunwayPair[];
+    /** where airliners stand: name, latitude, longitude and the heading of a parked aircraft, the first used first.
+     * With these, an arrival that leaves the receivers' view on the ground is shown at a stand until it is seen again. */
+    stands?: [string, number, number, number][];
   };
   /**
    * Transit agencies that publish GTFS-realtime vehicle positions. Each becomes a feed named transit-<id>, with no code:
@@ -52,6 +55,8 @@ export interface City {
   /** how the roads are drawn where the place differs from the default: the share of simulated cars on streets, main roads
    * and motorways (1 is the default), and the colour of the centre line (yellow by default) */
   roads?: { cars?: [number, number, number]; centre?: 'yellow' | 'white' };
+  /** a public register of land parcels the data layer can draw: 'pdok' is the Dutch cadastral map */
+  parcels?: 'pdok';
   view: { open: Pose; openPhone?: Pose };
   /** saved views offered under Places */
   places?: [string, Partial<Pose>][];
