@@ -7,7 +7,8 @@ import { toLat, toLon, toX, toZ } from '../../../shared/geo.ts';
 /** The data layer: neighbourhood figures (cities/<city>/static/stats, made by the city's bake) painted over the ground
  * and the buildings. One figure at a time, for one year or as the change since an earlier year, with a range filter.
  * A city without the files gets no button. */
-interface Data { source: string; box: number[]; w: number; h: number; cell: number; years: number[]; zones: [string, string, string, number, number, string][]; ind: { id: string; label: string; unit: string; group: string; digits: number }[]; v: Record<string, (number | null)[][]> }
+/* A figure may name its own source and a note (the RIVM's health estimates do); the others are the file's source. */
+interface Data { source: string; box: number[]; w: number; h: number; cell: number; years: number[]; zones: [string, string, string, number, number, string][]; ind: { id: string; label: string; unit: string; group: string; digits: number; src?: string; note?: string }[]; v: Record<string, (number | null)[][]> }
 type Host = { canvas: HTMLCanvasElement; pick: (x: number, y: number) => { x: number; z: number } | null; plain: (on: boolean) => void; fly: (x: number, z: number) => void; scene: THREE.Scene; height: (x: number, z: number) => number; focus: () => { x: number; z: number; dist: number } };
 
 const SEQ = ['#2b2f6b', '#3d5a9e', '#3f8fb0', '#55b9a3', '#a5d67f', '#f1e36c', '#fbb04a'];           // low to high
@@ -111,7 +112,7 @@ export async function initStats(host: Host) {
     const s = series(zs), ok = s.filter((v) => v != null) as number[]; if (ok.length < 2) return null;
     const mn = Math.min(...ok), mx = Math.max(...ok), W = 250, H = 46, x = (k: number) => 4 + k * (W - 8) / (s.length - 1), y = (v: number) => H - 5 - (mx > mn ? (v - mn) / (mx - mn) : 0.5) * (H - 10);
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.setAttribute('class', 'spark');
-    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); let dd = '', pen = false; s.forEach((v, k) => { if (v == null) { pen = false; return; } dd += `${pen ? 'L' : 'M'}${x(k).toFixed(1)} ${y(v).toFixed(1)}`; pen = true; }); p.setAttribute('d', dd); el.append(p);
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); let dd = '', pen = false; s.forEach((v, k) => { if (v == null) return; /* a figure measured only some years is drawn across the years between */ dd += `${pen ? 'L' : 'M'}${x(k).toFixed(1)} ${y(v).toFixed(1)}`; pen = true; }); p.setAttribute('d', dd); el.append(p);
     const yi = d.years.indexOf(st.year); if (s[yi] != null) { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('cx', String(x(yi))); c.setAttribute('cy', String(y(s[yi]!))); c.setAttribute('r', '3'); el.append(c); }
     return el;
   }
@@ -141,7 +142,8 @@ export async function initStats(host: Host) {
       h('label', {}, 'Filter', range('lo'), range('hi')), h('p', { class: 'flt' }, filt()), h('label', {}, 'Selectie'), levels, pick, zr,
       CITY.parcels ? h('label', {}, 'Kavels') : null, CITY.parcels ? h('div', { class: 'seg' }, h('button', { class: PC.on ? 'on' : '', onclick: () => { PC.on = !PC.on; if (!PC.on) { PC.sel = null; } render(); } }, PC.on ? 'Kavelgrenzen aan' : 'Kavelgrenzen tonen')) : null,
       PC.on ? (PC.sel ? h('div', { class: 'zone' }, h('b', {}, 'Kavel ' + PC.sel[0]), h('p', {}, `${PC.sel[1].toLocaleString('nl-NL')} m² volgens het Kadaster`)) : h('p', { class: 'hint' }, 'Zoom in tot onder 1,7 km en klik op een kavel.')) : null,
-      h('small', { class: 'src' }, (CITY.parcels ? 'Kavels: Kadaster, kadastrale kaart (CC BY 4.0). ' : '') + d.source + '. Buurtindeling ' + d.years[d.years.length - 1] + '; een buurt die is gesplitst of samengevoegd heeft geen cijfers van daarvoor.')].filter(Boolean) as Node[]));
+      i.note ? h('p', { class: 'hint' }, i.note) : null,
+      h('small', { class: 'src' }, (CITY.parcels ? 'Kavels: Kadaster, kadastrale kaart (CC BY 4.0). ' : '') + (i.src ?? d.source) + '. Buurtindeling ' + d.years[d.years.length - 1] + '; een buurt die is gesplitst of samengevoegd heeft geen cijfers van daarvoor.')].filter(Boolean) as Node[]));
   }
   function toggle(on: boolean) { st.on = on; box.hidden = !on; btn.classList.toggle('on', on); U.uZoneOn.value = on ? 1 : 0; host.plain(on); if (on) render(); }
   host.canvas.addEventListener('click', (e) => {

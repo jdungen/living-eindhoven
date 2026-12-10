@@ -10,7 +10,7 @@ without baking the city again):
 A neighbourhood is followed through the years by its code, or by its name within the municipality where the code was
 changed. One that was split or merged has no figures for the years before.
 
-  python cbs.py          (needs CITY, and tools/bake on PYTHONPATH)"""
+  python cbs.py          (needs CITY, and tools/bake on PYTHONPATH; runs gezondheid.py at its end for the RIVM's health figures)"""
 import os, sys, json, re, time, zlib, struct, urllib.request, urllib.parse
 import numpy as np, shapely
 from shapely.geometry import shape
@@ -136,3 +136,5 @@ for c in codes:
 json.dump(dict(source='CBS, Kerncijfers wijken en buurten (CC BY 4.0)', box=[X0, N0 + H * CELL - H * CELL, X0 + W * CELL, N0 + H * CELL], w=W, h=H, cell=CELL, years=years, zones=zones, ind=ind, v=V),
           open(f'{OUT}/buurten.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 print('wrote', OUT, os.path.getsize(f'{OUT}/buurten.json') >> 10, 'kB json,', os.path.getsize(f'{OUT}/buurten.png') >> 10, 'kB png')
+# the health figures of the RIVM beside the CBS's (gezondheid.py adds them to the same file)
+import runpy; sys.argv = [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gezondheid.py'), f'{OUT}/buurten.json']; runpy.run_path(sys.argv[0], run_name='__main__')

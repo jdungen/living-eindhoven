@@ -53,6 +53,8 @@ tar): pak in met Python-tarfile (namen onder `city/`, gesorteerd), splits met `s
 
 De buurtcijfers zitten niet in de tegels: `cities/eindhoven/bake/cbs.py` schrijft ze naar
 `cities/eindhoven/static/stats/`, dat met de app meegaat.
+Aan het eind draait `cbs.py` ook `bake/gezondheid.py`, dat het thema Gezondheid (RIVM, tabel 50150NED) toevoegt;
+alleen dat deel verversen kan met `python3 cities/eindhoven/bake/gezondheid.py` (alleen de standaardbibliotheek).
 
 ## Wat er op 10 december is gebouwd
 
