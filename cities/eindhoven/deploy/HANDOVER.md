@@ -1,77 +1,103 @@
-# Overdracht: Living Eindhoven uitrollen op de NAS
+# Overdracht: Living Eindhoven (stand 10 december 2026)
 
-Voor de Claude-sessie op de Mac mini (de brug). De cloudsessie die dit bouwde kan de NAS, Portainer en Cloudflare
-niet bereiken; de Mac mini wel. Jan heeft om deze overdracht gevraagd. Vraag bij twijfel aan Jan, niet aan dit bestand.
+Voor een volgende Claude-sessie of chat die aan Living Eindhoven verder werkt. Geschreven door de sessie op de Mac mini
+(`macmini-brug`). Vraag bij twijfel aan Jan, niet aan dit bestand. Geheimen staan hier niet in; alleen waar ze liggen.
 
 ## Wat het is
 
-Een 3D-miniatuur van Eindhoven en Oirschot in de browser, een stad in de open-source engine Living Boston.
+Een 3D-miniatuur van Eindhoven en Oirschot in de browser, een stad in de open-source engine Living Boston. Jan wil er
+later allerlei toepassingen op bouwen: het moet er eerst heel goed uitzien, daarna datalagen (bevolking, inkomen,
+leeftijd, trends per wijk, kavels, bestemming).
 
-- Repo: https://github.com/jdungen/living-eindhoven (openbaar, fork van RealMithrandir/living-boston)
-- Branch met de code: `claude/living-eindhoven`. Alles van de stad staat onder `cities/eindhoven/`.
-- Branch met de kaarttegels: `city-tiles` (144 MB in twee delen, alleen data).
-- Draait nu op de NAS als Portainer-stack `living-eindhoven`, op http://vddcnas25:8787. Portainer: http://vddcnas25:9000 (CE 2.45.4).
-- Stackbestand: `cities/eindhoven/deploy/stack.yml`. De stack bouwt de image op de NAS zelf, de stap `tiles`
-  haalt de tegels op en controleert de controlesom, daarna start `app`.
+- Repo: https://github.com/jdungen/living-eindhoven (openbaar, fork van RealMithrandir/living-boston). Eigen of
+  klantgegevens horen dus niet in deze repo. De licentie van het origineel is nog niet gelezen.
+- Uitrolbranch: `claude/living-eindhoven`. Werkbranch `claude/straten-en-pleinen` staat op dezelfde commit. `main` is
+  niet aangeraakt. Alles van de stad staat onder `cities/eindhoven/`.
+- Tegels: branch `city-tiles`, nu versie `9f61d3313a` (199 MB in drie delen), vastgelegd in `cities/eindhoven/tiles.env`.
+  De vorige versie `732b3ec837` staat er nog, voor terugzetten.
 
-## Stand
+## Waar het draait
 
-De NAS draait nog de eerste versie (grijze blokken, tegels 4ebad4aa1e). In de repo staat de nieuwe versie klaar
-(tegels 0ff67222b2), gemarkeerd met het bestand `cities/eindhoven/deploy/RELEASE`:
+- Openbaar: https://livingehv.vandendungen.com, via een Cloudflare-tunnel `living-eindhoven` naar de NAS.
+- Intern: http://vddcnas25:8787 (NAS, IP 192.168.97.10). `vddcnas25` resolvet op de Mac mini niet via curl; gebruik het
+  IP of `vddcnas25.local`.
+- Portainer op de NAS: http://192.168.97.10:9000, stack `living-eindhoven` (id 34, endpoint 3). De stack bouwt de image
+  op de NAS uit git, de stap `tiles` haalt de tegels op, daarna starten `app` en `tunnel`.
+- Stackvariabelen: `TUNNEL_TOKEN`, `COMPOSE_PROFILES=tunnel`, `PUBLIC_URL`, `AIRCRAFT_PROVIDER=adsb.lol`, `NS_API_KEY`.
+  Portainer vervangt bij elke uitrol alle variabelen, dus altijd alle vijf meesturen.
 
-- echte dakvormen uit de 3D BAG (LoD2.2), materiaal per pand uit bouwjaar en gebruik
-- jaartallen-schuif, laag met vergunde panden en panden in aanbouw
-- geplande wegwerkzaamheden van het NDW
-- echte treinposities van de NS, alleen als `NS_API_KEY` gezet is
+Alleen de Mac mini kan de NAS en Portainer bereiken. Een cloudsessie kan wel code schrijven en pushen, maar niet uitrollen.
 
-In de cloud getest: productiebouw, tegels ophalen (vers en als update), server met alle lagen, 53 van 53 tests.
-Niet getest: de Docker-build van deze versie op de NAS.
+## Uitrollen (vanaf de Mac mini)
 
-## Taak 1: opnieuw uitrollen
+Werkkopie: `~/living-eindhoven`. Eén commando: `~/living-eindhoven/.deploy.sh`. Het leest zelf de geheimen:
 
-1. Zet op de stack `living-eindhoven` de omgevingsvariabele `NS_API_KEY`. De sleutel staat, als Jan dat gedaan heeft,
-   in `~/.living-eindhoven-ns-key` op de Mac mini. Staat het bestand er niet: rol uit zonder sleutel (treinen rijden
-   dan volgens dienstregeling) en meld dat. De sleutel hoort nergens anders: niet in de repo (die is openbaar),
-   niet in een log, niet in een bericht.
-2. Doe een pull en redeploy van de stack uit git, met opnieuw bouwen van de image.
-3. Controleer:
-   - container `tiles` eindigt met code 0; in de log staat `tiles 0ff67222b2 for eindhoven installed`
-   - container `app` wordt healthy
-   - `curl http://vddcnas25:8787/api/health` geeft `"ok":true`
-   - `curl -s -o /dev/null -w '%{http_code}' http://vddcnas25:8787/city/years/meta.json` geeft 200
-4. Mislukt de bouw of wordt `app` niet healthy: niet blijven proberen. Laat de stack met rust en meld de laatste
-   logregels. De server gebruikte bij de start 657 MB; de limiet in het stackbestand staat op 2 GB.
+| Geheim | Waar |
+|---|---|
+| Portainer-sleutel | sleutelhanger, item `portainer-api-key` |
+| Cloudflare-token (tunnel) | sleutelhanger, item `cloudflare-tunnel-token` (verloopt 10-12-2027) |
+| Cloudflare-token (DNS) | sleutelhanger, item `cloudflare-api-token`, gebruikt door `~/bin/cf` |
+| NS-sleutel | `~/.living-eindhoven-ns-key` |
 
-Raak geen andere stacks of containers op de NAS aan.
+Controle na een uitrol: `/api/health` geeft `"ok":true`, `/city/meta.json` heeft de verwachte tegelversie,
+`/stats/buurten.json` geeft 200.
 
-## Taak 2: Cloudflare-tunnel
+## Tegels opnieuw bouwen
 
-Jan wil de stad via Cloudflare bereikbaar maken. Dit is nog niet begonnen en het adres is nog niet gekozen.
+`CITY=eindhoven npm run bake` in de werkkopie (ongeveer 20 minuten met gevulde cache in `.geo/`, 40 minuten zonder).
+Pas `bake.sh` niet aan terwijl een bake draait. Inpakken op macOS gaat niet met `tools/pack-city.sh` (dat vraagt GNU
+tar): pak in met Python-tarfile (namen onder `city/`, gesorteerd), splits met `split -b 70m -d -a 2`, zet de delen op
+`city-tiles` en werk `tiles.env` (bestand, sha256 van het geheel, aantal delen) en `deploy/RELEASE` bij.
 
-- Vraag Jan eerst op welk adres het moet komen. Verzin geen domein.
-- Draait er al een tunnel op het netwerk: voeg daar een hostnaam toe die naar `http://vddcnas25:8787` wijst.
-  De stack hoeft dan niet te veranderen.
-- Anders: maak een tunnel in Cloudflare (Zero Trust, Networks, Tunnels) met als doel `http://app:8787`, en zet op
-  de stack `TUNNEL_TOKEN` en `COMPOSE_PROFILES=tunnel`. De stack heeft daarvoor al een dienst `tunnel`.
-- Zet bij een openbaar adres ook `PUBLIC_URL=https://<adres>` en `AIRCRAFT_PROVIDER=adsb.lol`; de standaard
-  vliegtuigbron is alleen voor persoonlijk gebruik. `TRUST_PROXY` staat al op `cloudflare`.
-- In Cloudflare voor dat domein: Rocket Loader en Email obfuscation uit (ze voegen scripts toe die de pagina
-  blokkeert), en een cacheregel voor paden die beginnen met `/city/`, `/assets/` of `/media/`. Zie `docs/DEPLOY.md`.
-- De voorwaarden en limieten van de NS-API zijn alleen ingelogd in het NS API-portaal te lezen. Lees ze voordat
-  de site openbaar gaat.
+De buurtcijfers zitten niet in de tegels: `cities/eindhoven/bake/cbs.py` schrijft ze naar
+`cities/eindhoven/static/stats/`, dat met de app meegaat.
 
-## Wat nog niet goed is
+## Wat er op 10 december is gebouwd
 
-- Daken zijn grijs of bruin, geen rode pannen: dat vraagt één regel in de engine (`web/src/engine/buildings.ts`).
-- De toren van de Sint-Petrusbasiliek heeft een platte bovenkant.
-- Eén geschat bouwplan (Raiffeisenstraat 80) komt uit op 120 m en is waarschijnlijk te hoog.
-- Catharinakerk, Evoluon, Lichttoren en Vesteda-toren zijn niet van dichtbij nagekeken.
-- P2000 is niet gebouwd: geen van de zes bekeken bronnen staat dit gebruik toe (zie `cities/eindhoven/registry/`).
-- De interface is Engels en toont Fahrenheit; dat zit in de engine.
-- Geen KNMI-weerwaarschuwingen (vraagt een gratis sleutel).
+- **Straten en pleinen** uit de ingemeten wegvlakken van de BGT (asfalt, klinkers, stoeptegels, pleinbestrating, rode
+  fietspaden) in plaats van linten uit OpenStreetMap. Bake: `fetch_bgt_surfaces.py`, `bgt_layers.py`, `tools/bake/bake.py`;
+  engine: `web/src/engine/ground.ts`.
+- **Geen nep-gebouwen meer:** Overtures "Microsoft ML Buildings" zijn weggelaten (`bag_buildings.py`). Op de Markt waren
+  dat de terrassen.
+- **Datalaag buurtcijfers** (`web/src/ui/stats.ts`, kleuring in `web/src/engine/env.ts`): 24 kenmerken van het CBS voor
+  335 buurten, 2014 tot en met 2024, als stand of trend, met filter, selectie per buurt of wijk (ook meerdere) en een
+  eigen cijfer voor de selectie.
+- **Kavels:** `/api/parcels` haalt percelen van het Kadaster (PDOK) per kaartvak op; grenzen zichtbaar onder 1,7 km,
+  klik geeft aanduiding en oppervlakte.
+- **Vliegtuigen op de grond:** een toestel dat landt en uit beeld verdwijnt, staat op een opstelplaats (S1 tot S14) tot
+  het weer gezien wordt (`server/src/adapters/air/aircraft.ts`).
+- **Rustiger verkeer en witte middenstrepen** via `roads` in `city.json`; nevel maakt de stad van dichtbij niet meer wit.
+- **Openbaar adres** met tunnel; belastingproef op het interne netwerk met 200 bezoekers in 20 seconden: geen fouten,
+  processorpiek 43% van één kern, geheugen vlak rond 670 MB.
 
-## Opnieuw bouwen
+## Wat niet af of niet gecontroleerd is
 
-`CITY=eindhoven npm run bake` bouwt de tegels (recept in `cities/eindhoven/bake.sh`, ongeveer 20 minuten met
-downloads). Nieuwe tegels publiceren: `tools/pack-city.sh`, het tar-bestand met `split -b 70M -d -a 2` in delen op
-de branch `city-tiles` zetten, en `CITY_PARTS` in `cities/eindhoven/tiles.env` bijwerken.
+- Vliegtuigen op de grond zijn door de Mac mini-sessie nog niet in het echt zien werken; de parkeerrichting (124 graden)
+  is geschat. Commit 071deec (PR #1, van een andere sessie) laat ze ook na een herstart staan; die commit staat op de
+  uitrolbranch maar is op 10 december nog niet uitgerold.
+- De percentages gesimuleerd verkeer (30, 40 en 75%) zijn een schatting, geen meting.
+- Tests: 61 geslaagd, 2 falen. Die twee zijn Boston-tests die tegen de Eindhovense tegels draaien.
+- Cloudflare: "Email obfuscation" staat aan op het hele domein en Cloudflare voegt een eigen script toe dat de pagina
+  blokkeert (alleen een melding in de console). Tegels, script en afbeeldingen komen al uit de Cloudflare-cache; alleen
+  `meta.json` en `buurten.json` niet. Een cacheregel is dus niet nodig; de token mag ze ook niet beheren.
+- De limiet per bezoeker vertrouwt de Cloudflare-header ook buiten Cloudflare om. Poort 8787 hoort niet rechtstreeks
+  naar buiten open te staan.
+- De voorwaarden van de NS-API zijn niet gelezen; Jan heeft besloten dat de NS-sleutel mag blijven.
+
+## Wat Jan nog wil
+
+1. **Bestemming** (wonen, bedrijven, horeca, groen per vlak). De open kaartdienst bestaat niet meer. Jan vraagt een
+   sleutel aan via https://developer.omgevingswet.overheid.nl/formulieren/api-key-aanvragen-0/ (API "Ruimtelijke
+   plannen opvragen", v4) en zet die in de sleutelhanger als `ruimtelijke-plannen-api-key`.
+2. **Google-fotomodus** naast het eigen model (Photorealistic 3D Tiles). Vraagt een Google Maps-sleutel met
+   betaalaccount; voorwaarden en kosten eerst lezen.
+3. **Echt verkeer** uit de meetlussen van het NDW; de engine volgt al entiteiten van het soort `roadsegment`.
+4. Meer CBS-gegevens (vierkanten van 100 en 500 meter), Leefbaarometer, politiecijfers per buurt.
+5. Uit de eerste overdracht, nog open: daken zijn grijs of bruin in plaats van rode pannen, de toren van de
+   Sint-Petrusbasiliek is plat, een geschat bouwplan aan de Raiffeisenstraat is waarschijnlijk te hoog, de interface is
+   Engels met Fahrenheit, tuinen en erven hebben één egale kleur.
+
+## Handig bij het bekijken
+
+In de browserconsole: `lb.clock.setLight(14)` zet daglicht, `lb.clock.preview='summer'` een zomerbeeld,
+`lb.stats.toggle(true)` opent de datalaag. De stad volgt het live weer; bij mist of regen is het beeld grijzer.
