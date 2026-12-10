@@ -238,6 +238,7 @@ def building_tile(key):
     return key, (B.n, M.n), keep, cnt
 
 if __name__ == '__main__':
+    import multiprocessing; multiprocessing.set_start_method('fork')   # the workers read BY, OV and the rest from this process; macOS would start them empty
     files = sorted(glob.glob(f'{G}/bag/lod22/*.city.json.gz')); BY = collections.defaultdict(list); seen = set(); nb = 0
     with Pool(4) as p:
         for k, out in enumerate(p.imap_unordered(parse, files)):
