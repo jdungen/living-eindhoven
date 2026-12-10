@@ -57,3 +57,4 @@ input[type=search]{width:100%;padding:8px 0;border-bottom:1px solid var(--line);
 .statsbox .spark{width:100%;height:46px;display:block}.statsbox .spark path{stroke:var(--acc);stroke-width:1.8;fill:none}.statsbox .spark circle{fill:var(--acc);stroke:none}
 .statsbox small{color:var(--faint);font-size:11px;display:block}.statsbox .src{margin-top:9px}.statsbox .hint{margin-top:9px}
 @media(max-width:640px){.statsbox{top:auto;bottom:52px;max-height:46vh}}
+.statsbox .seg+select{margin-top:6px}.statsbox .clr{margin-top:6px;color:var(--dim);font-size:11.5px;text-decoration:underline}.statsbox .clr:hover{color:var(--ink)}.statsbox .seg button{font-size:12px}

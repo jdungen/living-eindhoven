@@ -4,7 +4,7 @@ joined to the neighbourhood boundaries of the newest year (PDOK, CBS wijken en b
 Writes into cities/<CITY>/static/stats, which ships with the app (not with the tiles, so figures can be refreshed
 without baking the city again):
   buurten.png    a 20 m raster of the frame; red + 256 * green is the neighbourhood's index + 1, 0 is none
-  buurten.json   {box, w, h, cell, years, zones: [[code, name, municipality, x, n]], ind: [{id, label, unit, group, digits}],
+  buurten.json   {box, w, h, cell, years, zones: [[code, name, municipality, x, n, district]], ind: [{id, label, unit, group, digits}],
                   v: {id: [[value per zone] per year]}}  with null where the CBS gives none (too few people, or not yet out)
 
 A neighbourhood is followed through the years by its code, or by its name within the municipality where the code was
@@ -40,6 +40,13 @@ while url:
         Z[p['buurtcode']] = (p['buurtnaam'], p['gemeentenaam'], p['gemeentecode'], to_local(shapely.make_valid(shape(f['geometry']))))
     url = next((l['href'] for l in d.get('links', []) if l.get('rel') == 'next'), None)
 codes = sorted(Z); idx = {c: i for i, c in enumerate(codes)}
+# the districts (wijken) the neighbourhoods belong to: the first six digits of a neighbourhood's code
+WK = {}
+url = f'https://api.pdok.nl/cbs/wijken-en-buurten-{GEO_YEAR}/ogc/v1/collections/wijken/items?' + urllib.parse.urlencode(dict(f='json', limit=1000, bbox=f"{B['west']},{B['south']},{B['east']},{B['north']}"))
+while url:
+    d = get(url)
+    for f in d['features']: WK[f['properties']['wijkcode']] = f['properties']['wijknaam']
+    url = next((l['href'] for l in d.get('links', []) if l.get('rel') == 'next'), None)
 W, H = int((X1 - X0) // CELL), int((N1 - N0) // CELL)
 T = Affine(CELL, 0, X0, 0, -CELL, N0 + H * CELL)          # row 0 is the north edge
 ras = rasterize([(Z[c][3], i + 1) for i, c in enumerate(codes)], out_shape=(H, W), transform=T, dtype='uint16')
@@ -125,7 +132,7 @@ for id_, label, unit, group, digits, _ in IND:
     ind.append(dict(id=id_, label=label, unit=unit, group=group, digits=digits))
 zones = []
 for c in codes:
-    p = Z[c][3].representative_point(); zones.append([c, Z[c][0], Z[c][1], round(p.x), round(p.y)])
+    p = Z[c][3].representative_point(); zones.append([c, Z[c][0], Z[c][1], round(p.x), round(p.y), WK.get('WK' + c[2:8], '')])
 json.dump(dict(source='CBS, Kerncijfers wijken en buurten (CC BY 4.0)', box=[X0, N0 + H * CELL - H * CELL, X0 + W * CELL, N0 + H * CELL], w=W, h=H, cell=CELL, years=years, zones=zones, ind=ind, v=V),
           open(f'{OUT}/buurten.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 print('wrote', OUT, os.path.getsize(f'{OUT}/buurten.json') >> 10, 'kB json,', os.path.getsize(f'{OUT}/buurten.png') >> 10, 'kB png')

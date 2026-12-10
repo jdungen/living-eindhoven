@@ -59,6 +59,7 @@ if len(oa):
 keep = 0
 for r, h in zip(ov, hit):
     if h: continue
+    if 'Microsoft' in (r[11] or ''): continue      # traced from aerial photographs by a model: here they are terraces, parasols and lorries; the BAG has every real building
     keep += 1; rows.append(dict(id=r[0], height=r[1], num_floors=r[2], min_height=r[3], roof_shape=r[4], roof_height=r[5], wkb=bytes(r[6]).hex(), name=r[7], subtype=r[8], **{'class': r[9]}, has_parts=r[10], ds=r[11]))
 print('Overture buildings kept where the 3D BAG has none:', keep, 'of', len(ov), flush=True)
 
