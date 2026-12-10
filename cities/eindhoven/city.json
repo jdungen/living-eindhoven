@@ -211,5 +211,13 @@
       ". "
     ],
     "standing": "An independent experiment. Not affiliated with or endorsed by the municipalities, NS, Hermes, Arriva, Bravo or any data provider. Train positions are estimates unless marked as reported by NS. Not for navigation, safety or travel decisions."
+  },
+  "roads": {
+    "cars": [
+      0.3,
+      0.4,
+      0.75
+    ],
+    "centre": "white"
   }
 }

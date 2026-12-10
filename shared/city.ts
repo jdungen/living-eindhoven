@@ -49,6 +49,9 @@ export interface City {
    * grass stays green.
    */
   seasons?: 'north' | 'south' | 'evergreen';
+  /** how the roads are drawn where the place differs from the default: the share of simulated cars on streets, main roads
+   * and motorways (1 is the default), and the colour of the centre line (yellow by default) */
+  roads?: { cars?: [number, number, number]; centre?: 'yellow' | 'white' };
   view: { open: Pose; openPhone?: Pose };
   /** saved views offered under Places */
   places?: [string, Partial<Pose>][];

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { Engine, SoftwareOnly } from './engine/engine.ts';
 import { isPhone } from './engine/device.ts';
 import { U } from './engine/env.ts';
+import { initStats } from './ui/stats.ts';
 import { applySky, phenology } from './engine/sky.ts';
 import { Weather } from './engine/weather.ts';
 import { Live } from './live/store.ts';
@@ -96,4 +97,7 @@ canvas.addEventListener('pointermove', (e) => { if (e.buttons || performance.now
 canvas.addEventListener('click', (e) => { if (en.rig.wasDrag) return; const [x, y] = at(e), m = world.pick(x, y); if (m) { app.select({ t: m.ev ? 'event' : 'entity', id: m.id }); return; } const t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); if (t) { app.select({ t: 'entity', id: t.e.id }); return; } const ray = en.mpp < 5 ? en.rig.ray(e.clientX, e.clientY) : null, b = ray ? en.city.pick(ray) : null, f = ray ? future.pick(ray) : null; if (f && (!b || f.dist <= ray!.origin.distanceTo(b.point))) app.select({ t: 'building', name: f.m.n, x: (f.m.b[0] + f.m.b[2]) / 2, z: (f.m.b[1] + f.m.b[3]) / 2, top: f.m.b[5], base: f.m.b[4], kick: f.m.s ? 'Under construction' : 'Approved, not yet built', prov: future.credit ? `Form: ${future.credit}` : undefined, rec: { d: f.m.p } }); else if (b) app.select({ t: 'building', id: b.id, name: b.name, x: b.x, z: b.z, top: b.top, base: b.base }); else app.select(null); });
 canvas.addEventListener('dblclick', (e) => { const p = en.city.ground(en.rig.ray(e.clientX, e.clientY)); const [x, y] = at(e), t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); if (t) { app.select({ t: 'entity', id: t.e.id }); app.follow(); } else if (p) en.rig.flyTo({ x: p.x, z: p.z, dist: Math.max(400, en.rig.goal.dist * 0.5) }); });
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { sessionStorage.setItem('lb.lost', String(+(sess('lost') ?? 0) + 1)); sessionStorage.removeItem('lb.force'); } catch { /* ignore */ } setTimeout(() => location.reload(), 1200); });
+if (CITY.roads?.cars) U.uTrafficK.value.set(...CITY.roads.cars); if (CITY.roads?.centre === 'white') U.uCentre.value.set(0.93, 0.91, 0.86);
+const startStats = () => initStats({ canvas, pick: (x, y) => { if (en.rig.wasDrag) return null; const p = en.city.ground(en.rig.ray(x, y)); return p ? { x: p.x, z: p.z } : null; }, plain: (v) => (U.uPlain.value = v ? 1 : 0) }).then((s) => ((window as any).lb.stats = s));
 en.start(); (window as any).lb = { e: en, U, live, fleet, world, app, clock, labels, weather };
+startStats();
