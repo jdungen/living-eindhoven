@@ -501,7 +501,7 @@
   "updateFrequency": "at bake time",
   "observedLatency": null,
   "license": "Public plans of the municipalities; reuse terms still to be read",
-  "class": "baked",
+  "class": "static",
   "status": "baked",
   "tested": null,
   "limitations": "Main use only: dubbelbestemmingen and aanduidingen are left out, as are parapluplannen. Where plans overlap the most recently adopted wins. Areas smaller than 20 m can vanish. Not a legal statement: only the plan itself counts."
