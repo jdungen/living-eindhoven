@@ -69,7 +69,9 @@ function apron(ctx: AdapterContext, out: Entity[], seen: Set<string>, t0: number
     const used = new Set([...parked.values()].map((p) => p.stand)), k = STANDS.findIndex((_, i) => !used.has(i)); lastIn.delete(h);
     if (k >= 0) parked.set(h, { e: l.e, since: l.t, stand: k });
   }
-  for (const p of parked.values()) {
+  // a city that reads its airport's own board (env 'apron') draws the stands from that; this guess then stands back
+  const board = ctx.getEnv('apron');
+  for (const p of board && t0 - board.t < 20 * 60e3 ? [] : parked.values()) {
     const [ref, lat, lon, hdg] = STANDS[p.stand];
     out.push({ ...p.e, basis: 'estimated', lat, lon, alt: AIRPORT.groundM ?? 0, heading: hdg, speed: 0, t: t0, expires: t0 + 400e3,
       props: { ...p.e.props, onGround: true, vr: undefined, runway: undefined, parked: true, stand: ref, phase: `At stand ${ref}, landed ${new Date(p.since).toLocaleTimeString('en-GB', { timeZone: CITY.tz, hour: '2-digit', minute: '2-digit' })}` } });
