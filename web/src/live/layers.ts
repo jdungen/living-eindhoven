@@ -18,6 +18,7 @@ export const LAYERS: Layer[] = [
   { id: 'sky', name: 'Sky & satellites', group: 'Harbor & sky', on: true, events: ['astronomy', 'satellite-pass', 'launch'], icon: 'star', color: '#8f86c9', far: 99 },
   { id: 'weatheralerts', name: 'Weather alerts', group: 'Harbor & sky', on: true, events: ['weather-alert', 'flood', 'lightning', 'emergency-alert'], icon: 'alert', color: '#c9574d', far: 99 },
   { id: 'exercises', name: 'Military exercises', group: 'Harbor & sky', on: true, events: ['military-exercise'], icon: 'alert', color: '#7a8a4d', far: 24, note: 'announced' },
+  { id: 'drones', name: 'Drone zones', group: 'Harbor & sky', on: true, events: ['drone-zone'], icon: 'alert', color: '#b0703a', far: 24, note: 'LVNL' },
   { id: 'clouds', name: 'Clouds', group: 'Harbor & sky', on: true, icon: 'cloud', color: '#9aa7b3', far: 99 },
   { id: 'radar', name: 'Precipitation radar', group: 'Harbor & sky', on: false, icon: 'cloud', color: '#5b93c9', far: 99 },
   { id: 'cameras', name: 'Public webcams', group: 'Harbor & sky', on: true, kinds: ['camera'], icon: 'camera', color: '#4f5a63', far: 5 },
