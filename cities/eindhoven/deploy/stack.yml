@@ -2,7 +2,7 @@
 #
 # In Portainer: Stacks > Add stack > Repository
 #   Repository URL   https://github.com/jdungen/living-eindhoven
-#   Reference        refs/heads/claude/living-eindhoven   (refs/heads/main once it is merged)
+#   Reference        refs/heads/main
 #   Compose path     cities/eindhoven/deploy/stack.yml
 #
 # The image is built on the machine itself from this repository. The baked city (about 85 MB) is not in the

@@ -11,8 +11,10 @@ leeftijd, trends per wijk, kavels, bestemming).
 
 - Repo: https://github.com/jdungen/living-eindhoven (openbaar, fork van RealMithrandir/living-boston). Eigen of
   klantgegevens horen dus niet in deze repo. De licentie van het origineel is nog niet gelezen.
-- Uitrolbranch: `claude/living-eindhoven`. Werkbranch `claude/straten-en-pleinen` staat op dezelfde commit. `main` is
-  niet aangeraakt. Alles van de stad staat onder `cities/eindhoven/`.
+- Uitrolbranch: `main` (sinds 10-12-2026; daarvoor `claude/living-eindhoven`, die via PR #5 in `main` is gemerged).
+  PR's voor Eindhoven gaan naar `main`. Alles van de stad staat onder `cities/eindhoven/`.
+- GitHub Actions draait niet op deze fork. Test daarom lokaal vóór een merge: `CITY=eindhoven npm test` en
+  `npm run typecheck`.
 - Tegels: branch `city-tiles`, nu versie `9f61d3313a` (199 MB in drie delen), vastgelegd in `cities/eindhoven/tiles.env`.
   De vorige versie `732b3ec837` staat er nog, voor terugzetten.
 
