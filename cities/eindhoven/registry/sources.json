@@ -113,7 +113,7 @@
   "status": "needs-key",
   "tested": {
    "at": "2026-12-10",
-   "result": "Dataset and format read from KNMI's technical documentation. The anonymous key answered 429 Rate Limit Exceeded on every try (14:06-14:15 local), so no live file was read yet; parser tested on a hand-made snapshot in that documented shape."
+   "result": "Dataset and format read from KNMI's technical documentation. The anonymous key answered 429 Rate Limit Exceeded on every try (15:06-15:15 local), so no live file was read yet; parser tested on a hand-made snapshot in that documented shape."
   },
   "limitations": "Dormant until KNMI_API_KEY is set on the stack. The shared anonymous key is often exhausted; a registered key (free) is the reliable choice. Replaces the old dataset waarschuwingen_nederland_48h, which stopped on 2026-11-02. Areas are shown as text, not drawn.",
   "adapter": "cities/eindhoven/adapters/env/knmi.ts",
@@ -138,7 +138,7 @@
   "status": "integrated",
   "tested": {
    "at": "2026-12-10",
-   "result": "HTTP 200 from Jan's network: NL10236 had PM10 4.43, NO2 10.22, O3 49.52 µg/m³ for 12-13 UTC and LKI 4."
+   "result": "HTTP 200 from Jan's network: NL10236 had PM10 4.43, NO2 10.22, O3 49.52 µg/m³ for 12-13 UTC and LKI 4. Probe from Jan's network 15:14 local: 3 stations, newest hour 13-14 UTC, LKI 4 (moderate) at all three."
   },
   "limitations": "Hourly averages, an hour behind. Without start and end the API redirects to the last week; the adapter always asks for the last 4 hours.",
   "adapter": "cities/eindhoven/adapters/env/air.ts"
@@ -162,7 +162,7 @@
   "status": "integrated",
   "tested": {
    "at": "2026-12-10",
-   "result": "HTTP 200 from Jan's network: 212 rows, 21 sensors, newest 14:00 UTC; e.g. sensor 521 PM2.5 3.04 µg/m³, UFP 2,975 /cm³."
+   "result": "HTTP 200 from Jan's network: 212 rows, 21 sensors, newest 14:00 UTC; e.g. sensor 521 PM2.5 3.04 µg/m³, UFP 2,975 /cm³. Probe 15:14 local: 17 sensors inside the bounds with readings of 14:00 UTC."
   },
   "limitations": "Indicative sensors, less precise than the Luchtmeetnet stations. Positions come from the sensors' GPS and may shift a little. The original AiREAS airboxes no longer publish a feed of their own; the older AiREAS API was not reachable.",
   "adapter": "cities/eindhoven/adapters/env/air.ts"
@@ -186,7 +186,7 @@
   "status": "integrated",
   "tested": {
    "at": "2026-12-10",
-   "result": "HTTP 200 from Jan's network, 4.9 MB: inside the bounds 1,478 available Dott e-bikes, 41 Dott bikes, 286 Felyx e-mopeds, plus cars of Check (57) and SnappCar (118) that are left out."
+   "result": "HTTP 200 from Jan's network, 4.9 MB: inside the bounds 1,478 available Dott e-bikes, 41 Dott bikes, 286 Felyx e-mopeds, plus cars of Check (57) and SnappCar (118) that are left out. Probe 15:14 local: 590 cells of about 250 m."
   },
   "limitations": "Counts per cell, not single vehicles. Cars left out (SnappCar is peer-to-peer and stands at homes). No licence stated: if the dashboard ever publishes terms, check them. Check Technologies' own GBFS for Eindhoven was empty on 2026-12-10; Felyx also has its own GBFS (maas.zeus.cooltra.com/gbfs/eindhoven), which the dashboard already includes.",
   "adapter": "cities/eindhoven/adapters/transit/deelmobiliteit.ts"

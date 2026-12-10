@@ -35,7 +35,7 @@ const luchtmeetnet = defineAdapter({
       const m = (await ctx.json(`${LMN}/measurements?station_number=${nr}&${q}`)).data ?? [], latest = new Map<string, any>();
       for (const x of m) if (!latest.has(x.formula) || x.timestamp_measured > latest.get(x.formula).timestamp_measured) latest.set(x.formula, x);
       const lki = ((await ctx.json(`${LMN}/lki?station_number=${nr}&${q}`)).data ?? [])[0];
-      const rows = [...latest.values()].filter((x) => NAME[x.formula]);
+      const rows = [...latest.values()].filter((x) => NAME[x.formula] && +x.value >= 0);   // a sensor near zero can report a small negative value
       if (!rows.length) continue;
       const t = Math.max(...rows.map((x) => ts(x.timestamp_measured)!));
       out.push({
