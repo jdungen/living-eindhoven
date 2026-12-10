@@ -605,5 +605,29 @@
   "status": "baked",
   "tested": null,
   "limitations": "Main use only: dubbelbestemmingen and aanduidingen are left out, as are parapluplannen. Where plans overlap the most recently adopted wins. Areas smaller than 20 m can vanish. Not a legal statement: only the plan itself counts."
+ },
+ {
+  "id": "mla-exercises",
+  "name": "Military exercises announced in the Staatscourant (Military Aviation Authority)",
+  "provider": "Ministerie van Defensie, Militaire Luchtvaart Autoriteit, via the official publications of overheid.nl (KOOP)",
+  "category": "air",
+  "docs": "https://data.overheid.nl/dataset/officiele-bekendmakingen",
+  "endpoint": "https://repository.overheid.nl/sru (x-connection=officielepublicaties) and the XML of each decision under https://repository.overheid.nl/frbr/officielepublicaties/stcrt/",
+  "dataType": "SRU 2.0 search results (XML) and decision texts (XML); coordinates and dates are read from the Dutch text",
+  "coverage": "The Netherlands; areas that reach the bounds, and decisions about Eindhoven air base",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; one search an hour, each decision fetched once and kept 200 days",
+  "updateFrequency": "decisions appear weeks before the exercise",
+  "observedLatency": null,
+  "license": "Government publications: no copyright (Auteurswet art. 11); overheid.nl offers the publications as open data. Read 2026-12-10.",
+  "class": "scheduled",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-10",
+   "result": "SRU from the home network: 34 Defence decisions in 2026 with these title words; near Eindhoven a drone area on the Oirschotse Heide (stcrt-2026-10987, 28 April to 1 May, nights) and extra evening flights at Eindhoven air base (Orange Bull, stcrt-2026-4139; Falcon Leap, stcrt-2026-24569). The cloud host of this project cannot reach repository.overheid.nl (proxy); the NAS can."
+  },
+  "limitations": "Only exercises that need a decision are announced; routine helicopter training over the Oirschotse Heide is not, so that standing low-flying area (GLV 5) is shown as a permanent area. An area that crosses half the country is shown as region-wide, without an outline. Times are as published; the flights themselves may be shorter. Arcs and borders in a boundary are drawn as straight lines. No military aircraft positions.",
+  "adapter": "cities/eindhoven/adapters/air/mla.ts"
  }
 ]

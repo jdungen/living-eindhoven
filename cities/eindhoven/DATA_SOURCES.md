@@ -34,6 +34,7 @@ De tegels bevatten OpenStreetMap- en Overture-gegevens en vallen daarom onder de
 | Bussen | OVapi GTFS-realtime, uit de NDOV-gegevens van de vervoerders | CC0 1.0 |
 | Treinen | OVapi, en met een sleutel de NS API | Voorwaarden van de NS API zijn alleen ingelogd te lezen; nog nalezen vóór een openbare site |
 | Wegafsluitingen, werkzaamheden, incidenten | [NDW](https://opendata.ndw.nu/) | CC0 1.0, vermelding gewaardeerd |
+| Militaire oefeningen | Besluiten van de Militaire Luchtvaart Autoriteit in de [Staatscourant](https://zoek.officielebekendmakingen.nl/), via de SRU-zoekdienst van overheid.nl | Overheidspublicaties, geen auteursrecht (Auteurswet art. 11). Alleen aangekondigde gebieden en tijden; routinetraining boven de Oirschotse Heide (laagvlieggebied GLV 5) wordt niet aangekondigd en staat er als vast gebied. Militaire toestellen zelf blijven verborgen. |
 | Vliegtuigen | [adsb.lol](https://adsb.lol/) | ODbL 1.0 |
 | Vliegtuigen (alternatief) | [adsb.fi](https://adsb.fi/) | Alleen persoonlijk, niet-commercieel gebruik, met vermelding en link |
 | Weer | [Open-Meteo](https://open-meteo.com/) | CC BY 4.0; de gratis API is alleen voor niet-commercieel gebruik |
