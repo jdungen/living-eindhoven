@@ -1,6 +1,6 @@
 # Bronnen van Living Eindhoven
 
-Living Eindhoven is gemaakt door [Van den Dungen Consultancy](https://vddungenconsultancy.nl/) en gebouwd op
+Living Eindhoven is gemaakt door [Van den Dungen Consultancy](https://vandendungen.com/) en gebouwd op
 [Living Boston](https://github.com/RealMithrandir/living-boston) van [Philip Anderson](https://pja.fyi) (MIT). De MIT-licentie geldt voor de code, niet voor de
 gegevens: elke bron houdt haar eigen voorwaarden. Het volledige verslag per bron staat in
 [registry/sources.json](registry/sources.json) en in de app onder About › All sources and their status. De vermelding in
