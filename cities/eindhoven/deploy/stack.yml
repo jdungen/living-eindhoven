@@ -19,7 +19,9 @@
 #   ADSB_LOL_API_KEY a free key from adsb.lol: aircraft are fetched more often and with a higher limit.
 #   OPENWATERS_TOKEN a free personal token from openwaters.io/ais/token: higher limits for ships.
 #   EBIRD_API_KEY    a free key from ebird.org/api/keygen: recent and notable bird sightings as an extra layer.
-#                    Like the NS key, these three belong on the stack only, never in the repository.
+#   KNMI_API_KEY     a free key of the KNMI Data Platform (developer.dataplatform.knmi.nl): KNMI weather warnings.
+#                    KNMI's shared anonymous key works too, but its limit is often used up by others.
+#                    Like the NS key, these four belong on the stack only, never in the repository.
 #   USER_AGENT       how the app names itself to data providers. Open Waters asks for app, version and URL.
 #   TUNNEL_TOKEN     a Cloudflare Tunnel token, together with COMPOSE_PROFILES=tunnel, to run the tunnel here.
 #                    With a tunnel you already have, add a public hostname there that points at http://<machine>:8787.
@@ -69,6 +71,7 @@ services:
       ADSB_LOL_API_KEY: ${ADSB_LOL_API_KEY:-}
       OPENWATERS_TOKEN: ${OPENWATERS_TOKEN:-}
       EBIRD_API_KEY: ${EBIRD_API_KEY:-}
+      KNMI_API_KEY: ${KNMI_API_KEY:-}
       USER_AGENT: ${USER_AGENT:-living-eindhoven/1.0 (+https://livingehv.vandendungen.com)}
     ports: ["${LIVING_PORT:-8787}:8787"]
     volumes:

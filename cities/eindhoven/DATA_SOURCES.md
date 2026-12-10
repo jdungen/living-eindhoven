@@ -37,6 +37,10 @@ De tegels bevatten OpenStreetMap- en Overture-gegevens en vallen daarom onder de
 | Vliegtuigen | [adsb.lol](https://adsb.lol/) | ODbL 1.0 |
 | Vliegtuigen (alternatief) | [adsb.fi](https://adsb.fi/) | Alleen persoonlijk, niet-commercieel gebruik, met vermelding en link |
 | Weer | [Open-Meteo](https://open-meteo.com/) | CC BY 4.0; de gratis API is alleen voor niet-commercieel gebruik |
+| Weerwaarschuwingen (alleen met `KNMI_API_KEY`) | [KNMI](https://www.knmi.nl/nederland-nu/weer/waarschuwingen), dataset [KNMI-public-weather-warnings](https://dataplatform.knmi.nl/dataset/knmi-public-weather-warnings-1-0) op het KNMI Data Platform | CC BY 4.0, geen gebruiksbeperkingen. Een gratis sleutel van het Data Platform is nodig; de openbare anonieme sleutel mag ook, maar wordt door iedereen gedeeld en zat op 10-12-2026 steeds aan zijn limiet |
+| Luchtkwaliteit, meetstations | [Luchtmeetnet](https://www.luchtmeetnet.nl/) (RIVM, provincies, GGD'en): Eindhoven-Genovevalaan, Eindhoven-Noordbrabantlaan, Veldhoven-Europalaan | Open data van de overheid, zonder sleutel; fair use, hoogstens 100 verzoeken per 5 minuten |
+| Luchtkwaliteit, regionale sensoren | Innovatief Luchtmeetnet Zuidoost-Brabant (ILM2, TNO en de gemeenten, voortgekomen uit het AiREAS-initiatief), via [data.eindhoven.nl](https://data.eindhoven.nl/explore/dataset/real-time-fijnstof-monitoring/) | CC BY-SA 4.0, uitgever TNO, vermelding [ilm2.site.dustmonitoring.nl](https://ilm2.site.dustmonitoring.nl/). Indicatieve sensoren, minder nauwkeurig dan de meetstations |
+| Deelfietsen en -scooters | [Dashboard Deelmobiliteit](https://dashboarddeelmobiliteit.nl/) (CROW en ruim 30 overheden), uit de feeds van de aanbieders (in Eindhoven Dott en Felyx) | Open API zonder sleutel; geen licentie vermeld. Getoond als aantallen per vak van ongeveer 250 m. Deelauto's blijven weg: SnappCar is van particulieren en staat bij hun huis |
 | Schepen | [Open Waters AIS](https://openwaters.io/ais) | Gratis voor persoonlijk gebruik; commercieel na afspraak. Niet voor navigatie. |
 | Satellieten en hemel | CelesTrak, NASA JPL | Publiek |
 | Aardbevingen | USGS | Publiek domein |
@@ -46,7 +50,9 @@ De tegels bevatten OpenStreetMap- en Overture-gegevens en vallen daarom onder de
 ## Niet gebruikt
 
 P2000-meldingen (Alarmeringen.nl, Livep2000, AlarmeringDroid, 112meldingen, P2000-online en een P2000-API op RapidAPI)
-en KNMI-waarschuwingen staan in de registry als `restricted`: hun voorwaarden of toegang laten dit gebruik niet toe.
+staan in de registry als `restricted`: hun voorwaarden of toegang laten dit gebruik niet toe. Uber ook: Uber publiceert geen
+open gegevens (Uber Movement stopte in 2023, de API's zijn alleen voor partners en geven geen posities van auto's), en heeft
+geen deelfietsen of -scooters in Eindhoven.
 Brugopeningen van NDW zijn bekeken en afgewezen.
 
 ## Commercieel of niet
@@ -56,6 +62,8 @@ blijft (besluit Jan, 10-12-2026: "niet made by vddungenconsultancy maar Jan van 
 [deploy/stack.yml](deploy/stack.yml) staat toch standaard op `adsb.lol` (ODbL). Komt er ooit reclame of promotie op de
 site, dan horen bij het weer (Open-Meteo) en de schepen (Open Waters) een betaald abonnement of een afspraak, of gaan
 die bronnen uit met `DISABLE_ADAPTERS`: hun gratis toegang is alleen voor niet-commercieel gebruik.
+De weerwaarschuwingen (KNMI, CC BY 4.0), de luchtkwaliteit (Luchtmeetnet; ILM2 onder CC BY-SA 4.0, dus naamsvermelding en
+gelijk delen van bewerkte gegevens) en de deelvoertuigen (Dashboard Deelmobiliteit) kennen geen verbod op commercieel gebruik.
 
 Living Eindhoven is een onafhankelijk, niet-commercieel side hobby project en niet verbonden aan of goedgekeurd door de gemeenten, NS, Hermes,
 Arriva, Bravo of een gegevensleverancier. Namen en merken zijn van hun eigenaren.
