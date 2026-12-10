@@ -1,6 +1,6 @@
 # Bronnen van Living Eindhoven
 
-Living Eindhoven is gemaakt door [Van den Dungen Consultancy](https://vandendungen.com/) en gebouwd op
+Living Eindhoven is gemaakt door [Jan van den Dungen](https://vandendungen.com/) en gebouwd op
 [Living Boston](https://github.com/RealMithrandir/living-boston) van [Philip Anderson](https://pja.fyi) (MIT). De MIT-licentie geldt voor de code, niet voor de
 gegevens: elke bron houdt haar eigen voorwaarden. Het volledige verslag per bron staat in
 [registry/sources.json](registry/sources.json) en in de app onder About › All sources and their status. De vermelding in
@@ -48,10 +48,11 @@ Brugopeningen van NDW zijn bekeken en afgewezen.
 
 ## Commercieel of niet
 
-Een site die zijn maker noemt en naar diens bedrijf linkt, kan voor sommige bronnen als promotie gelden. Daarom staat
-`AIRCRAFT_PROVIDER` in [deploy/stack.yml](deploy/stack.yml) standaard op `adsb.lol` (ODbL). Voor het weer (Open-Meteo)
-en de schepen (Open Waters) geldt de gratis toegang alleen voor niet-commercieel gebruik: bij echte reclame op de site
-hoort daar een betaald abonnement of een afspraak bij, of de bron gaat uit met `DISABLE_ADAPTERS`.
+De site noemt zijn maker als persoon, zonder reclame of abonnementen, zodat het een persoonlijk, niet-commercieel project
+blijft (besluit Jan, 10-12-2026: "niet made by vddungenconsultancy maar Jan van den Dungen"). `AIRCRAFT_PROVIDER` in
+[deploy/stack.yml](deploy/stack.yml) staat toch standaard op `adsb.lol` (ODbL). Komt er ooit reclame of promotie op de
+site, dan horen bij het weer (Open-Meteo) en de schepen (Open Waters) een betaald abonnement of een afspraak, of gaan
+die bronnen uit met `DISABLE_ADAPTERS`: hun gratis toegang is alleen voor niet-commercieel gebruik.
 
 Living Eindhoven is een onafhankelijk experiment en niet verbonden aan of goedgekeurd door de gemeenten, NS, Hermes,
 Arriva, Bravo of een gegevensleverancier. Namen en merken zijn van hun eigenaren.
