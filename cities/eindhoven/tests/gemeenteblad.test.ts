@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { localTime } from '../../../server/src/core/adapter.ts';
-import { NOT_AN_EVENT, applied, dedupe, permitDates, permitFor, permitEvent, permitFound, permitName, permitRecords, permitText } from '../adapters/events/gemeenteblad.ts';
+import { NOT_AN_EVENT, applied, dedupe, permitDates, permitDays, permitFor, permitEvent, permitFound, permitName, permitRecords, permitText } from '../adapters/events/gemeenteblad.ts';
 import { named, situations } from '../adapters/roads/ndw.ts';
 
 const fx = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
@@ -131,5 +131,15 @@ describe('linking permits to closures, as checked on the live data of 11-12-2026
     expect(permitFor([winter], [51.3579, 5.318], localTime('2026-12-13 08:00'), localTime('2026-12-13 20:00'))).toBeUndefined();
     expect(permitFor([kado], [51.3505, 5.46], localTime('2026-12-10 08:00'), localTime('2026-12-30 20:00'))).toBeUndefined();
     expect(permitFor([kado], [51.3501, 5.46], localTime('2026-12-13 08:00'), localTime('2026-12-13 20:00'))?.name).toBe('KadootjesMarkt');
+  });
+});
+
+describe('after the roll-out of 11-12-2026', () => {
+  it('does not name a year-long closure after a one-day market right next to it', () => {
+    const kado = { id: 'k', name: 'KadootjesMarkt', applied: false, town: '', start: localTime('2026-12-13 00:00')!, end: localTime('2026-12-14 00:00')!, lat: 51.35, lon: 5.46, pts: [] as [number, number][], url: '' };
+    expect(permitFor([kado], [51.35, 5.46], localTime('2026-12-10 00:00'), localTime('2027-12-30 00:00'))).toBeUndefined();
+  });
+  it('lists days named in both title and summary once', () => {
+    expect(permitDays('rondgang op 23 januari 2027\nrondgang op 23 januari 2027', now)).toEqual([[localTime('2027-01-23 00:00'), localTime('2027-01-24 00:00')]]);
   });
 });
