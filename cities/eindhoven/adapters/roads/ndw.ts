@@ -1,6 +1,7 @@
 import { gunzipSync } from 'node:zlib';
 import { defineAdapter } from '../../../../server/src/core/adapter.ts';
 import { inBounds, type CityEvent, type EventKind } from '../../../../shared/model.ts';
+import { permitFor, permits, type Found } from '../events/gemeenteblad.ts';
 
 /**
  * Road closures, roadworks and incidents in and around Eindhoven and Oirschot from the NDW (Nationale Databank
@@ -78,10 +79,21 @@ export function situations(xml: string, now = Date.now()): CityEvent[] {
       id: `${ID}:${id}`, kind, source: ID, title: (rws && road ? `${road}: ` : '') + (why && !evType && !title.toLowerCase().includes(why) ? `${title} (${why})` : title), detail: [say && (say.length > 240 ? say.slice(0, 237) + '...' : say), notes.length ? clip(notes.join(' · ')).replace(/([^.!?])$/, '$1.') : '', by ? `Reported by ${by}.` : ''].filter(Boolean).join(' ') || undefined, lat: mid[0], lon: mid[1],
       t: Date.parse(tag(x, 'sit:situationVersionTime') ?? '') || now, start: Number.isFinite(start) ? start : undefined, end: Number.isFinite(end) ? end : undefined,
       severity: kind === 'road-closure' || kind === 'crash' ? 1 : 0, basis: future ? 'scheduled' : 'observed', expires: now + (future ? 3 * 3600e3 : 30 * 60e3),
-      props: { ...(path ? { path } : {}), authority: by, situation: type, ...(label ? { event: label } : {}), ...(road ? { road } : {}) },
+      props: { ...(path ? { path } : {}), authority: by, situation: type, ...(isEvent ? { isEvent: true } : {}), ...(label ? { event: label } : {}), ...(road ? { road } : {}) },
     });
   }
   return out;
+}
+
+/** An event closure named after the permit behind it, when the Gemeenteblad has one close by for the same days. */
+export function named(e: CityEvent, list: Found[]): CityEvent {
+  if (!e.props.isEvent || e.lat == null || e.lon == null || !list.length) return e;
+  const f = permitFor(list, [e.lat, e.lon], e.start, e.end); if (!f) return e;
+  const label = typeof e.props.event === 'string' ? e.props.event : undefined;
+  return {
+    ...e, title: `Event on the road: ${f.name}`, url: e.url ?? f.url,
+    props: { ...e.props, event: f.name, ...(label && label.toLowerCase() !== f.name.toLowerCase() ? { type: label } : {}), permit: f.id },
+  };
 }
 
 export default defineAdapter({
@@ -103,6 +115,6 @@ export default defineAdapter({
     }
     // the current files describe what is on the road now; the plan fills in what is still to come
     for (const e of planned?.ev ?? []) if (!ev.has(e.id) && (!e.end || e.end > Date.now())) ev.set(e.id, e);
-    ctx.setEvents([...ev.values()]);
+    ctx.setEvents([...ev.values()].map((e) => named(e, permits())));
   },
 });
