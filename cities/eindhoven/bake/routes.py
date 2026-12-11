@@ -1,4 +1,4 @@
-"""Walking and horse riding routes from OpenStreetMap (ODbL), as switchable line layers beside the city.
+"""Walking, cycling and horse riding routes from OpenStreetMap (ODbL), as switchable line layers beside the city.
 
 Writes cities/<CITY>/static/overlays/meta.json and one <id>.json per layer, in the overlay format the engine draws
 (web/src/live/overlays.ts): { lines: [[x, n, x, n, ...], ...], points: [x, n, ...] }, metres east and north of the
@@ -10,9 +10,14 @@ city's centre. These files are small enough to keep in the repository, so the ti
   walklocal   local walks signposted by a municipality, Staatsbosbeheer, Natuurmonumenten or Brabants Landschap
   horse       the horse riding network (ruiterroutenetwerk De Kempen and others) and local riding routes, junctions as dots
   bridleways  paths for horses: highway=bridleway, and tracks and paths with horse=designated
+  cyclenodes  the cycle node network (fietsknooppunten) with its numbered junctions as dots
+  lf          long-distance cycle routes: the LF routes of the Fietsplatform and EuroVelo
+  cyclelocal  other signposted cycle routes: themed and regional loops such as the Van Gogh route
+  mtb         mountain bike routes (MTB-routes) in the woods and heaths
 
-OpenStreetMap's walking routes are mapped by volunteers from the signs on the ground; the official files of Wandelnet
-and the provinces are not open, so this is the open source for them. The Overpass API is not reachable from every host:
+OpenStreetMap's routes are mapped by volunteers from the signs on the ground; the official files of Wandelnet and the
+Fietsplatform (the Landelijke Routedatabank) are licensed for policy use only and not open, and Strava's terms forbid
+showing its data to others, so this is the open source for them. The Overpass API is not reachable from every host:
 fetch the answer elsewhere and pass its path.
 
   python routes.py [overpass.json]      (needs only the standard library; without a file it asks the Overpass API)"""
@@ -30,10 +35,12 @@ BOX = f'{S},{W},{N},{E}'
 QUERY = f"""[out:json][timeout:180];
 relation["route"~"^(hiking|foot|walking)$"]({BOX});out geom;
 relation["route"="horse"]({BOX});out geom;
+relation["route"~"^(bicycle|mtb)$"]({BOX});out geom;
 way["highway"="bridleway"]({BOX});out geom;
 way["horse"="designated"]({BOX});out geom;
 node["rwn_ref"]({BOX});out;
-node["rhn_ref"]({BOX});out;"""
+node["rhn_ref"]({BOX});out;
+node["rcn_ref"]({BOX});out;"""
 
 LAYERS = [
     dict(id='trails', name='Long-distance walking trails', color='#d9472b', group='Nature', note='OSM'),
@@ -41,6 +48,10 @@ LAYERS = [
     dict(id='walklocal', name='Local walks', color='#8a6fc9', group='Nature', note='OSM'),
     dict(id='horse', name='Horse riding routes', color='#a8642f', group='Nature', note='OSM'),
     dict(id='bridleways', name='Bridleways', color='#d9a23f', group='Nature', note='OSM'),
+    dict(id='cyclenodes', name='Cycle node network', color='#2f7fd1', group='Nature', note='OSM'),
+    dict(id='lf', name='Long-distance cycle routes (LF)', color='#e0389a', group='Nature', note='OSM'),
+    dict(id='cyclelocal', name='Signposted cycle routes', color='#16a3a3', group='Nature', note='OSM'),
+    dict(id='mtb', name='Mountain bike routes', color='#7a4a22', group='Nature', note='OSM'),
 ]
 TOL = 3.0          # metres a simplified line may stray from the mapped one
 
@@ -82,8 +93,13 @@ def runs(geom):
 
 def kind(t):
     """Which layer a route relation belongs to, from its tags."""
-    if t.get('route') == 'horse': return 'horse'
-    net = t.get('network')
+    r = t.get('route'); net = t.get('network')
+    if r == 'horse': return 'horse'
+    if r == 'mtb': return 'mtb'
+    if r == 'bicycle':
+        if net in ('icn', 'ncn'): return 'lf'
+        if net == 'rcn' and t.get('network:type') == 'node_network': return 'cyclenodes'
+        return 'cyclelocal'
     if net in ('nwn', 'iwn'): return 'trails'
     if net == 'rwn': return 'walknodes' if t.get('network:type') == 'node_network' else 'trails'
     return 'walklocal'
@@ -99,7 +115,7 @@ def main():
                 if m['type'] == 'way' and m.get('geometry'): ways[k].setdefault(m['ref'], m['geometry'])
         elif e['type'] == 'way': ways['bridleways'].setdefault(e['id'], e.get('geometry'))
         elif e['type'] == 'node' and inside(e['lat'], e['lon']):
-            for tag, k in (('rwn_ref', 'walknodes'), ('rhn_ref', 'horse')):
+            for tag, k in (('rwn_ref', 'walknodes'), ('rhn_ref', 'horse'), ('rcn_ref', 'cyclenodes')):
                 if tag in t: pts[k][e['id']] = xn(e['lat'], e['lon'])
     os.makedirs(OUT, exist_ok=True); H = hashlib.sha256(); made = []
     for l in LAYERS:
