@@ -342,6 +342,11 @@
         "Open-Meteo",
         "https://open-meteo.com/"
       ],
+      " (CC BY 4.0); measured weather and rain radar, where enabled, from the ",
+      [
+        "KNMI",
+        "https://dataplatform.knmi.nl/"
+      ],
       " (CC BY 4.0); warnings, where enabled, from the ",
       [
         "KNMI",

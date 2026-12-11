@@ -120,6 +120,54 @@
   "activation": "Request a free key at developer.dataplatform.knmi.nl and set KNMI_API_KEY on the stack."
  },
  {
+  "id": "knmi-radar",
+  "name": "Rain per place: KNMI precipitation radar (gauge-corrected 5-minute accumulations, 1 km)",
+  "provider": "KNMI",
+  "category": "weather",
+  "docs": "https://dataplatform.knmi.nl/dataset/nl-rdr-data-rtcor-5m-1-0",
+  "endpoint": "https://api.dataplatform.knmi.nl/open-data/v1/datasets/nl_rdr_data_rtcor_5m/versions/1.0/files (newest RAD_NL25_RAC_RT_*.h5, then /files/<name>/url)",
+  "dataType": "KNMI HDF5: 700x765 grid of 1 km on a polar stereographic projection, uint16 mm per 5 minutes (0.01 mm steps); resampled server-side to a grid of about 0.5 km over the bounds (env rain-grid)",
+  "coverage": "The Netherlands and surroundings (8 Dutch, Belgian and German radars); cropped to the bounds",
+  "auth": "API key of the KNMI Data Platform (KNMI_API_KEY)",
+  "pricing": "free",
+  "rateLimit": "registered key: 1,000 requests per hour (x-ratelimit-limit). Polled every 2.5 min: 1 listing, plus 2 calls when a new file is there",
+  "updateFrequency": "every 5 minutes",
+  "observedLatency": "about 1.5 minutes after the 5-minute interval ends (2026-12-11)",
+  "license": "CC BY 4.0 (dataset page)",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-11",
+   "result": "Files of 13:25 UTC read with h5wasm: the four product corners land on the grid's outer pixel edges (projection checked); light showers up to 0.7 mm/h around the city, dry in the centre. Sample files in cities/eindhoven/tests/fixtures/knmi."
+  },
+  "limitations": "1 km squares, measured about 1.5 km up: rain can land a few hundred metres downwind, and differences finer than a kilometre are not in the data. The drops in the scene follow the grid; the Precipitation radar layer drapes it.",
+  "adapter": "cities/eindhoven/adapters/env/radar.ts"
+ },
+ {
+  "id": "weather-now",
+  "name": "Current weather: KNMI station Eindhoven Airport (10-minute observations), with the Open-Meteo model for what the station does not measure",
+  "provider": "KNMI, Open-Meteo",
+  "category": "weather",
+  "docs": "https://dataplatform.knmi.nl/dataset/10-minute-in-situ-meteorological-observations-1-0",
+  "endpoint": "https://api.dataplatform.knmi.nl/open-data/v1/datasets/10-minute-in-situ-meteorological-observations/versions/1.0/files (newest complete KMDS__OPER_P___10M_OBS_L2_*.nc) and https://api.open-meteo.com/v1/forecast",
+  "dataType": "NetCDF4 (HDF5): every Dutch automatic station, 99 variables (temperature, wind, gusts, visibility, cloud cover in okta, present weather WaWa, radiation, sunshine, rain gauge)",
+  "coverage": "Station 06370 Eindhoven Airport for the scene; stations within 60 km (Volkel, Gilze-Rijen, Ell, Arcen ...) as env weather-stations",
+  "auth": "KNMI_API_KEY (without it, the model alone)",
+  "pricing": "free",
+  "rateLimit": "shares the 1,000 per hour of the key; polled every 5 min, a download only when a new file is there",
+  "updateFrequency": "every 10 minutes",
+  "observedLatency": "about 3.5 minutes; the newest file first lacks some stations and is filled in at the next round, so the adapter falls back to the one before",
+  "license": "KNMI: CC BY 4.0. Open-Meteo: CC BY 4.0 (model data)",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-11",
+   "result": "File of 13:10 UTC: 69 stations; Eindhoven 6.3 °C, wind 2.1 m/s from 270°, 7/8 cloud, dry; Volkel a rain shower (WaWa 81) at the same time."
+  },
+  "limitations": "One station for the whole city: temperature, wind and cloud are regional, not per street. Rain per place comes from knmi-radar.",
+  "adapter": "cities/eindhoven/adapters/env/weather.ts"
+ },
+ {
   "id": "luchtmeetnet",
   "name": "Air quality stations (Luchtmeetnet)",
   "provider": "Luchtmeetnet: RIVM, provinces and GGD's",
