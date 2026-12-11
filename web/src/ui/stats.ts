@@ -198,5 +198,8 @@ export async function initStats(host: Host) {
     else if (zz.every((q) => st.sel.has(q))) zz.forEach((q) => st.sel.delete(q)); else zz.forEach((q) => st.sel.add(q));
     render();
   });
+  // ?cijfer=woz (any figure's id) opens the panel on that figure, for a link to one map
+  const want = new URLSearchParams(location.search).get('cijfer');
+  if (want && d.ind.some((i) => i.id === want)) { st.ind = want; sel.value = want; toggle(true); }
   return { toggle, state: st };
 }
