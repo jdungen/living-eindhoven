@@ -679,6 +679,30 @@
   "adapter": "cities/eindhoven/adapters/air/mla.ts"
  },
  {
+  "id": "gemeenteblad-events",
+  "name": "Event permits in the Gemeenteblad (municipalities around Eindhoven)",
+  "provider": "The municipalities, via the official publications of overheid.nl (KOOP)",
+  "category": "events",
+  "docs": "https://data.overheid.nl/dataset/officiele-bekendmakingen",
+  "endpoint": "https://repository.overheid.nl/sru (c.product-area==officielepublicaties, dt.type=\"evenementenvergunning\", recordSchema=gzd) and, when title and summary give no dates, the XML of the publication under https://repository.overheid.nl/frbr/officielepublicaties/gmb/",
+  "dataType": "SRU 2.0 search results (gzd XML, with the place as point or outline in WGS84) and publication texts (XML); name and dates are read from the Dutch title, summary or text",
+  "coverage": "Event permits of the municipalities in and around the bounds, published in the last 200 days; kept when the place lies inside the bounds",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; one search an hour (a few pages of 100), each text fetched once and kept 200 days",
+  "updateFrequency": "permits appear days to weeks before the event",
+  "observedLatency": null,
+  "license": "Government publications: no copyright (Auteurswet art. 11); overheid.nl offers the publications as open data. Read 2026-12-11.",
+  "class": "scheduled",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-11",
+   "result": "SRU from the home network: since 1-10-2026 Eindhoven 29, Helmond 69, Veldhoven 9, Nuenen 13, Geldrop-Mierlo 16, Best 12, Valkenswaard 12, Laarbeek 17, Cranendonck 11, Oirschot 1 permits under the rubric evenementenvergunning; each record has the place as point or outline. Oirschot's winter event on the Markt (8 Dec to 4 Jan) has no published permit. The cloud host of this project cannot reach repository.overheid.nl (proxy); the NAS can."
+  },
+  "limitations": "Only permits a municipality publishes under the rubric evenementenvergunning; Meierijstad files most under omgevingsvergunning and is not read, small events with only a notification (melding) are not published, and some permits are missing. The dates are the days in the permit, not opening hours. Names are read from free text and can be off. The address in a title is not shown, as it can be someone's home. Linked to an NDW closure when within 400 m and the dates overlap.",
+  "adapter": "cities/eindhoven/adapters/events/gemeenteblad.ts"
+ },
+ {
   "id": "lvnl-airspace",
   "name": "Drone zones from the airspace data of Air Traffic Control the Netherlands (LVNL)",
   "provider": "Luchtverkeersleiding Nederland (LVNL), LVNL Geoportaal",
