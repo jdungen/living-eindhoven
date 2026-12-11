@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { localTime } from '../../../server/src/core/adapter.ts';
-import { permitDates, permitEvent, permitFound, permitName, permitRecords, permitText } from '../adapters/events/gemeenteblad.ts';
+import { applied, dedupe, permitDates, permitEvent, permitFound, permitName, permitRecords, permitText } from '../adapters/events/gemeenteblad.ts';
 import { named, situations } from '../adapters/roads/ndw.ts';
 
 const fx = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
@@ -49,5 +49,30 @@ describe('event permits from the Gemeenteblad', () => {
     const oir = named(ndw.find((e) => e.id === 'ndw-roads:NDW03_651577_46cf8')!, found);
     expect(oir.title).toBe('Event on the road: fair');
     expect(oir.props.event).toBe('Braderie');
+  });
+});
+
+describe('names and dates in the usual title forms', () => {
+  it('reads "voor (het evenement) X", applications, and a summary with "organiseren van"', () => {
+    expect(permitName('Toestemming voor het evenement Winter Event van 11 december 2026 tot en met 3 januari 2027 op het Kerkplein in Son en Breugel')).toBe('Winter Event');
+    expect(permitName('Aanvraag vergunning voor Veulenkeuring Gerwen op 12 december 2026 aan Papenvoortse Heide')).toBe('Veulenkeuring Gerwen');
+    expect(permitName('Evenementenvergunning verleend', 'organiseren van het Dickensfestijn Wintelre op 12 en 13 december 2026')).toBe('Dickensfestijn Wintelre');
+    expect(permitName('Vergunning voor organisatie carnavalsoptocht De Bremspoersen op 7 februari 2027 en rondgang carnavalskrant op 23 januari 2027')).toBe('Carnavalsoptocht De Bremspoersen');
+    expect(applied('Aanvraag vergunning voor Veulenkeuring Gerwen')).toBe(true);
+    expect(applied('Toestemming voor Veulenkeuring Gerwen')).toBe(false);
+  });
+
+  it('keeps separate days apart instead of one long period', () => {
+    const t = 'optocht op 7 februari 2027 en rondgang carnavalskrant op 23 januari 2027';
+    expect(permitDates(t, now)).toEqual([localTime('2027-01-23 00:00'), localTime('2027-01-24 00:00')]);
+    expect(permitDates(t, now, Date.parse('2027-01-25'))).toEqual([localTime('2027-02-07 00:00'), localTime('2027-02-08 00:00')]);
+    expect(permitDates('van 11 december 2026 tot en met 3 januari 2027', now)).toEqual([localTime('2026-12-11 00:00'), localTime('2027-01-04 00:00')]);
+    expect(permitDates('12 t/m 14 juni 2027', now)).toEqual([localTime('2027-06-12 00:00'), localTime('2027-06-15 00:00')]);
+  });
+
+  it('keeps the permit, not the application before it', () => {
+    const base = { name: 'Veulenkeuring Gerwen', town: 'Nuenen', start: 1, end: 2, lat: 51.47, lon: 5.6, pts: [], url: '' };
+    const out = dedupe([{ ...base, id: 'gmb-2026-1', applied: true }, { ...base, id: 'gmb-2026-2', applied: false }]);
+    expect(out.map((f) => f.id)).toEqual(['gmb-2026-2']);
   });
 });

@@ -20,7 +20,7 @@ export const TOWNS = ['Eindhoven', 'Helmond', 'Oirschot', 'Veldhoven', 'Son en B
 
 type P = [number, number];
 export interface Permit { id: string; title: string; abstract: string; town: string; date?: string; pts: P[]; text?: string; xml?: string }
-export interface Found { id: string; name: string; town: string; start: number; end: number; lat: number; lon: number; pts: P[]; url: string }
+export interface Found { id: string; name: string; applied: boolean; town: string; start: number; end: number; lat: number; lon: number; pts: P[]; url: string }
 
 const MONTHS: Record<string, number> = { januari: 1, februari: 2, maart: 3, april: 4, mei: 5, juni: 6, juli: 7, augustus: 8, september: 9, oktober: 10, november: 11, december: 12 };
 const MONTH = Object.keys(MONTHS).join('|');
@@ -50,29 +50,47 @@ export function permitText(xml: string): string {
 }
 
 /** The event's name: "Vergunning voor het organiseren van Groenbeurs Brabant op 13 en 14 januari 2027 aan ..." gives
- *  "Groenbeurs Brabant"; "Evenementenvergunning ‘Winterparadijs Boxtel’, Markt, Boxtel" gives "Winterparadijs Boxtel". */
+ *  "Groenbeurs Brabant"; "Evenementenvergunning ‘Winterparadijs Boxtel’, Markt, Boxtel" gives "Winterparadijs Boxtel";
+ *  "Toestemming voor het evenement Winter Event van 11 december ..." gives "Winter Event". */
+const STOP = `\\s+(?:op|van|vanaf|aan|in de periode|op de dagen|d\\.d\\.|te|ter hoogte van|in|bij|met ingang van|gedurende|tijdens de periode)\\s+`;
+const DATE = `(?:[a-z]+dag\\s+)?\\d{1,2}(?:\\s|-|,|$)`;
 export function permitName(title: string, abstract = ''): string | undefined {
+  const tidy = (n?: string) => {
+    if (!n) return undefined;
+    n = n.trim().replace(/[.,;:]$/, '').replace(/^(?:het|de|een)\s+/i, '').replace(/^(?:organis(?:eren|atie)|houden)\s+(?:van\s+)?(?:het\s+|de\s+|een\s+)?/i, '')
+      .replace(/^(?:evenement|activiteit)\s+/i, '').replace(/^(?:het|de|een)\s+/i, '');
+    if (n.length > 60) n = n.split(/,|\s+[-–]\s+/)[0];
+    if (n.length < 3 || n.length > 70 || /^(organiseren|evenement|vergunning|aanvraag)$/i.test(n)) return undefined;
+    return n;
+  };
   const quoted = /[‘'"“]([^’'"”]{3,80})[’'"”]/.exec(title)?.[1];
-  const org = /organiseren van (?:het |de |een )?(?:evenement )?(.{3,90}?)(?:\s+(?:op|van|in de periode|op de dagen|d\.d\.|aan|ter hoogte van|op het|op de|in het|in de)\s+.*)?$/i.exec(title)?.[1];
-  const fromAbs = abstract.replace(new RegExp(`\\s+(?:op|van|vanaf|in de periode)\\s+.*?\\d{1,2}\\s+(?:${MONTH}).*$`, 'i'), '').trim();
-  let n = (quoted ?? org ?? (fromAbs.length > 2 && fromAbs.length < 90 ? fromAbs : undefined))?.trim().replace(/[.,;:]$/, '');
-  if (n) n = n.replace(/^(het|de|een)\s+(evenement\s+)?/i, '').replace(/^evenement\s+/i, '');
+  // "... organiseren van X op ...", "... voor (het evenement) X op ...": up to the place or the date
+  const lead = new RegExp(`(?:organiseren van|houden van|voor)\\s+(?:het |de |een )?(?:evenement |organiseren van (?:het |de |een )?)?(.{3,120}?)(?:${STOP}.*|\\s*,.*)?$`, 'i');
+  const fromTitle = lead.exec(title)?.[1];
+  const fromAbs = abstract.replace(new RegExp(`\\s+(?:op|van|vanaf|in de periode(?: van)?)\\s+${DATE}.*$`, 'i'), '').replace(/^.*?(?:organiseren|houden) van\s+/i, '');
+  let n = tidy(quoted) ?? tidy(fromTitle) ?? (fromAbs.length > 2 && fromAbs.length < 90 ? tidy(fromAbs) : undefined);
   if (!n || /\d{4}\s?[A-Z]{2}\b/.test(n) || /@|\b(dhr|mevr)\./i.test(n)) return undefined;   // a postcode or a person: not a name
   return n.charAt(0).toUpperCase() + n.slice(1);
 }
 
+/** An application (aanvraag) rather than a permit that was granted. */
+export const applied = (title: string) => /\baanvraag|\bingediend|\bontvangen\b/i.test(title) && !/\b(verleend|toestemming)\b/i.test(title);
+
 /** The days an event runs, from Dutch text: "13 en 14 januari 2027", "16 december 2026 tot en met 3 januari 2027",
  *  "5, 6 en 7 juni". A year left out is taken from what follows or from the publication. Dates on which the permit was
- *  granted or received are skipped. Returns [start of the first day, end of the last day] in the city's time. */
-export function permitDates(text: string, published = Date.now()): [number, number] | undefined {
+ *  granted or received are skipped. Dates far apart without "tot en met" between them are separate days ("rondgang op
+ *  23 januari en optocht op 7 februari"): then the first one that is not over counts. Returns [start of the first day,
+ *  end of the last day] in the city's time. */
+export function permitDates(text: string, published = Date.now(), now = published): [number, number] | undefined {
   const t = text.replace(/\b(verleend|ontvangen|ingediend|besloten|bekendgemaakt|gedagtekend|verzonden)\s+(op|d\.d\.)\s+\d{1,2}\s+\S+\s+\d{4}/gi, ' ')
     .replace(/\b(heeft|hebben)\s+op\s+\d{1,2}\s+\S+\s+\d{4}/gi, ' ').replace(/\bop\s+\d{1,2}-\d{1,2}-\d{4}/g, ' ')
     .replace(/\bop\s+\d{1,2}\s+\S+\s+\d{4}\s+(een|de|het)\s+\S*(vergunning|besluit|aanvraag|melding)/gi, ' ');
   const re = new RegExp(`((?:\\d{1,2}\\s*(?:,|en|t\\/m|tot en met|-|–)\\s*)*)(\\d{1,2})\\s+(${MONTH})(?:\\s+(\\d{4}))?`, 'gi');
-  const hits: { d: number[]; m: number; y?: number; range: boolean }[] = [];
+  const hits: { d: number[]; m: number; y?: number; at: number; to: number }[] = [];
   for (const m of t.matchAll(re)) {
     const lead = (m[1].match(/\d{1,2}/g) ?? []).map(Number);
-    hits.push({ d: [...lead, +m[2]], m: MONTHS[m[3].toLowerCase()], y: m[4] ? +m[4] : undefined, range: /t\/m|tot en met|-|–/.test(m[1]) });
+    const ds = /t\/m|tot en met|-|–/.test(m[1]) && lead.length === 1 ? Array.from({ length: Math.max(0, +m[2] - lead[0] + 1) }, (_, i) => lead[0] + i) : [...lead, +m[2]];
+    hits.push({ d: ds, m: MONTHS[m[3].toLowerCase()], y: m[4] ? +m[4] : undefined, at: m.index!, to: m.index! + m[0].length });
   }
   if (!hits.length) return undefined;
   const pubY = new Date(published).getUTCFullYear();
@@ -80,10 +98,18 @@ export function permitDates(text: string, published = Date.now()): [number, numb
     const next = hits.slice(i + 1).find((h) => h.y);
     hits[i].y = next ? (hits[i].m > next.m ? next.y! - 1 : next.y) : hits[i].m < new Date(published).getUTCMonth() - 1 ? pubY + 1 : pubY;
   }
-  const days = hits.flatMap((h) => h.d.filter((d) => d >= 1 && d <= 31).map((d) => day(h.y!, h.m, d))).sort((a, b) => a - b);
-  const start = days[0], end = days[days.length - 1] + 864e5;
-  if (end - start > 190 * 864e5) return undefined;   // two unrelated dates, not one event
-  return [start, end];
+  // runs of days: joined by "tot en met" between two dates, or no more than three days apart
+  const segs: [number, number][] = [];
+  for (const [i, h] of hits.entries()) {
+    const days = h.d.filter((d) => d >= 1 && d <= 31).map((d) => day(h.y!, h.m, d)).sort((a, b) => a - b);
+    if (!days.length) continue;
+    const s = days[0], e = days[days.length - 1] + 864e5, last = segs[segs.length - 1];
+    const joined = i > 0 && /^\s*(?:t\/m|tot en met|tot|-|–)\s*(?:[a-z]+dag\s+)?$/i.test(t.slice(hits[i - 1].to, h.at));
+    if (last && (joined || (s >= last[0] && s - last[1] <= 3 * 864e5) || (s < last[1] && e > last[0]))) { last[0] = Math.min(last[0], s); last[1] = Math.max(last[1], e); }
+    else segs.push([s, e]);
+  }
+  const ok = segs.filter(([s, e]) => e - s <= 190 * 864e5).sort((a, b) => a[0] - b[0]);
+  return ok.find(([, e]) => e > now) ?? ok[ok.length - 1];
 }
 
 const KIND: [RegExp, EventKind][] = [
@@ -97,20 +123,22 @@ const centre = (pts: P[]): P => [pts.reduce((s, p) => s + p[0], 0) / pts.length,
 /** A permit as an event of the city: only when it has a name, dates and a place inside the bounds, and is not over. */
 export function permitFound(p: Permit, now = Date.now()): Found | undefined {
   const name = permitName(p.title, p.abstract);
-  const when = permitDates(`${p.title}\n${p.abstract}`, Date.parse(p.date ?? '') || now) ?? (p.text ? permitDates(p.text, Date.parse(p.date ?? '') || now) : undefined);
+  const pub = Date.parse(p.date ?? '') || now, when = permitDates(`${p.title}\n${p.abstract}`, pub, now) ?? (p.text ? permitDates(p.text, pub, now) : undefined);
   if (!name || !when || !p.pts.length || when[1] < now) return undefined;
   const ring = p.pts.length > 2 && p.pts[0][0] === p.pts[p.pts.length - 1][0] ? p.pts.slice(0, -1) : p.pts, c = centre(ring);
   if (!inBounds(c[0], c[1])) return undefined;
-  return { id: p.id, name, town: p.town, start: when[0], end: when[1], lat: +c[0].toFixed(6), lon: +c[1].toFixed(6), pts: p.pts.length > 2 ? p.pts : [], url: PAGE(p.id) };
+  return { id: p.id, name, applied: applied(p.title), town: p.town, start: when[0], end: when[1], lat: +c[0].toFixed(6), lon: +c[1].toFixed(6), pts: p.pts.length > 2 ? p.pts : [], url: PAGE(p.id) };
 }
 
 export function permitEvent(f: Found, now = Date.now()): CityEvent {
   const kind = kindOf(f.name);
   return {
     id: `${ID}:${f.id}`, kind, source: ID, title: f.name, place: f.town || undefined,
-    detail: `Event permit${f.town ? ` granted by Gemeente ${f.town}` : ''}, published in the Gemeenteblad. Dates as in the permit; the event may run shorter hours.`,
+    detail: f.applied
+      ? `A permit for this event was applied for${f.town ? ` in Gemeente ${f.town}` : ''}, as published in the Gemeenteblad; it may not have been granted yet. Dates as in the application.`
+      : `Event permit${f.town ? ` granted by Gemeente ${f.town}` : ''}, published in the Gemeenteblad. Dates as in the permit; the event may run shorter hours.`,
     lat: f.lat, lon: f.lon, t: now, start: f.start, end: f.end, url: f.url, severity: 0, basis: 'scheduled', expires: f.end,
-    props: { allDay: true, permit: f.id, ...(f.pts.length > 2 && f.pts.length < 400 ? { polygon: f.pts.map(([a, b]): P => [+a.toFixed(5), +b.toFixed(5)]) } : {}) },
+    props: { allDay: true, permit: f.id, ...(f.applied ? { status: 'applied for' } : {}), ...(f.pts.length > 2 && f.pts.length < 400 ? { polygon: f.pts.map(([a, b]): P => [+a.toFixed(5), +b.toFixed(5)]) } : {}) },
   };
 }
 
@@ -128,6 +156,16 @@ export function permitFor(list: Found[], at: P, start?: number, end?: number): F
     if (d <= 400 && d < bd) { best = f; bd = d; }
   }
   return best;
+}
+
+/** An application and the permit that follows it are one event: the permit wins. */
+export function dedupe(found: Found[]): Found[] {
+  const best = new Map<string, Found>();
+  for (const f of found) {
+    const k = `${f.town}|${f.name.toLowerCase()}|${f.start}`, o = best.get(k);
+    if (!o || (o.applied && !f.applied) || (o.applied === f.applied && f.id > o.id)) best.set(k, f);
+  }
+  return [...best.values()];
 }
 
 /** What this adapter found last, for the road closures to borrow a name from. */
@@ -152,7 +190,7 @@ export default defineAdapter({
     const found: Found[] = [];
     for (const r of recs) {
       // the text is read only when title and summary give no dates, and kept as long as the permit can matter
-      if (!permitDates(`${r.title}\n${r.abstract}`) && r.pts.length) {
+      if (!permitDates(`${r.title}\n${r.abstract}`, Date.parse(r.date ?? '') || now, now) && r.pts.length) {
         let text = ctx.cacheGet<string>(r.id);
         if (text == null) {
           try { text = permitText(await ctx.text(r.xml || DOC(r.id), { timeoutMs: 30e3, maxBytes: 2e6 })); ctx.cacheSet(r.id, text, 200 * 864e5); }
@@ -162,7 +200,7 @@ export default defineAdapter({
       }
       const f = permitFound(r, now); if (f) found.push(f);
     }
-    setPermits(found);
-    ctx.setEvents(found.filter((f) => f.start < now + 45 * 864e5).map((f) => permitEvent(f, now)));
+    setPermits(dedupe(found));
+    ctx.setEvents(permits().filter((f) => f.start < now + 45 * 864e5).map((f) => permitEvent(f, now)));
   },
 });
