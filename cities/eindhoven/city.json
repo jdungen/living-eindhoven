@@ -332,7 +332,12 @@
         "LVNL",
         "https://geoportaal.lvnl.nl/"
       ],
-      " (Air Traffic Control the Netherlands, CC BY 4.0). Weather: ",
+      " (Air Traffic Control the Netherlands, CC BY 4.0). Walking and riding routes: ",
+      [
+        "OpenStreetMap contributors",
+        "https://www.openstreetmap.org/copyright"
+      ],
+      " (ODbL). Weather: ",
       [
         "Open-Meteo",
         "https://open-meteo.com/"
