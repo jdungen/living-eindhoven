@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { localTime } from '../../../server/src/core/adapter.ts';
-import { applied, dedupe, permitDates, permitEvent, permitFound, permitName, permitRecords, permitText } from '../adapters/events/gemeenteblad.ts';
+import { NOT_AN_EVENT, applied, dedupe, permitDates, permitEvent, permitFound, permitName, permitRecords, permitText } from '../adapters/events/gemeenteblad.ts';
 import { named, situations } from '../adapters/roads/ndw.ts';
 
 const fx = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
@@ -74,5 +74,35 @@ describe('names and dates in the usual title forms', () => {
     const base = { name: 'Veulenkeuring Gerwen', town: 'Nuenen', start: 1, end: 2, lat: 51.47, lon: 5.6, pts: [], url: '' };
     const out = dedupe([{ ...base, id: 'gmb-2026-1', applied: true }, { ...base, id: 'gmb-2026-2', applied: false }]);
     expect(out.map((f) => f.id)).toEqual(['gmb-2026-2']);
+  });
+});
+
+describe('forms found in the live Gemeenteblad', () => {
+  it('reads weekdays, ", en", typos and numeric dates', () => {
+    expect(permitDates('Rouwen en Vieren 2026 van zaterdag 12 tot en met zondag 27 december 2026', now)).toEqual([localTime('2026-12-12 00:00'), localTime('2026-12-28 00:00')]);
+    expect(permitDates('Carnaval Gerwen 2027 op 29, 30, en 31 januari 2027 en 5 tot en mrt 9 februari 2027', now)).toEqual([localTime('2027-01-29 00:00'), localTime('2027-02-01 00:00')]);
+    expect(permitDates('Team Holzken Fightnight op 12 en 23 januari 2027', now)).toEqual([localTime('2027-01-12 00:00'), localTime('2027-01-13 00:00')]);
+    expect(permitDates('KadootjesMarkt 13-12-2026, Corridor', now)).toEqual([localTime('2026-12-13 00:00'), localTime('2026-12-14 00:00')]);
+    expect(permitDates('De gemeente heeft op 01-12-2026 een vergunning verleend', now)).toBeUndefined();
+  });
+
+  it('finds names after a colon, in quotes with an apostrophe, and in bare titles; skips generic words', () => {
+    expect(permitName("Vergunning voor Venijn in 't Klein op 7 februari 2027")).toBe("Venijn in 't Klein");
+    expect(permitName('Ingekomen evenementenaanvraag: VERSUS Fight Weekend 2027, Klokgebouw 50')).toBe('VERSUS Fight Weekend 2027');
+    expect(permitName('Sinterklaasintocht 2026')).toBe('Sinterklaasintocht 2026');
+    expect(permitName('Kuukesbal 2026 - Evenementenvergunning')).toBe('Kuukesbal 2026');
+    expect(permitName('Evenementenvergunning', 'KadootjesMarkt 13-12-2026, Corridor, Eindhovenseweg, Markt')).toBe('KadootjesMarkt');
+    expect(permitName('Ontvangen aanvraag voor een evenementenvergunning, Ekkersweijer 3')).toBeUndefined();
+  });
+
+  it('leaves out what is no event: parts of a parade, charging a car', () => {
+    expect(NOT_AN_EVENT.test('Aanvraag vergunning voor een oplegger tijdens optocht vriendengroep De Trekjanussen')).toBe(true);
+    expect(NOT_AN_EVENT.test('Vergunning voor privaat laden in de openbare ruimte')).toBe(true);
+    expect(NOT_AN_EVENT.test('Vergunning voor Carnavalsoptocht Mierlo-Hout')).toBe(false);
+  });
+
+  it('takes an application and a permit with a year in its name as one', () => {
+    const base = { town: 'Nuenen', start: 1, end: 2, lat: 51.47, lon: 5.6, pts: [], url: '' };
+    expect(dedupe([{ ...base, id: 'gmb-2026-496465', name: 'Veulenkeuring Gerwen', applied: true }, { ...base, id: 'gmb-2026-532468', name: 'Veulenkeuring Gerwen 2026', applied: false }]).map((f) => f.id)).toEqual(['gmb-2026-532468']);
   });
 });

@@ -52,7 +52,11 @@ export function permitText(xml: string): string {
 /** The event's name: "Vergunning voor het organiseren van Groenbeurs Brabant op 13 en 14 januari 2027 aan ..." gives
  *  "Groenbeurs Brabant"; "Evenementenvergunning ‘Winterparadijs Boxtel’, Markt, Boxtel" gives "Winterparadijs Boxtel";
  *  "Toestemming voor het evenement Winter Event van 11 december ..." gives "Winter Event". */
-const STOP = `\\s+(?:op|van|vanaf|aan|in de periode|op de dagen|d\\.d\\.|te|ter hoogte van|in|bij|met ingang van|gedurende|tijdens de periode)\\s+`;
+/** Words that are not an event's name. */
+const GENERIC = /^(organiseren|evenement(en)?|evenementen?vergunning( aanvragen| aanvraag)?|vergunning|aanvraag|plaatsen|melding|ontheffing)$/i;
+/** Parts of a parade or other things that need a permit but are no event of their own: a trailer, a bar on wheels, a tent. */
+export const NOT_AN_EVENT = /privaat laden|laadpaal|oplegger|tapwagen|partytent|\btent\b|kraampje|bierkar|livestream|tribunewagen|\btaxi\b|tijdens (de )?(carnavals)?optocht|langs (de )?(carnavals)?optocht|terras|standplaats|bouwkeet|container|steiger/i;
+const STOP = `\\s+(?:op|van|vanaf|aan|in de periode|op de dagen|d\\.d\\.|te|ter hoogte van|in (?:het|de)|bij|met ingang van|gedurende|tijdens de periode)\\s+`;
 const DATE = `(?:[a-z]+dag\\s+)?\\d{1,2}(?:\\s|-|,|$)`;
 export function permitName(title: string, abstract = ''): string | undefined {
   const tidy = (n?: string) => {
@@ -60,15 +64,22 @@ export function permitName(title: string, abstract = ''): string | undefined {
     n = n.trim().replace(/[.,;:]$/, '').replace(/^(?:het|de|een)\s+/i, '').replace(/^(?:organis(?:eren|atie)|houden)\s+(?:van\s+)?(?:het\s+|de\s+|een\s+)?/i, '')
       .replace(/^(?:evenement|activiteit)\s+/i, '').replace(/^(?:het|de|een)\s+/i, '');
     if (n.length > 60) n = n.split(/,|\s+[-–]\s+/)[0];
-    if (n.length < 3 || n.length > 70 || /^(organiseren|evenement|vergunning|aanvraag)$/i.test(n)) return undefined;
+    n = n.replace(/\s+[-–]\s+(evenementen?vergunning|vergunning|aanvraag).*$/i, '').replace(/^evenementen\s+/i, '').trim();
+    if (n.length < 3 || n.length > 70 || GENERIC.test(n)) return undefined;
     return n;
   };
-  const quoted = /[‘'"“]([^’'"”]{3,80})[’'"”]/.exec(title)?.[1];
+  // quotes, but not the apostrophe of 't or 's ("Venijn in 't Klein")
+  const quoted = /(?:[‘"“]|(?<![\p{L}\d])'(?![ts]\s))([^’"”]{3,80}?)(?:[’"”]|'(?![\p{L}]))/u.exec(title)?.[1];
+  // "Ingekomen evenementenaanvraag: VERSUS Fight Weekend 2027, Adres"
+  const colon = /(?:aanvraag|vergunning|melding)\s*:\s*([^,]{3,80})/i.exec(title)?.[1];
+  // a bare title is the name itself ("Sinterklaasintocht 2026")
+  const core = title.replace(/\s+[-–]\s+(evenementen?vergunning|vergunning|aanvraag).*$/i, '');
+  const bare = core.length <= 50 && !/vergunning|aanvraag|besluit|bekendmaking|melding|ontheffing|toestemming|\d{4}\s?[A-Z]{2}\b/i.test(core) ? core : undefined;
   // "... organiseren van X op ...", "... voor (het evenement) X op ...": up to the place or the date
   const lead = new RegExp(`(?:organiseren van|houden van|voor)\\s+(?:het |de |een )?(?:evenement |organiseren van (?:het |de |een )?)?(.{3,120}?)(?:${STOP}.*|\\s*,.*)?$`, 'i');
   const fromTitle = lead.exec(title)?.[1];
-  const fromAbs = abstract.replace(new RegExp(`\\s+(?:op|van|vanaf|in de periode(?: van)?)\\s+${DATE}.*$`, 'i'), '').replace(/^.*?(?:organiseren|houden) van\s+/i, '');
-  let n = tidy(quoted) ?? tidy(fromTitle) ?? (fromAbs.length > 2 && fromAbs.length < 90 ? tidy(fromAbs) : undefined);
+  const fromAbs = abstract.replace(new RegExp(`\\s+(?:op|van|vanaf|in de periode(?: van)?)\\s+${DATE}.*$`, 'i'), '').replace(/[\s,]+\d{1,2}-\d{1,2}-\d{4}.*$/, '').replace(/,.*$/, '').replace(/^.*?(?:organiseren|houden) van\s+/i, '');
+  let n = tidy(quoted) ?? tidy(colon) ?? tidy(fromTitle) ?? (fromAbs.length > 2 && fromAbs.length < 90 ? tidy(fromAbs) : undefined) ?? tidy(bare);
   if (!n || /\d{4}\s?[A-Z]{2}\b/.test(n) || /@|\b(dhr|mevr)\./i.test(n)) return undefined;   // a postcode or a person: not a name
   return n.charAt(0).toUpperCase() + n.slice(1);
 }
@@ -83,13 +94,15 @@ export const applied = (title: string) => /\baanvraag|\bingediend|\bontvangen\b/
  *  end of the last day] in the city's time. */
 export function permitDates(text: string, published = Date.now(), now = published): [number, number] | undefined {
   const t = text.replace(/\b(verleend|ontvangen|ingediend|besloten|bekendgemaakt|gedagtekend|verzonden)\s+(op|d\.d\.)\s+\d{1,2}\s+\S+\s+\d{4}/gi, ' ')
-    .replace(/\b(heeft|hebben)\s+op\s+\d{1,2}\s+\S+\s+\d{4}/gi, ' ').replace(/\bop\s+\d{1,2}-\d{1,2}-\d{4}/g, ' ')
+    .replace(/\b(heeft|hebben)\s+op\s+\d{1,2}\s+\S+\s+\d{4}/gi, ' ').replace(/\b(heeft|hebben|verleend|ontvangen|ingediend)\s+(op\s+)?\d{1,2}-\d{1,2}-\d{4}/gi, ' ')
+    .replace(/\b(\d{1,2})-(\d{1,2})-(20\d\d)\b/g, (_, d, m, y) => `${+d} ${Object.keys(MONTHS)[+m - 1] ?? 'x'} ${y}`)
     .replace(/\bop\s+\d{1,2}\s+\S+\s+\d{4}\s+(een|de|het)\s+\S*(vergunning|besluit|aanvraag|melding)/gi, ' ');
-  const re = new RegExp(`((?:\\d{1,2}\\s*(?:,|en|t\\/m|tot en met|-|–)\\s*)*)(\\d{1,2})\\s+(${MONTH})(?:\\s+(\\d{4}))?`, 'gi');
+  const SEP = `(?:,\\s*en|,|en|t\\/m|tot en m\\w*|tot|-|–)`;
+  const re = new RegExp(`((?:\\d{1,2}\\s*${SEP}\\s*(?:[a-z]+dag\\s+)?)*)(\\d{1,2})\\s+(${MONTH})(?:\\s+(\\d{4}))?`, 'gi');
   const hits: { d: number[]; m: number; y?: number; at: number; to: number }[] = [];
   for (const m of t.matchAll(re)) {
     const lead = (m[1].match(/\d{1,2}/g) ?? []).map(Number);
-    const ds = /t\/m|tot en met|-|–/.test(m[1]) && lead.length === 1 ? Array.from({ length: Math.max(0, +m[2] - lead[0] + 1) }, (_, i) => lead[0] + i) : [...lead, +m[2]];
+    const ds = /t\/m|tot|-|–/.test(m[1]) && lead.length === 1 ? Array.from({ length: Math.max(0, +m[2] - lead[0] + 1) }, (_, i) => lead[0] + i) : [...lead, +m[2]];
     hits.push({ d: ds, m: MONTHS[m[3].toLowerCase()], y: m[4] ? +m[4] : undefined, at: m.index!, to: m.index! + m[0].length });
   }
   if (!hits.length) return undefined;
@@ -102,11 +115,14 @@ export function permitDates(text: string, published = Date.now(), now = publishe
   const segs: [number, number][] = [];
   for (const [i, h] of hits.entries()) {
     const days = h.d.filter((d) => d >= 1 && d <= 31).map((d) => day(h.y!, h.m, d)).sort((a, b) => a - b);
-    if (!days.length) continue;
-    const s = days[0], e = days[days.length - 1] + 864e5, last = segs[segs.length - 1];
-    const joined = i > 0 && /^\s*(?:t\/m|tot en met|tot|-|–)\s*(?:[a-z]+dag\s+)?$/i.test(t.slice(hits[i - 1].to, h.at));
-    if (last && (joined || (s >= last[0] && s - last[1] <= 3 * 864e5) || (s < last[1] && e > last[0]))) { last[0] = Math.min(last[0], s); last[1] = Math.max(last[1], e); }
-    else segs.push([s, e]);
+    const runs: [number, number][] = [];
+    for (const d of days) { const r = runs[runs.length - 1]; if (r && d - r[1] <= 2 * 864e5) r[1] = d + 864e5; else runs.push([d, d + 864e5]); }
+    const joined = i > 0 && /^\s*(?:t\/m|tot en m\w*|tot|-|–)\s*(?:[a-z]+dag\s+)?$/i.test(t.slice(hits[i - 1].to, h.at));
+    for (const [j, [s, e]] of runs.entries()) {
+      const last = segs[segs.length - 1];
+      if (last && ((joined && j === 0) || (s >= last[0] && s - last[1] <= 2 * 864e5) || (s < last[1] && e > last[0]))) { last[0] = Math.min(last[0], s); last[1] = Math.max(last[1], e); }
+      else segs.push([s, e]);
+    }
   }
   const ok = segs.filter(([s, e]) => e - s <= 190 * 864e5).sort((a, b) => a[0] - b[0]);
   return ok.find(([, e]) => e > now) ?? ok[ok.length - 1];
@@ -122,6 +138,7 @@ const centre = (pts: P[]): P => [pts.reduce((s, p) => s + p[0], 0) / pts.length,
 
 /** A permit as an event of the city: only when it has a name, dates and a place inside the bounds, and is not over. */
 export function permitFound(p: Permit, now = Date.now()): Found | undefined {
+  if (NOT_AN_EVENT.test(p.title)) return undefined;
   const name = permitName(p.title, p.abstract);
   const pub = Date.parse(p.date ?? '') || now, when = permitDates(`${p.title}\n${p.abstract}`, pub, now) ?? (p.text ? permitDates(p.text, pub, now) : undefined);
   if (!name || !when || !p.pts.length || when[1] < now) return undefined;
@@ -162,7 +179,7 @@ export function permitFor(list: Found[], at: P, start?: number, end?: number): F
 export function dedupe(found: Found[]): Found[] {
   const best = new Map<string, Found>();
   for (const f of found) {
-    const k = `${f.town}|${f.name.toLowerCase()}|${f.start}`, o = best.get(k);
+    const k = `${f.town}|${f.name.toLowerCase().replace(/\s*\b20\d\d\b/g, '')}|${f.start}`, o = best.get(k);
     if (!o || (o.applied && !f.applied) || (o.applied === f.applied && f.id > o.id)) best.set(k, f);
   }
   return [...best.values()];
