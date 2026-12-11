@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { localTime } from '../../../server/src/core/adapter.ts';
-import { NOT_AN_EVENT, applied, dedupe, permitDates, permitEvent, permitFound, permitName, permitRecords, permitText } from '../adapters/events/gemeenteblad.ts';
+import { NOT_AN_EVENT, applied, dedupe, permitDates, permitFor, permitEvent, permitFound, permitName, permitRecords, permitText } from '../adapters/events/gemeenteblad.ts';
 import { named, situations } from '../adapters/roads/ndw.ts';
 
 const fx = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
@@ -118,5 +118,18 @@ describe('last round of live forms', () => {
     expect(permitName('Aanvraag evenementenvergunning Winterdorp Heeze')).toBe('Winterdorp Heeze');
     expect(applied('Besluit op aanvraag evenementenvergunning Kerstmarkt Woensel West')).toBe(false);
     expect(permitName('Meerjarenvergunning uitbreiding carnaval')).toBeUndefined();
+  });
+});
+
+describe('linking permits to closures, as checked on the live data of 11-12-2026', () => {
+  const f = (name: string, lat: number, lon: number, s: string, e: string) => ({ id: name, name, applied: false, town: '', start: localTime(`${s} 00:00`)!, end: localTime(`${e} 00:00`)!, lat, lon, pts: [] as [number, number][], url: '' });
+  const winter = f('Winter Village Eersel', 51.357, 5.318, '2026-12-01', '2027-01-04'), kado = f('KadootjesMarkt', 51.35, 5.46, '2026-12-13', '2026-12-14');
+  it('takes a permit right at the closure even for one day of a long event', () => {
+    expect(permitFor([winter], [51.357, 5.318], localTime('2026-12-20 08:00'), localTime('2026-12-20 20:00'))?.name).toBe('Winter Village Eersel');
+  });
+  it('does not take a long permit 100 m away for a one-day closure, nor a one-day market for a three-week closure', () => {
+    expect(permitFor([winter], [51.3579, 5.318], localTime('2026-12-13 08:00'), localTime('2026-12-13 20:00'))).toBeUndefined();
+    expect(permitFor([kado], [51.3505, 5.46], localTime('2026-12-10 08:00'), localTime('2026-12-30 20:00'))).toBeUndefined();
+    expect(permitFor([kado], [51.3501, 5.46], localTime('2026-12-13 08:00'), localTime('2026-12-13 20:00'))?.name).toBe('KadootjesMarkt');
   });
 });
