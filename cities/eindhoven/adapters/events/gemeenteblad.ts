@@ -175,20 +175,25 @@ export function permitEvent(f: Found, now = Date.now()): CityEvent {
 const metres = (a: P, b: P) => Math.hypot((a[0] - b[0]) * 111.2e3, (a[1] - b[1]) * 111.2e3 * Math.cos((a[0] * Math.PI) / 180));
 const inside = (p: P, r: P[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][0] > p[0]) !== (r[j][0] > p[0]) && p[1] < ((r[j][1] - r[i][1]) * (p[0] - r[i][0])) / (r[j][0] - r[i][0]) + r[i][1]) c = !c; return c; };
 
-/** The permit behind a road closure: inside its outline or within 400 m, with overlapping dates; the nearest wins. */
+/** The permit behind a road closure: inside its outline or within 400 m, with overlapping dates; the nearest wins.
+ *  Further than 50 m away, the two periods must also mostly coincide (the overlap at least half of the longer one), so
+ *  a market day inside a month-long winter fair, or a three-week closure around a one-day market, is not taken for it. */
 export function permitFor(list: Found[], at: P, start?: number, end?: number): Found | undefined {
+  if (start == null && end == null) return undefined;
+  const s0 = start ?? end! - 864e5, e0 = end ?? start! + 864e5;
   let best: Found | undefined, bd = Infinity;
   for (const f of list) {
-    if (start != null && f.end < start) continue;
-    if (end != null && f.start > end) continue;
-    if (start == null && end == null) continue;
+    const overlap = Math.min(e0, f.end) - Math.max(s0, f.start);
+    if (overlap <= 0) continue;
     const d = f.pts.length > 2 && inside(at, f.pts) ? 0 : Math.min(metres(at, [f.lat, f.lon]), ...f.pts.map((p) => metres(at, p)));
-    if (d <= 400 && d < bd) { best = f; bd = d; }
+    if (d > 400 || d >= bd) continue;
+    if (d > 50 && overlap < 0.5 * Math.max(e0 - s0, f.end - f.start)) continue;
+    best = f; bd = d;
   }
   return best;
 }
 
-/** An application and the permit that follows it are one event: the permit wins. */
+/** An application and the permit that follows it are one event: the permit wins. Years in the name are ignored. */
 export function dedupe(found: Found[]): Found[] {
   const best = new Map<string, Found>();
   for (const f of found) {
@@ -197,6 +202,9 @@ export function dedupe(found: Found[]): Found[] {
   }
   return [...best.values()];
 }
+
+export const ENV = 'event-permits';
+const thin = (pts: P[]): P[] => (pts.length > 60 ? pts.filter((_, i) => i % Math.ceil(pts.length / 60) === 0) : pts).map(([a, b]): P => [+a.toFixed(5), +b.toFixed(5)]);
 
 /** What this adapter found last, for the road closures to borrow a name from. */
 let latest: Found[] = [];
@@ -230,7 +238,12 @@ export default defineAdapter({
       }
       const f = permitFound(r, now); if (f) found.push(f);
     }
-    setPermits(dedupe(found));
+    const list = dedupe(found).map((f) => ({ ...f, pts: thin(f.pts) }));
+    setPermits(list);
+    // shared with the road closures through the city's state, so they keep their names after a restart, when this source
+    // is restored from its last result without polling; the time only moves when the list changes
+    const prev = ctx.getEnv(ENV);
+    ctx.env(ENV, list, prev && JSON.stringify(prev.value) === JSON.stringify(list) ? prev.t : now, 'scheduled');
     ctx.setEvents(permits().filter((f) => f.start < now + 45 * 864e5).map((f) => permitEvent(f, now)));
   },
 });

@@ -1,7 +1,7 @@
 import { gunzipSync } from 'node:zlib';
 import { defineAdapter } from '../../../../server/src/core/adapter.ts';
 import { inBounds, type CityEvent, type EventKind } from '../../../../shared/model.ts';
-import { permitFor, permits, type Found } from '../events/gemeenteblad.ts';
+import { ENV, permitFor, permits, type Found } from '../events/gemeenteblad.ts';
 
 /**
  * Road closures, roadworks and incidents in and around Eindhoven and Oirschot from the NDW (Nationale Databank
@@ -115,6 +115,7 @@ export default defineAdapter({
     }
     // the current files describe what is on the road now; the plan fills in what is still to come
     for (const e of planned?.ev ?? []) if (!ev.has(e.id) && (!e.end || e.end > Date.now())) ev.set(e.id, e);
-    ctx.setEvents([...ev.values()].map((e) => named(e, permits())));
+    const list = (ctx.getEnv(ENV)?.value as Found[] | undefined) ?? permits();
+    ctx.setEvents([...ev.values()].map((e) => named(e, list)));
   },
 });
