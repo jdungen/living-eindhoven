@@ -58,8 +58,8 @@ export interface City {
   /** a public register of land parcels the data layer can draw: 'pdok' is the Dutch cadastral map */
   parcels?: 'pdok';
   /** a public register where one home is looked up by hand, such as a register of assessed values: a building card with
-   * an address and homes gets a button that copies the address and opens the register, with the note shown as it goes. Nothing is
-   * fetched from the register by the app. */
+   * an address and homes gets a button that copies the address and opens the register, with the note under it
+   * ({address} in it is the building's address). Nothing is fetched from the register by the app. */
   lookup?: { label: string; url: string; note: string };
   /** how numbers and times are written: "us" (the default) is °F, mph, feet and a 12-hour clock with the month first;
    * "metric" is °C, km/h, metres and a 24-hour clock with the day first. The words stay English either way. */

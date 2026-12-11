@@ -386,8 +386,8 @@
   },
   "parcels": "pdok",
   "lookup": {
-    "label": "Look up WOZ value",
+    "label": "Copy address and open WOZ-waardeloket",
     "url": "https://www.wozwaardeloket.nl/",
-    "note": "Address copied: paste it in the search box of the WOZ-waardeloket"
+    "note": "The WOZ-waardeloket cannot be opened on an address. The button copies \"{address}\": paste it in the loket's search box to see the WOZ value."
   }
 }

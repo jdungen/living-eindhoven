@@ -146,7 +146,8 @@ export class App {
     }
     const src = r && s.recMeta?.sources ? [...new Set((['y', 'e', 'l', 'd', 'h'] as const).filter((k) => (k === 'y' ? true : r[k])).map((k) => s.recMeta!.sources![k]).filter(Boolean))] : [];
     // a register looked up by hand (the city's "lookup"): the app copies the address and opens it, and fetches nothing itself
-    const look = CITY.lookup && r?.a && r.n ? h('div', { class: 'acts' }, h('a', { href: CITY.lookup.url, target: '_blank', rel: 'noopener noreferrer', onclick: () => { void navigator.clipboard?.writeText(r.a!).catch(() => {}); this.say(CITY.lookup!.note); } }, CITY.lookup.label)) : null;
+    const note = CITY.lookup && r?.a ? CITY.lookup.note.replace('{address}', r.a) : '';
+    const look = CITY.lookup && r?.a && r.n ? h('div', {}, h('div', { class: 'acts' }, h('a', { href: CITY.lookup.url, target: '_blank', rel: 'noopener noreferrer', onclick: () => { void navigator.clipboard?.writeText(r.a!).catch(() => {}); this.say(note); } }, CITY.lookup.label)), h('p', { class: 'note' }, note)) : null;
     return [h('p', { class: 'kick' }, s.kick ?? hood ?? 'Building'), h('h2', {}, title), h('dl', {}, ...(rows.filter(Boolean) as Node[])), look,
       ...parts.filter(([, l]) => l.some(Boolean)).flatMap(([name, l]) => [h('h3', { class: 'part' }, name), h('dl', {}, ...(l.filter(Boolean) as Node[]))]),
       src.length ? h('p', { class: 'prov soft' }, `Record: ${src.join('; ')}.${s.recMeta?.by === 'parcel' ? ' Kept by lot, so every building on the lot shows the same record.' : ''}`) : null,
