@@ -106,3 +106,17 @@ describe('forms found in the live Gemeenteblad', () => {
     expect(dedupe([{ ...base, id: 'gmb-2026-496465', name: 'Veulenkeuring Gerwen', applied: true }, { ...base, id: 'gmb-2026-532468', name: 'Veulenkeuring Gerwen 2026', applied: false }]).map((f) => f.id)).toEqual(['gmb-2026-532468']);
   });
 });
+
+describe('last round of live forms', () => {
+  it('lists every day of an event with separate days', () => {
+    const r = { id: 'gmb-2026-1', title: 'Vergunning voor Team Holzken Fightnight op 12 en 23 januari 2027', abstract: '', town: 'Helmond', date: '2026-12-01', pts: [[51.48, 5.66]] as [number, number][] };
+    const f = permitFound(r, now)!;
+    expect(f.days).toHaveLength(2);
+    expect(permitEvent(f, now).detail).toContain('Days: 12 Jan, 23 Jan.');
+  });
+  it('drops "Aanvraag evenementenvergunning" from a name, and a decision on an application is no application', () => {
+    expect(permitName('Aanvraag evenementenvergunning Winterdorp Heeze')).toBe('Winterdorp Heeze');
+    expect(applied('Besluit op aanvraag evenementenvergunning Kerstmarkt Woensel West')).toBe(false);
+    expect(permitName('Meerjarenvergunning uitbreiding carnaval')).toBeUndefined();
+  });
+});

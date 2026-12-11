@@ -20,7 +20,7 @@ export const TOWNS = ['Eindhoven', 'Helmond', 'Oirschot', 'Veldhoven', 'Son en B
 
 type P = [number, number];
 export interface Permit { id: string; title: string; abstract: string; town: string; date?: string; pts: P[]; text?: string; xml?: string }
-export interface Found { id: string; name: string; applied: boolean; town: string; start: number; end: number; lat: number; lon: number; pts: P[]; url: string }
+export interface Found { id: string; name: string; applied: boolean; days?: [number, number][]; town: string; start: number; end: number; lat: number; lon: number; pts: P[]; url: string }
 
 const MONTHS: Record<string, number> = { januari: 1, februari: 2, maart: 3, april: 4, mei: 5, juni: 6, juli: 7, augustus: 8, september: 9, oktober: 10, november: 11, december: 12 };
 const MONTH = Object.keys(MONTHS).join('|');
@@ -53,15 +53,16 @@ export function permitText(xml: string): string {
  *  "Groenbeurs Brabant"; "Evenementenvergunning ‘Winterparadijs Boxtel’, Markt, Boxtel" gives "Winterparadijs Boxtel";
  *  "Toestemming voor het evenement Winter Event van 11 december ..." gives "Winter Event". */
 /** Words that are not an event's name. */
-const GENERIC = /^(organiseren|evenement(en)?|evenementen?vergunning( aanvragen| aanvraag)?|vergunning|aanvraag|plaatsen|melding|ontheffing)$/i;
+const GENERIC = /^(meerjarenvergunning.*|verleend|aangevraagd|ingetrokken|geweigerd|organiseren|evenement(en)?|evenementen?vergunning( aanvragen| aanvraag)?|vergunning|aanvraag|plaatsen|melding|ontheffing)$/i;
 /** Parts of a parade or other things that need a permit but are no event of their own: a trailer, a bar on wheels, a tent. */
-export const NOT_AN_EVENT = /privaat laden|laadpaal|oplegger|tapwagen|partytent|\btent\b|kraampje|bierkar|livestream|tribunewagen|\btaxi\b|tijdens (de )?(carnavals)?optocht|langs (de )?(carnavals)?optocht|terras|standplaats|bouwkeet|container|steiger/i;
+export const NOT_AN_EVENT = /privaat laden|laadpaal|oplegger|tapwagen|partytent|\btent\b|kraampje|bierkar|livestream|tribunewagen|\btaxi\b|tijdens (de )?(carnavals)?optocht|langs (de )?(carnavals)?optocht|terras|standplaats|bouwkeet|container|steiger|overkapping|buitenbar|toiletten/i;
 const STOP = `\\s+(?:op|van|vanaf|aan|in de periode|op de dagen|d\\.d\\.|te|ter hoogte van|in (?:het|de)|bij|met ingang van|gedurende|tijdens de periode)\\s+`;
 const DATE = `(?:[a-z]+dag\\s+)?\\d{1,2}(?:\\s|-|,|$)`;
 export function permitName(title: string, abstract = ''): string | undefined {
   const tidy = (n?: string) => {
     if (!n) return undefined;
     n = n.trim().replace(/[.,;:]$/, '').replace(/^(?:het|de|een)\s+/i, '').replace(/^(?:organis(?:eren|atie)|houden)\s+(?:van\s+)?(?:het\s+|de\s+|een\s+)?/i, '')
+      .replace(/^(?:(?:ontvangen\s+|ingekomen\s+)?aanvraag\s+)?(?:evenementen?vergunning|vergunning)\s+(?:voor\s+)?/i, '')
       .replace(/^(?:evenement|activiteit)\s+/i, '').replace(/^(?:het|de|een)\s+/i, '');
     if (n.length > 60) n = n.split(/,|\s+[-–]\s+/)[0];
     n = n.replace(/\s+[-–]\s+(evenementen?vergunning|vergunning|aanvraag).*$/i, '').replace(/^evenementen\s+/i, '').trim();
@@ -73,19 +74,21 @@ export function permitName(title: string, abstract = ''): string | undefined {
   // "Ingekomen evenementenaanvraag: VERSUS Fight Weekend 2027, Adres"
   const colon = /(?:aanvraag|vergunning|melding)\s*:\s*([^,]{3,80})/i.exec(title)?.[1];
   // a bare title is the name itself ("Sinterklaasintocht 2026")
+  // "Aanvraag evenementenvergunning Winterdorp Heeze", "Besluit op aanvraag evenementenvergunning Kerstmarkt Woensel West"
+  const after = /^[\p{L} ]{0,40}?evenementen?vergunning\s+(?!voor\b|aanvragen\b)(.{3,120})$/iu.exec(title)?.[1]?.replace(new RegExp(`(?:${STOP}|\\s*,).*$`, 'i'), '');
   const core = title.replace(/\s+[-–]\s+(evenementen?vergunning|vergunning|aanvraag).*$/i, '');
   const bare = core.length <= 50 && !/vergunning|aanvraag|besluit|bekendmaking|melding|ontheffing|toestemming|\d{4}\s?[A-Z]{2}\b/i.test(core) ? core : undefined;
   // "... organiseren van X op ...", "... voor (het evenement) X op ...": up to the place or the date
   const lead = new RegExp(`(?:organiseren van|houden van|voor)\\s+(?:het |de |een )?(?:evenement |organiseren van (?:het |de |een )?)?(.{3,120}?)(?:${STOP}.*|\\s*,.*)?$`, 'i');
   const fromTitle = lead.exec(title)?.[1];
   const fromAbs = abstract.replace(new RegExp(`\\s+(?:op|van|vanaf|in de periode(?: van)?)\\s+${DATE}.*$`, 'i'), '').replace(/[\s,]+\d{1,2}-\d{1,2}-\d{4}.*$/, '').replace(/,.*$/, '').replace(/^.*?(?:organiseren|houden) van\s+/i, '');
-  let n = tidy(quoted) ?? tidy(colon) ?? tidy(fromTitle) ?? (fromAbs.length > 2 && fromAbs.length < 90 ? tidy(fromAbs) : undefined) ?? tidy(bare);
+  let n = tidy(quoted) ?? tidy(colon) ?? tidy(fromTitle) ?? tidy(after) ?? (fromAbs.length > 2 && fromAbs.length < 90 ? tidy(fromAbs) : undefined) ?? tidy(bare);
   if (!n || /\d{4}\s?[A-Z]{2}\b/.test(n) || /@|\b(dhr|mevr)\./i.test(n)) return undefined;   // a postcode or a person: not a name
   return n.charAt(0).toUpperCase() + n.slice(1);
 }
 
 /** An application (aanvraag) rather than a permit that was granted. */
-export const applied = (title: string) => /\baanvraag|\bingediend|\bontvangen\b/i.test(title) && !/\b(verleend|toestemming)\b/i.test(title);
+export const applied = (title: string) => /\baanvraag|\bingediend|\bontvangen\b/i.test(title) && !/\b(verleend|toestemming|besluit|verlening)\b/i.test(title);
 
 /** The days an event runs, from Dutch text: "13 en 14 januari 2027", "16 december 2026 tot en met 3 januari 2027",
  *  "5, 6 en 7 juni". A year left out is taken from what follows or from the publication. Dates on which the permit was
@@ -93,6 +96,12 @@ export const applied = (title: string) => /\baanvraag|\bingediend|\bontvangen\b/
  *  23 januari en optocht op 7 februari"): then the first one that is not over counts. Returns [start of the first day,
  *  end of the last day] in the city's time. */
 export function permitDates(text: string, published = Date.now(), now = published): [number, number] | undefined {
+  const ok = permitDays(text, published);
+  return ok.find(([, e]) => e > now) ?? ok[ok.length - 1];
+}
+
+/** All runs of days in the text, in order. */
+export function permitDays(text: string, published = Date.now()): [number, number][] {
   const t = text.replace(/\b(verleend|ontvangen|ingediend|besloten|bekendgemaakt|gedagtekend|verzonden)\s+(op|d\.d\.)\s+\d{1,2}\s+\S+\s+\d{4}/gi, ' ')
     .replace(/\b(heeft|hebben)\s+op\s+\d{1,2}\s+\S+\s+\d{4}/gi, ' ').replace(/\b(heeft|hebben|verleend|ontvangen|ingediend)\s+(op\s+)?\d{1,2}-\d{1,2}-\d{4}/gi, ' ')
     .replace(/\b(\d{1,2})-(\d{1,2})-(20\d\d)\b/g, (_, d, m, y) => `${+d} ${Object.keys(MONTHS)[+m - 1] ?? 'x'} ${y}`)
@@ -105,7 +114,7 @@ export function permitDates(text: string, published = Date.now(), now = publishe
     const ds = /t\/m|tot|-|–/.test(m[1]) && lead.length === 1 ? Array.from({ length: Math.max(0, +m[2] - lead[0] + 1) }, (_, i) => lead[0] + i) : [...lead, +m[2]];
     hits.push({ d: ds, m: MONTHS[m[3].toLowerCase()], y: m[4] ? +m[4] : undefined, at: m.index!, to: m.index! + m[0].length });
   }
-  if (!hits.length) return undefined;
+  if (!hits.length) return [];
   const pubY = new Date(published).getUTCFullYear();
   for (let i = hits.length - 1; i >= 0; i--) if (!hits[i].y) {
     const next = hits.slice(i + 1).find((h) => h.y);
@@ -124,8 +133,7 @@ export function permitDates(text: string, published = Date.now(), now = publishe
       else segs.push([s, e]);
     }
   }
-  const ok = segs.filter(([s, e]) => e - s <= 190 * 864e5).sort((a, b) => a[0] - b[0]);
-  return ok.find(([, e]) => e > now) ?? ok[ok.length - 1];
+  return segs.filter(([s, e]) => e - s <= 190 * 864e5).sort((a, b) => a[0] - b[0]);
 }
 
 const KIND: [RegExp, EventKind][] = [
@@ -142,18 +150,23 @@ export function permitFound(p: Permit, now = Date.now()): Found | undefined {
   const name = permitName(p.title, p.abstract);
   const pub = Date.parse(p.date ?? '') || now, when = permitDates(`${p.title}\n${p.abstract}`, pub, now) ?? (p.text ? permitDates(p.text, pub, now) : undefined);
   if (!name || !when || !p.pts.length || when[1] < now) return undefined;
+  const src = permitDates(`${p.title}\n${p.abstract}`, pub, now) ? `${p.title}\n${p.abstract}` : p.text ?? '';
+  const days = permitDays(src, pub).filter(([, e]) => e > now);
   const ring = p.pts.length > 2 && p.pts[0][0] === p.pts[p.pts.length - 1][0] ? p.pts.slice(0, -1) : p.pts, c = centre(ring);
   if (!inBounds(c[0], c[1])) return undefined;
-  return { id: p.id, name, applied: applied(p.title), town: p.town, start: when[0], end: when[1], lat: +c[0].toFixed(6), lon: +c[1].toFixed(6), pts: p.pts.length > 2 ? p.pts : [], url: PAGE(p.id) };
+  return { id: p.id, name, applied: applied(p.title), ...(days.length > 1 ? { days } : {}), town: p.town, start: when[0], end: when[1], lat: +c[0].toFixed(6), lon: +c[1].toFixed(6), pts: p.pts.length > 2 ? p.pts : [], url: PAGE(p.id) };
 }
 
 export function permitEvent(f: Found, now = Date.now()): CityEvent {
   const kind = kindOf(f.name);
+  const fmt = (t: number) => new Date(t).toLocaleDateString('en-GB', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short' });
+  const days = f.days?.map(([s, e]) => (e - s > 864e5 ? `${fmt(s)} to ${fmt(e - 1)}` : fmt(s))).join(', ');
   return {
     id: `${ID}:${f.id}`, kind, source: ID, title: f.name, place: f.town || undefined,
-    detail: f.applied
+    detail: (f.applied
       ? `A permit for this event was applied for${f.town ? ` in Gemeente ${f.town}` : ''}, as published in the Gemeenteblad; it may not have been granted yet. Dates as in the application.`
-      : `Event permit${f.town ? ` granted by Gemeente ${f.town}` : ''}, published in the Gemeenteblad. Dates as in the permit; the event may run shorter hours.`,
+      : `Event permit${f.town ? ` granted by Gemeente ${f.town}` : ''}, published in the Gemeenteblad. Dates as in the permit; the event may run shorter hours.`)
+      + (days ? ` Days: ${days}.` : ''),
     lat: f.lat, lon: f.lon, t: now, start: f.start, end: f.end, url: f.url, severity: 0, basis: 'scheduled', expires: f.end,
     props: { allDay: true, permit: f.id, ...(f.applied ? { status: 'applied for' } : {}), ...(f.pts.length > 2 && f.pts.length < 400 ? { polygon: f.pts.map(([a, b]): P => [+a.toFixed(5), +b.toFixed(5)]) } : {}) },
   };
