@@ -133,7 +133,13 @@ export function permitDays(text: string, published = Date.now()): [number, numbe
       else segs.push([s, e]);
     }
   }
-  return segs.filter(([s, e]) => e - s <= 190 * 864e5).sort((a, b) => a[0] - b[0]);
+  // the same days can be named twice (title and summary): merge what overlaps
+  const out: [number, number][] = [];
+  for (const g of segs.filter(([s, e]) => e - s <= 190 * 864e5).sort((a, b) => a[0] - b[0])) {
+    const l = out[out.length - 1];
+    if (l && g[0] <= l[1]) l[1] = Math.max(l[1], g[1]); else out.push([g[0], g[1]]);
+  }
+  return out;
 }
 
 const KIND: [RegExp, EventKind][] = [
@@ -187,6 +193,8 @@ export function permitFor(list: Found[], at: P, start?: number, end?: number): F
     if (overlap <= 0) continue;
     const d = f.pts.length > 2 && inside(at, f.pts) ? 0 : Math.min(metres(at, [f.lat, f.lon]), ...f.pts.map((p) => metres(at, p)));
     if (d > 400 || d >= bd) continue;
+    // a closure may be one day of a long event, but a closure much longer than the event is something else
+    if (e0 - s0 > 2 * 864e5 && e0 - s0 > 3 * (f.end - f.start)) continue;
     if (d > 50 && overlap < 0.5 * Math.max(e0 - s0, f.end - f.start)) continue;
     best = f; bd = d;
   }
