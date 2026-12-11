@@ -11,6 +11,8 @@ export const U = {
   uNoise: { value: null as THREE.Texture | null }, uHeight: { value: null as THREE.Texture | null }, uHeightBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   uCloudOff: { value: new THREE.Vector2() }, uCloud: f(0.2), uWind: { value: new THREE.Vector2(1, 0) }, uTide: f(0), uWave: f(0.4),
   uRefl: f(0), uReflOn: f(0), uReflTex: { value: null as THREE.Texture | null }, uRes: { value: new THREE.Vector2(1, 1) }, uTraffic: f(0.5), uTrafficK: v3(1, 1, 1), uZoneOn: f(0), uZoneBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uZoneTex: { value: null as THREE.Texture | null }, uCentre: v3(0.86, 0.66, 0.2), uTrafficOn: f(1), uXray: f(0), uPx: f(0.001), uMoonDir: v3(-0.4, 0.5, 0.2), uMoon: f(0), uFlash: f(0), uPlain: f(0),
+  // rain per place from a radar grid: R = mm/h ×10 per texel, box = x0,z0 (north-west) and x1,z1 (south-east) in metres
+  uRainTex: { value: null as THREE.Texture | null }, uRainBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uRainOn: f(0),
 };
 
 export const COMMON_FRAG = /* glsl */ `
@@ -18,7 +20,9 @@ precision highp float; precision highp sampler2D; precision highp sampler2DShado
 uniform vec3 uSunDir,uSunCol,uSkyCol,uGndCol,uHorizon,uZenith,uFogCol,uMoonDir;
 uniform float uFogDen,uHaze,uFocusDist,uNight,uLamps,uTime,uHour,uWet,uSnow,uLeaf,uAutumn,uSpring,uGrass,uShadowOn,uShadowTexel,uShadowWorld,uCloud,uXray,uPx,uMoon,uFlash,uPlain,uTraffic,uTrafficOn,uTide,uWave,uRefl,uReflOn;
 uniform vec2 uCloudOff,uWind; uniform vec3 uTrafficK,uCentre; uniform vec4 uHeightBox;
-uniform sampler2DShadow uShadowMap; uniform sampler2D uNoise,uHeight; uniform mat4 uShadowMat;
+uniform sampler2DShadow uShadowMap; uniform sampler2D uNoise,uHeight,uRainTex; uniform mat4 uShadowMat; uniform vec4 uRainBox; uniform float uRainOn;
+// radar rain at a place, mm/h (0 outside the grid or without one)
+float rainAt(vec2 xz){ if(uRainOn<.5) return 0.; vec2 uv=(xz-uRainBox.xy)/(uRainBox.zw-uRainBox.xy); if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) return 0.; return texture(uRainTex,uv).r*25.5; }
 // true where a 4 km far tile must give way to a loaded 1 km tile. Integer maths, because floating-point powers of two are not exact on every GPU.
 bool farMasked(vec2 L,float mask){ vec2 c=floor((vec2(L.x,-L.y)+2000.)/1000.); if(c.x<0.||c.x>3.||c.y<0.||c.y>3.) return false; int b=int(c.y)*4+int(c.x); return ((int(mask+.5)>>b)&1)==1; }
 // the mirrored pass for water reflections keeps only what stands above the water
@@ -40,7 +44,8 @@ float shadowAt(vec3 wp, vec3 N){
 }
 float cloudAt(vec2 xz){
   vec2 p=xz*.000055+uCloudOff; float n=noise(p)*.62+noise(p*2.7+.3)*.26+noise(p*7.1+.7)*.12;
-  return smoothstep(.74-uCloud*.5,.98-uCloud*.42,n+.06);
+  // where the radar sees rain the sky above is closed, whatever the city-wide cloud cover says
+  return max(smoothstep(.74-uCloud*.5,.98-uCloud*.42,n+.06), smoothstep(.05,1.5,rainAt(xz))*(.75+.25*n));
 }
 float cloudShadow(vec3 wp){ return 1.-.5*cloudAt(wp.xz-uSunDir.xz/max(uSunDir.y,.25)*1400.)*smoothstep(0.,.15,uCloud)*(1.-smoothstep(.8,1.,uCloud)); }
 vec3 sky(vec3 d){ float h=max(d.y,0.); vec3 c=mix(uHorizon,uZenith,1.-exp(-h*3.6)); float s=max(dot(d,uSunDir),0.); c+=uSunCol*(pow(s,350.)*1.2+pow(s,9.)*.055)*(1.-uCloud*.85); return c; }
@@ -69,6 +74,8 @@ vec3 terrainN(vec2 xz,float k){
 }
 `;
 export const COMMON_VERT = /* glsl */ `precision highp float; uniform float uTime,uTide;`;
+/** For vertex shaders that need the radar rain (the falling drops). */
+export const RAIN_VERT = /* glsl */ `precision highp sampler2D; uniform sampler2D uRainTex; uniform vec4 uRainBox; uniform float uRainOn; float rainAt(vec2 xz){ vec2 uv=(xz-uRainBox.xy)/(uRainBox.zw-uRainBox.xy); if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) return 0.; return texture(uRainTex,uv).r*25.5; }`;
 
 /** Tileable value-noise texture: cheap clouds, water and surface variation. */
 export function makeNoise(n = 256): THREE.DataTexture {

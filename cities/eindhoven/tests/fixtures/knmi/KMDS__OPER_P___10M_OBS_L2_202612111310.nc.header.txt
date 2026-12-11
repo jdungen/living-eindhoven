@@ -1,0 +1,612 @@
+netCDF file: /Users/jan/Brug/knmi-samples/KMDS__OPER_P___10M_OBS_L2_202612111310.nc  format=NETCDF4
+dimensions:
+  station = 69
+  time = 1
+variables:
+  float64 D1H('station', 'time')
+    D1H:_FillValue = np.float64(nan)
+    D1H:name = 'D1H'
+    D1H:long_name = 'Rainfall Duration in last Hour'
+    D1H:units = 'min'
+  float64 Q1H('station', 'time')
+    Q1H:_FillValue = np.float64(nan)
+    Q1H:name = 'Q1H'
+    Q1H:long_name = 'Global Solar Radiation 1 Hour Sum'
+    Q1H:units = 'J/cm²'
+    Q1H:standard_name = 'integral_wrt_time_of_surface_downwelling_shortwave_flux_in_air'
+  float64 Q24H('station', 'time')
+    Q24H:_FillValue = np.float64(nan)
+    Q24H:name = 'Q24H'
+    Q24H:long_name = 'Global Solar Radiation 24 Hour Sum'
+    Q24H:units = 'J/cm²'
+    Q24H:standard_name = 'integral_wrt_time_of_surface_downwelling_shortwave_flux_in_air'
+  float64 R12H('station', 'time')
+    R12H:_FillValue = np.float64(nan)
+    R12H:name = 'R12H'
+    R12H:long_name = 'Rainfall in last 12 Hours'
+    R12H:units = 'mm'
+    R12H:standard_name = 'rainfall_amount'
+  float64 R1H('station', 'time')
+    R1H:_FillValue = np.float64(nan)
+    R1H:name = 'R1H'
+    R1H:long_name = 'Rainfall in last Hour'
+    R1H:units = 'mm'
+    R1H:standard_name = 'rainfall_amount'
+  float64 R24H('station', 'time')
+    R24H:_FillValue = np.float64(nan)
+    R24H:name = 'R24H'
+    R24H:long_name = 'Rainfall in last 24 Hours'
+    R24H:units = 'mm'
+    R24H:standard_name = 'rainfall_amount'
+  float64 R6H('station', 'time')
+    R6H:_FillValue = np.float64(nan)
+    R6H:name = 'R6H'
+    R6H:long_name = 'Rainfall in last 6 Hours'
+    R6H:units = 'mm'
+    R6H:standard_name = 'rainfall_amount'
+  float64 Sav1H('station', 'time')
+    Sav1H:_FillValue = np.float64(nan)
+    Sav1H:name = 'Sav1H'
+    Sav1H:long_name = 'Wind Speed Mean last 1 Hour'
+    Sav1H:units = 'm/s'
+    Sav1H:standard_name = 'wind_speed'
+  float64 Sax1H('station', 'time')
+    Sax1H:_FillValue = np.float64(nan)
+    Sax1H:name = 'Sax1H'
+    Sax1H:long_name = 'Wind Speed Maximum last 1 Hour'
+    Sax1H:units = 'm/s'
+    Sax1H:standard_name = 'wind_speed'
+  float64 Sax3H('station', 'time')
+    Sax3H:_FillValue = np.float64(nan)
+    Sax3H:name = 'Sax3H'
+    Sax3H:long_name = 'Wind Speed Maximum last 3 Hours'
+    Sax3H:units = 'm/s'
+    Sax3H:standard_name = 'wind_speed'
+  float64 Sax6H('station', 'time')
+    Sax6H:_FillValue = np.float64(nan)
+    Sax6H:name = 'Sax6H'
+    Sax6H:long_name = 'Wind Speed Maximum last 6 Hours'
+    Sax6H:units = 'm/s'
+    Sax6H:standard_name = 'wind_speed'
+  float64 Sx1H('station', 'time')
+    Sx1H:_FillValue = np.float64(nan)
+    Sx1H:name = 'Sx1H'
+    Sx1H:long_name = 'Wind Gust Maximum last 1 Hour'
+    Sx1H:units = 'm/s'
+    Sx1H:standard_name = 'wind_speed_of_gust'
+  float64 Sx3H('station', 'time')
+    Sx3H:_FillValue = np.float64(nan)
+    Sx3H:name = 'Sx3H'
+    Sx3H:long_name = 'Wind Gust Maximum last 3 Hours'
+    Sx3H:units = 'm/s'
+    Sx3H:standard_name = 'wind_speed_of_gust'
+  float64 Sx6H('station', 'time')
+    Sx6H:_FillValue = np.float64(nan)
+    Sx6H:name = 'Sx6H'
+    Sx6H:long_name = 'Wind Gust Maximum last 6 Hours'
+    Sx6H:units = 'm/s'
+    Sx6H:standard_name = 'wind_speed_of_gust'
+  float64 Tb1n6('station', 'time')
+    Tb1n6:_FillValue = np.float64(nan)
+    Tb1n6:name = 'Tb1n6'
+    Tb1n6:long_name = 'Soil Temperature -5 cm Minimum last 6 Hours'
+    Tb1n6:units = '°C'
+    Tb1n6:standard_name = 'soil_temperature'
+  float64 Tb1x6('station', 'time')
+    Tb1x6:_FillValue = np.float64(nan)
+    Tb1x6:name = 'Tb1x6'
+    Tb1x6:long_name = 'Soil Temperature -5 cm Maximum last 6 Hours'
+    Tb1x6:units = '°C'
+    Tb1x6:standard_name = 'soil_temperature'
+  float64 Tb2n6('station', 'time')
+    Tb2n6:_FillValue = np.float64(nan)
+    Tb2n6:name = 'Tb2n6'
+    Tb2n6:long_name = 'Soil Temperature -10 cm Minimum past 6 Hours'
+    Tb2n6:units = '°C'
+    Tb2n6:standard_name = 'soil_temperature'
+  float64 Tb2x6('station', 'time')
+    Tb2x6:_FillValue = np.float64(nan)
+    Tb2x6:name = 'Tb2x6'
+    Tb2x6:long_name = 'Soil Temperature -10 cm Maximum past 6 Hours'
+    Tb2x6:units = '°C'
+    Tb2x6:standard_name = 'soil_temperature'
+  float64 Tgn12('station', 'time')
+    Tgn12:_FillValue = np.float64(nan)
+    Tgn12:name = 'Tgn12'
+    Tgn12:long_name = 'Air Temperature 10 cm Minimum last 12 Hours'
+    Tgn12:units = '°C'
+    Tgn12:standard_name = 'air_temperature'
+  float64 Tgn14('station', 'time')
+    Tgn14:_FillValue = np.float64(nan)
+    Tgn14:name = 'Tgn14'
+    Tgn14:long_name = 'Air Temperature 10 cm Minimum last 14 Hours'
+    Tgn14:units = '°C'
+    Tgn14:standard_name = 'air_temperature'
+  float64 Tgn6('station', 'time')
+    Tgn6:_FillValue = np.float64(nan)
+    Tgn6:name = 'Tgn6'
+    Tgn6:long_name = 'Air Temperature 10 cm Minimum last 6 Hours'
+    Tgn6:units = '°C'
+    Tgn6:standard_name = 'air_temperature'
+  float64 Tn12('station', 'time')
+    Tn12:_FillValue = np.float64(nan)
+    Tn12:name = 'Tn12'
+    Tn12:long_name = 'Air Temperature Minimum last 12 Hours'
+    Tn12:units = '°C'
+    Tn12:standard_name = 'air_temperature'
+  float64 Tn14('station', 'time')
+    Tn14:_FillValue = np.float64(nan)
+    Tn14:name = 'Tn14'
+    Tn14:long_name = 'Air Temperature Minimum last 14 Hours'
+    Tn14:units = '°C'
+    Tn14:standard_name = 'air_temperature'
+  float64 Tn6('station', 'time')
+    Tn6:_FillValue = np.float64(nan)
+    Tn6:name = 'Tn6'
+    Tn6:long_name = 'Air Temperature Minimum last 6 Hours'
+    Tn6:units = '°C'
+    Tn6:standard_name = 'air_temperature'
+  float64 Tx12('station', 'time')
+    Tx12:_FillValue = np.float64(nan)
+    Tx12:name = 'Tx12'
+    Tx12:long_name = 'Air Temperature Maximum last 12 Hours'
+    Tx12:units = '°C'
+    Tx12:standard_name = 'air_temperature'
+  float64 Tx24('station', 'time')
+    Tx24:_FillValue = np.float64(nan)
+    Tx24:name = 'Tx24'
+    Tx24:long_name = 'Air Temperature Maximum last 24 Hours'
+    Tx24:units = '°C'
+    Tx24:standard_name = 'air_temperature'
+  float64 Tx6('station', 'time')
+    Tx6:_FillValue = np.float64(nan)
+    Tx6:name = 'Tx6'
+    Tx6:long_name = 'Air Temperature Maximum last 6 Hours'
+    Tx6:units = '°C'
+    Tx6:standard_name = 'air_temperature'
+  float64 W10('station', 'time')
+    W10:_FillValue = np.float64(nan)
+    W10:name = 'W10'
+    W10:long_name = 'Past Weather Indicator'
+    W10:units = '1'
+  float64 W10-10('station', 'time')
+    W10-10:_FillValue = np.float64(nan)
+    W10-10:name = 'W10-10'
+    W10-10:long_name = 'Past Weather Indicator for previous 10 min interval'
+    W10-10:units = '1'
+  float64 dd('station', 'time')
+    dd:_FillValue = np.float64(nan)
+    dd:name = 'dd'
+    dd:long_name = 'Wind Direction Mean with MD'
+    dd:units = '°'
+    dd:standard_name = 'wind_from_direction'
+  float64 dn('station', 'time')
+    dn:_FillValue = np.float64(nan)
+    dn:name = 'dn'
+    dn:long_name = 'Wind Direction Minimum with MD'
+    dn:units = '°'
+    dn:standard_name = 'wind_from_direction'
+  float64 dr('station', 'time')
+    dr:_FillValue = np.float64(nan)
+    dr:name = 'dr'
+    dr:long_name = 'Precipitation Duration (Rain Gauge)'
+    dr:units = 's'
+  float64 dsd('station', 'time')
+    dsd:_FillValue = np.float64(nan)
+    dsd:name = 'dsd'
+    dsd:long_name = 'Wind Direction Std Dev with MD'
+    dsd:units = '°'
+    dsd:standard_name = 'wind_from_direction'
+  float64 dx('station', 'time')
+    dx:_FillValue = np.float64(nan)
+    dx:name = 'dx'
+    dx:long_name = 'Wind Direction Maximum with MD'
+    dx:units = '°'
+    dx:standard_name = 'wind_from_direction'
+  float64 ff('station', 'time')
+    ff:_FillValue = np.float64(nan)
+    ff:name = 'ff'
+    ff:long_name = 'Wind Speed at 10 m Mean with MD'
+    ff:units = 'm/s'
+    ff:standard_name = 'wind_speed'
+  float64 ffs('station', 'time')
+    ffs:_FillValue = np.float64(nan)
+    ffs:name = 'ffs'
+    ffs:long_name = 'Wind Speed Sensor Mean with MD'
+    ffs:units = 'm/s'
+    ffs:standard_name = 'wind_speed'
+  float64 fsd('station', 'time')
+    fsd:_FillValue = np.float64(nan)
+    fsd:name = 'fsd'
+    fsd:long_name = 'Wind Speed Std Dev with MD'
+    fsd:units = 'm/s'
+    fsd:standard_name = 'wind_speed'
+  float64 fx('station', 'time')
+    fx:_FillValue = np.float64(nan)
+    fx:name = 'fx'
+    fx:long_name = 'Wind Gust at 10 m Maximum last Interval'
+    fx:units = 'm/s'
+    fx:standard_name = 'wind_speed_of_gust'
+  float64 fxs('station', 'time')
+    fxs:_FillValue = np.float64(nan)
+    fxs:name = 'fxs'
+    fxs:long_name = 'Wind Gust Sensor Maximum last Interval'
+    fxs:units = 'm/s'
+    fxs:standard_name = 'wind_speed_of_gust'
+  float64 gff('station', 'time')
+    gff:_FillValue = np.float64(nan)
+    gff:name = 'gff'
+    gff:long_name = 'Wind Gust at 10 m Maximum with MD'
+    gff:units = 'm/s'
+    gff:standard_name = 'wind_speed_of_gust'
+  float64 gffs('station', 'time')
+    gffs:_FillValue = np.float64(nan)
+    gffs:name = 'gffs'
+    gffs:long_name = 'Wind Gust Sensor Maximum with MD'
+    gffs:units = 'm/s'
+    gffs:standard_name = 'wind_speed_of_gust'
+  float64 h('station', 'time')
+    h:_FillValue = np.float64(nan)
+    h:name = 'h'
+    h:long_name = 'Cloud Base'
+    h:units = 'ft'
+    h:standard_name = 'cloud_base_altitude'
+  float64 h1('station', 'time')
+    h1:_FillValue = np.float64(nan)
+    h1:name = 'h1'
+    h1:long_name = 'Cloud Base First Layer'
+    h1:units = 'ft'
+    h1:standard_name = 'cloud_base_altitude'
+  float64 h2('station', 'time')
+    h2:_FillValue = np.float64(nan)
+    h2:name = 'h2'
+    h2:long_name = 'Cloud Base Second Layer'
+    h2:units = 'ft'
+    h2:standard_name = 'cloud_base_altitude'
+  float64 h3('station', 'time')
+    h3:_FillValue = np.float64(nan)
+    h3:name = 'h3'
+    h3:long_name = 'Cloud Base Third Layer'
+    h3:units = 'ft'
+    h3:standard_name = 'cloud_base_altitude'
+  float64 hc('station', 'time')
+    hc:_FillValue = np.float64(nan)
+    hc:name = 'hc'
+    hc:long_name = 'Cloud Base Ceilometer'
+    hc:units = 'ft'
+    hc:standard_name = 'cloud_base_altitude'
+  float64 hc1('station', 'time')
+    hc1:_FillValue = np.float64(nan)
+    hc1:name = 'hc1'
+    hc1:long_name = 'Cloud Base Ceilometer First Layer'
+    hc1:units = 'ft'
+    hc1:standard_name = 'cloud_base_altitude'
+  float64 hc2('station', 'time')
+    hc2:_FillValue = np.float64(nan)
+    hc2:name = 'hc2'
+    hc2:long_name = 'Cloud Base Ceilometer Second Layer'
+    hc2:units = 'ft'
+    hc2:standard_name = 'cloud_base_altitude'
+  float64 hc3('station', 'time')
+    hc3:_FillValue = np.float64(nan)
+    hc3:name = 'hc3'
+    hc3:long_name = 'Cloud Base Ceilometer Third Layer'
+    hc3:units = 'ft'
+    hc3:standard_name = 'cloud_base_altitude'
+  float64 n('station', 'time')
+    n:_FillValue = np.float64(nan)
+    n:name = 'n'
+    n:long_name = 'Total Cloud Cover'
+    n:units = 'okta'
+    n:standard_name = 'cloud_area_fraction'
+  float64 n1('station', 'time')
+    n1:_FillValue = np.float64(nan)
+    n1:name = 'n1'
+    n1:long_name = 'Cloud Amount First Layer'
+    n1:units = 'okta'
+    n1:standard_name = 'cloud_area_fraction'
+  float64 n2('station', 'time')
+    n2:_FillValue = np.float64(nan)
+    n2:name = 'n2'
+    n2:long_name = 'Cloud Amount Second Layer'
+    n2:units = 'okta'
+    n2:standard_name = 'cloud_area_fraction'
+  float64 n3('station', 'time')
+    n3:_FillValue = np.float64(nan)
+    n3:name = 'n3'
+    n3:long_name = 'Cloud Amount Third Layer'
+    n3:units = 'okta'
+    n3:standard_name = 'cloud_area_fraction'
+  float64 nc('station', 'time')
+    nc:_FillValue = np.float64(nan)
+    nc:name = 'nc'
+    nc:long_name = 'Total Cloud Cover Ceilometer'
+    nc:units = 'okta'
+    nc:standard_name = 'cloud_area_fraction'
+  float64 nc1('station', 'time')
+    nc1:_FillValue = np.float64(nan)
+    nc1:name = 'nc1'
+    nc1:long_name = 'Cloud Amount Ceilometer First Layer'
+    nc1:units = 'okta'
+    nc1:standard_name = 'cloud_area_fraction'
+  float64 nc2('station', 'time')
+    nc2:_FillValue = np.float64(nan)
+    nc2:name = 'nc2'
+    nc2:long_name = 'Cloud Amount Ceilometer Second Layer'
+    nc2:units = 'okta'
+    nc2:standard_name = 'cloud_area_fraction'
+  float64 nc3('station', 'time')
+    nc3:_FillValue = np.float64(nan)
+    nc3:name = 'nc3'
+    nc3:long_name = 'Cloud Amount Ceilometer Third Layer'
+    nc3:units = 'okta'
+    nc3:standard_name = 'cloud_area_fraction'
+  float64 nhc('station', 'time')
+    nhc:_FillValue = np.float64(nan)
+    nhc:name = 'nhc'
+    nhc:long_name = 'Low and Middle Cloud Amount Ceilometer'
+    nhc:units = 'okta'
+    nhc:standard_name = 'cloud_area_fraction'
+  float64 p0('station', 'time')
+    p0:_FillValue = np.float64(nan)
+    p0:name = 'p0'
+    p0:long_name = 'Air Pressure at Station Level 1 Min Mean'
+    p0:units = 'hPa'
+    p0:standard_name = 'air_pressure'
+  float64 pg('station', 'time')
+    pg:_FillValue = np.float64(nan)
+    pg:name = 'pg'
+    pg:long_name = 'Precipitation Intensity (Present Weather Sensor) Mean'
+    pg:units = 'mm/h'
+    pg:standard_name = 'lwe_precipitation_rate'
+  float64 pp('station', 'time')
+    pp:_FillValue = np.float64(nan)
+    pp:name = 'pp'
+    pp:long_name = 'Air Pressure at Mean Sea Level 1 Min Mean'
+    pp:units = 'hPa'
+    pp:standard_name = 'air_pressure_at_mean_sea_level'
+  float64 pr('station', 'time')
+    pr:_FillValue = np.float64(nan)
+    pr:name = 'pr'
+    pr:long_name = 'Precipitation Duration (Present Weather Sensor)'
+    pr:units = 's'
+  float64 ps('station', 'time')
+    ps:_FillValue = np.float64(nan)
+    ps:name = 'ps'
+    ps:long_name = 'Air Pressure at Sensor Level Mean'
+    ps:units = 'hPa'
+    ps:standard_name = 'air_pressure'
+  float64 pwc('station', 'time')
+    pwc:_FillValue = np.float64(nan)
+    pwc:name = 'pwc'
+    pwc:long_name = 'Corrected Precipitation Type Maximum'
+    pwc:units = '1'
+    pwc:standard_name = 'predominant_precipitation_type_at_surface'
+  float64 qg('station', 'time')
+    qg:_FillValue = np.float64(nan)
+    qg:name = 'qg'
+    qg:long_name = 'Global Solar Radiation Mean'
+    qg:units = 'W/m²'
+    qg:standard_name = 'surface_downwelling_shortwave_flux_in_air'
+  float64 qgn('station', 'time')
+    qgn:_FillValue = np.float64(nan)
+    qgn:name = 'qgn'
+    qgn:long_name = 'Global Solar Radiation Minimum'
+    qgn:units = 'W/m²'
+    qgn:standard_name = 'surface_downwelling_shortwave_flux_in_air'
+  float64 qgx('station', 'time')
+    qgx:_FillValue = np.float64(nan)
+    qgx:name = 'qgx'
+    qgx:long_name = 'Global Solar Radiation Maximum'
+    qgx:units = 'W/m²'
+    qgx:standard_name = 'surface_downwelling_shortwave_flux_in_air'
+  float64 qnh('station', 'time')
+    qnh:_FillValue = np.float64(nan)
+    qnh:name = 'qnh'
+    qnh:long_name = 'QNH 1 Min Mean'
+    qnh:units = 'hPa'
+    qnh:standard_name = 'air_pressure_at_mean_sea_level'
+  float64 rg('station', 'time')
+    rg:_FillValue = np.float64(nan)
+    rg:name = 'rg'
+    rg:long_name = 'Precipitation Intensity (Rain Gauge) Mean'
+    rg:units = 'mm/h'
+    rg:standard_name = 'lwe_precipitation_rate'
+  float64 rh('station', 'time')
+    rh:_FillValue = np.float64(nan)
+    rh:name = 'rh'
+    rh:long_name = 'Relative Humidity 1 Min Mean'
+    rh:units = '%'
+    rh:standard_name = 'relative_humidity'
+  float64 rh10('station', 'time')
+    rh10:_FillValue = np.float64(nan)
+    rh10:name = 'rh10'
+    rh10:long_name = 'Relative Humidity Mean'
+    rh10:units = '%'
+    rh10:standard_name = 'relative_humidity'
+  float64 sq('station', 'time')
+    sq:_FillValue = np.float64(nan)
+    sq:name = 'sq'
+    sq:long_name = 'Squall Indicator'
+    sq:units = '1'
+  float64 ss('station', 'time')
+    ss:_FillValue = np.float64(nan)
+    ss:name = 'ss'
+    ss:long_name = 'Sunshine Duration'
+    ss:units = 'min'
+    ss:standard_name = 'duration_of_sunshine'
+  float64 t10('station', 'time')
+    t10:_FillValue = np.float64(nan)
+    t10:name = 't10'
+    t10:long_name = 'Air Temperature Mean'
+    t10:units = '°C'
+    t10:standard_name = 'air_temperature'
+  float64 ta('station', 'time')
+    ta:_FillValue = np.float64(nan)
+    ta:name = 'ta'
+    ta:long_name = 'Air Temperature 1 Min Mean'
+    ta:units = '°C'
+    ta:standard_name = 'air_temperature'
+  float64 tb('station', 'time')
+    tb:_FillValue = np.float64(nan)
+    tb:name = 'tb'
+    tb:long_name = 'Wet Bulb Temperature Mean'
+    tb:units = '°C'
+    tb:standard_name = 'soil_temperature'
+  float64 tb1('station', 'time')
+    tb1:_FillValue = np.float64(nan)
+    tb1:name = 'tb1'
+    tb1:long_name = 'Soil Temperature -5 cm Mean'
+    tb1:units = '°C'
+    tb1:standard_name = 'soil_temperature'
+  float64 tb2('station', 'time')
+    tb2:_FillValue = np.float64(nan)
+    tb2:name = 'tb2'
+    tb2:long_name = 'Soil Temperature -10 cm Mean'
+    tb2:units = '°C'
+    tb2:standard_name = 'soil_temperature'
+  float64 tb3('station', 'time')
+    tb3:_FillValue = np.float64(nan)
+    tb3:name = 'tb3'
+    tb3:long_name = 'Soil Temperature -20 cm Mean'
+    tb3:units = '°C'
+    tb3:standard_name = 'soil_temperature'
+  float64 tb4('station', 'time')
+    tb4:_FillValue = np.float64(nan)
+    tb4:name = 'tb4'
+    tb4:long_name = 'Soil Temperature -50 cm Mean'
+    tb4:units = '°C'
+    tb4:standard_name = 'soil_temperature'
+  float64 tb5('station', 'time')
+    tb5:_FillValue = np.float64(nan)
+    tb5:name = 'tb5'
+    tb5:long_name = 'Soil Temperature -100 cm Mean'
+    tb5:units = '°C'
+    tb5:standard_name = 'soil_temperature'
+  float64 td('station', 'time')
+    td:_FillValue = np.float64(nan)
+    td:name = 'td'
+    td:long_name = 'Dew Point Temperature 1 Min Mean'
+    td:units = '°C'
+    td:standard_name = 'dew_point_temperature'
+  float64 td10('station', 'time')
+    td10:_FillValue = np.float64(nan)
+    td10:name = 'td10'
+    td10:long_name = 'Dew Point Temperature Mean'
+    td10:units = '°C'
+    td10:standard_name = 'dew_point_temperature'
+  float64 tg('station', 'time')
+    tg:_FillValue = np.float64(nan)
+    tg:name = 'tg'
+    tg:long_name = 'Air Temperature 10 cm Mean'
+    tg:units = '°C'
+    tg:standard_name = 'air_temperature'
+  float64 tgn('station', 'time')
+    tgn:_FillValue = np.float64(nan)
+    tgn:name = 'tgn'
+    tgn:long_name = 'Air Temperature 10 cm Minimum'
+    tgn:units = '°C'
+    tgn:standard_name = 'air_temperature'
+  float64 tn('station', 'time')
+    tn:_FillValue = np.float64(nan)
+    tn:name = 'tn'
+    tn:long_name = 'Air Temperature Minimum'
+    tn:units = '°C'
+    tn:standard_name = 'air_temperature'
+  float64 tsd('station', 'time')
+    tsd:_FillValue = np.float64(nan)
+    tsd:name = 'tsd'
+    tsd:long_name = 'Air Temperature Std Dev'
+    tsd:units = '°C'
+    tsd:standard_name = 'air_temperature'
+  float64 tx('station', 'time')
+    tx:_FillValue = np.float64(nan)
+    tx:name = 'tx'
+    tx:long_name = 'Air Temperature Maximum'
+    tx:units = '°C'
+    tx:standard_name = 'air_temperature'
+  float64 vv('station', 'time')
+    vv:_FillValue = np.float64(nan)
+    vv:name = 'vv'
+    vv:long_name = 'Horizontal Visibility Mean'
+    vv:units = 'm'
+    vv:standard_name = 'visibility_in_air'
+  float64 ww('station', 'time')
+    ww:_FillValue = np.float64(nan)
+    ww:name = 'ww'
+    ww:long_name = 'WaWa Weather Code'
+    ww:units = '1'
+  float64 ww-10('station', 'time')
+    ww-10:_FillValue = np.float64(nan)
+    ww-10:name = 'ww-10'
+    ww-10:long_name = 'WaWa Weather Code for previous 10 min interval'
+    ww-10:units = '1'
+  float64 za('station', 'time')
+    za:_FillValue = np.float64(nan)
+    za:name = 'za'
+    za:long_name = 'Background Luminance Mean'
+    za:units = 'cd/m²'
+  float64 zm('station', 'time')
+    zm:_FillValue = np.float64(nan)
+    zm:name = 'zm'
+    zm:long_name = 'Meteorological Optical Range Mean'
+    zm:units = 'm'
+  <class 'str'> station('station',)
+    station:long_name = 'Station WMO ID'
+    station:standard_name = 'platform_id'
+  float64 time('time',)
+    time:_FillValue = np.float64(nan)
+    time:long_name = 'Time (in UTC) indicating the end of the 10-minute measurement interval'
+    time:standard_name = 'time'
+    time:units = 'seconds since 1950-01-01'
+    time:calendar = 'proleptic_gregorian'
+  <class 'str'> wsi('station',)
+    wsi:long_name = 'Station WSI'
+    wsi:standard_name = 'platform_id'
+    wsi:cf_role = 'timeseries_id'
+  <class 'str'> stationname('station',)
+    stationname:long_name = 'Station name'
+    stationname:standard_name = 'platform_name'
+  float64 lat('station',)
+    lat:_FillValue = np.float64(nan)
+    lat:long_name = 'station latitude'
+    lat:standard_name = 'latitude'
+    lat:units = 'degrees_north'
+  float64 lon('station',)
+    lon:_FillValue = np.float64(nan)
+    lon:long_name = 'station longitude'
+    lon:standard_name = 'longitude'
+    lon:units = 'degrees_east'
+  float64 height('station',)
+    height:_FillValue = np.float64(nan)
+    height:long_name = 'Station elevation above mean sea level'
+    height:standard_name = 'height_above_mean_sea_level'
+    height:units = 'm'
+  <class 'str'> product()
+    product:units = '1'
+    product:long_name = 'ADAGUC Data Products Standard'
+    product:ref_doc = 'ADAGUC Data Products Standard'
+    product:ref_doc_version = '1.1'
+    product:format_version = '1.1'
+    product:originator = 'Royal Netherlands Meteorological Institute (KNMI)'
+    product:type = 'P'
+    product:acronym = 'KMDS__OPER_P___10M_OBS_L2'
+    product:level = 'L2'
+    product:style = 'camelCase'
+  <class 'str'> projection()
+    projection:EPSG_code = 'EPSG:4326'
+global attributes:
+  :featureType = 'timeSeries'
+  :Conventions = 'CF-1.12'
+  :title = 'Near real-time 10-minute automated in-situ ground-based meteorological surface observations in the Netherlands'
+  :institution = 'Royal Netherlands Meteorological Institute (KNMI)'
+  :source = 'KNMI collects meteorological surface observations from automatic weather stations (in-situ) situated in the Netherlands and BES islands. The network consists of sea and land-based locations, including wind poles and sites at airports.'
+  :history = "File created from KNMI's Meteorological Data Distribution System (KMDS)."
+  :references = 'https://dataplatform.knmi.nl/dataset/10-minute-in-situ-meteorological-observations'
+
+observation time: [cftime.DatetimeGregorian(2026, 12, 11, 13, 10, 0, 0, has_year_zero=False)]
+
+Stations 51.2-51.8 N, 4.9-6.0 E  (columns: ta, ff, dd, n, vv, qg, ww, rg, pr, ss, D1H, R1H, dr, td, rh, pp, Sav1H)
+  06350 | Gilze-Rijen Airport | 51.565 4.935 | ta=8.0 ff=7.92 dd=302.8 n=8.0 vv=60700.0 qg=44.0 ww=23.0 rg=0.0 pr=0.0 ss=0.0 D1H=10.8 R1H=0.0 dr=0.0 td=4.0 rh=75.0 pp=1014.47 Sav1H=6.47
+  06370 | Eindhoven Airport | 51.463 5.386 | ta=6.3 ff=2.08 dd=269.9 n=7.0 vv=97100.0 qg=112.0 ww=23.0 rg=0.0 pr=0.0 ss=0.0 D1H=28.0 R1H=0.24 dr=0.0 td=4.5 rh=88.0 pp=1014.1 Sav1H=3.19
+  06375 | Volkel Airport | 51.659 5.707 | ta=7.8 ff=4.31 dd=297.1 n=6.0 vv=29300.0 qg=177.0 ww=81.0 rg=0.17 pr=336.0 ss=10.0 D1H=7.0 R1H=0.04 dr=84.0 td=4.3 rh=78.0 pp=1013.25 Sav1H=4.68
