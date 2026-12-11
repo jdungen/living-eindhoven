@@ -374,5 +374,10 @@
     ],
     "centre": "white"
   },
-  "parcels": "pdok"
+  "parcels": "pdok",
+  "lookup": {
+    "label": "Look up WOZ value",
+    "url": "https://www.wozwaardeloket.nl/",
+    "note": "Address copied: paste it in the search box of the WOZ-waardeloket"
+  }
 }
