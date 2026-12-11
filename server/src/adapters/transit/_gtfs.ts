@@ -21,7 +21,7 @@ const msg = (m: Map<number, Field[]> | undefined, n: number) => { const v = m?.g
 const str = (m: Map<number, Field[]> | undefined, n: number) => { const v = m?.get(n)?.[0]; return Buffer.isBuffer(v) ? v.toString('utf8') : undefined; };
 const num = (m: Map<number, Field[]> | undefined, n: number) => { const v = m?.get(n)?.[0]; return typeof v === 'number' ? v : undefined; };
 
-export interface RtVehicle { id: string; label?: string; trip?: string; route?: string; lat: number; lon: number; bearing?: number; speed?: number; t?: number; status?: number; stop?: string; occupancy?: number }
+export interface RtVehicle { id: string; label?: string; trip?: string; route?: string; lat: number; lon: number; bearing?: number; speed?: number; dir?: number; t?: number; status?: number; stop?: string; occupancy?: number }
 /** GTFS-realtime VehiclePositions. */
 export function vehiclePositions(buf: Buffer): { t?: number; vehicles: RtVehicle[] } {
   const feed = pb(buf), head = msg(feed, 1), vehicles: RtVehicle[] = [];
@@ -31,7 +31,7 @@ export function vehiclePositions(buf: Buffer): { t?: number; vehicles: RtVehicle
     const lat = num(pos, 1), lon = num(pos, 2); if (lat == null || lon == null || (!lat && !lon)) continue;
     const t = num(v, 5);
     vehicles.push({
-      id: str(desc, 1) ?? str(ent, 1) ?? '', label: str(desc, 2), trip: str(trip, 1), route: str(trip, 5), lat, lon, bearing: num(pos, 3), speed: num(pos, 5),
+      id: str(desc, 1) ?? str(ent, 1) ?? '', label: str(desc, 2), trip: str(trip, 1), route: str(trip, 5), dir: num(trip, 6), lat, lon, bearing: num(pos, 3), speed: num(pos, 5),
       t: t ? t * 1000 : undefined, status: num(v, 4), stop: str(v, 7), occupancy: num(v, 9),
     });
   }
