@@ -19,7 +19,7 @@ from rasterio.transform import Affine
 from geo import fwd, to_local, X0, X1, N0, N1, CITY, CITY_DIR
 OUT = os.path.join(CITY_DIR, 'static', 'stats'); os.makedirs(OUT, exist_ok=True)
 B = CITY['bounds']; GEO_YEAR = 2024; CELL = 20
-TABLES = {2024: '85984NED', 2023: '85618NED', 2022: '85318NED', 2021: '85039NED', 2020: '84799NED', 2019: '84583NED', 2018: '84286NED', 2017: '83765NED', 2016: '83487NED', 2015: '83220NED', 2014: '82931NED'}
+TABLES = {2026: '86358NED', 2025: '86165NED', 2024: '85984NED', 2023: '85618NED', 2022: '85318NED', 2021: '85039NED', 2020: '84799NED', 2019: '84583NED', 2018: '84286NED', 2017: '83765NED', 2016: '83487NED', 2015: '83220NED', 2014: '82931NED'}
 
 def get(url, tries=5):
     for k in range(tries):
@@ -65,6 +65,12 @@ def col(row, *names):
     for k, v in row.items():
         if re.sub(r'_\d+$', '', k) in names: return v if isinstance(v, (int, float)) and v > -99990 else None
     return None
+def over65(r):
+    # from 2026 the CBS splits 65 and older into 65 to 80 and 80 and older
+    a = col(r, 'k_65JaarOfOuder')
+    if a is not None: return a
+    b, c = col(r, 'k_65JaarTot80Jaar'), col(r, 'k_80JaarOfOuder')
+    return None if b is None or c is None else b + c
 def share(a, b): return None if a is None or not b else round(100 * a / b, 1)
 IND = [
     ('inwoners', 'Inwoners', '', 'Bevolking', 0, lambda r: col(r, 'AantalInwoners')),
@@ -73,7 +79,7 @@ IND = [
     ('p15_25', '15 tot 25 jaar', '%', 'Leeftijd', 0, lambda r: share(col(r, 'k_15Tot25Jaar'), col(r, 'AantalInwoners'))),
     ('p25_45', '25 tot 45 jaar', '%', 'Leeftijd', 0, lambda r: share(col(r, 'k_25Tot45Jaar'), col(r, 'AantalInwoners'))),
     ('p45_65', '45 tot 65 jaar', '%', 'Leeftijd', 0, lambda r: share(col(r, 'k_45Tot65Jaar'), col(r, 'AantalInwoners'))),
-    ('p65', '65 jaar en ouder', '%', 'Leeftijd', 0, lambda r: share(col(r, 'k_65JaarOfOuder'), col(r, 'AantalInwoners'))),
+    ('p65', '65 jaar en ouder', '%', 'Leeftijd', 0, lambda r: share(over65(r), col(r, 'AantalInwoners'))),
     ('hh_grootte', 'Huishoudensgrootte', 'personen', 'Huishoudens', 1, lambda r: col(r, 'GemiddeldeHuishoudensgrootte')),
     ('hh_alleen', 'Eenpersoonshuishoudens', '%', 'Huishoudens', 0, lambda r: share(col(r, 'Eenpersoonshuishoudens'), col(r, 'HuishoudensTotaal'))),
     ('hh_kinderen', 'Huishoudens met kinderen', '%', 'Huishoudens', 0, lambda r: share(col(r, 'HuishoudensMetKinderen'), col(r, 'HuishoudensTotaal'))),
@@ -92,6 +98,13 @@ IND = [
     ('bedrijven', 'Bedrijfsvestigingen', '', 'Economie', 0, lambda r: col(r, 'BedrijfsvestigingenTotaal')),
     ('autos', "Auto's per huishouden", '', 'Economie', 1, lambda r: col(r, 'PersonenautoSParticulierenPerHh', 'PersonenautoSPerHuishouden')),
 ]
+# a note under a figure, shown in the panel
+NOTE = {
+    'woz': 'Gemiddelde WOZ-waarde van de woningen in de buurt, zoals de gemeente die voor de belasting vaststelt. '
+           'Het cijfer van een jaar gaat over de waarde op 1 januari van het jaar ervoor (2025: 1 januari 2024). '
+           'Geen cijfer bij minder dan 20 woningen of als van minder dan 85% van de woningen de waarde bekend is. '
+           'De waarde van één adres staat op wozwaardeloket.nl.',
+}
 munis = sorted({Z[c][2] for c in codes}); V = {i[0]: [] for i in IND}; years = []
 byname = {(Z[c][2], Z[c][0].strip().lower()): c for c in codes}
 for y in sorted(TABLES):
@@ -129,7 +142,7 @@ ind = []
 for id_, label, unit, group, digits, _ in IND:
     have = sum(1 for yr in V[id_] for v in yr if v is not None)
     if not have: V.pop(id_); print('no figures for', id_); continue
-    ind.append(dict(id=id_, label=label, unit=unit, group=group, digits=digits))
+    ind.append(dict(id=id_, label=label, unit=unit, group=group, digits=digits, **({'note': NOTE[id_]} if id_ in NOTE else {})))
 zones = []
 for c in codes:
     p = Z[c][3].representative_point(); zones.append([c, Z[c][0], Z[c][1], round(p.x), round(p.y), WK.get('WK' + c[2:8], '')])

@@ -72,7 +72,7 @@ antwoorden in `.geo/ruimtelijke-plannen`. De app heeft de sleutel niet nodig. Dr
 - **Geen nep-gebouwen meer:** Overtures "Microsoft ML Buildings" zijn weggelaten (`bag_buildings.py`). Op de Markt waren
   dat de terrassen.
 - **Datalaag buurtcijfers** (`web/src/ui/stats.ts`, kleuring in `web/src/engine/env.ts`): 24 kenmerken van het CBS voor
-  335 buurten, 2014 tot en met 2024, als stand of trend, met filter, selectie per buurt of wijk (ook meerdere) en een
+  335 buurten, 2014 tot en met 2026 (welke jaren per kenmerk gevuld zijn verschilt; de WOZ-waarde loopt tot 2025), als stand of trend, met filter, selectie per buurt of wijk (ook meerdere) en een
   eigen cijfer voor de selectie.
 - **Kavels:** `/api/parcels` haalt percelen van het Kadaster (PDOK) per kaartvak op; grenzen zichtbaar onder 1,7 km,
   klik geeft aanduiding en oppervlakte.
@@ -110,4 +110,4 @@ antwoorden in `.geo/ruimtelijke-plannen`. De app heeft de sleutel niet nodig. Dr
 ## Handig bij het bekijken
 
 In de browserconsole: `lb.clock.setLight(14)` zet daglicht, `lb.clock.preview='summer'` een zomerbeeld,
-`lb.stats.toggle(true)` opent de datalaag. De stad volgt het live weer; bij mist of regen is het beeld grijzer.
+`lb.stats.toggle(true)` opent de datalaag; `?cijfer=woz` (of het id van een ander kenmerk) in de adresbalk opent hem meteen op dat kenmerk. De stad volgt het live weer; bij mist of regen is het beeld grijzer.
