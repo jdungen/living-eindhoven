@@ -58,5 +58,5 @@ Also worth doing:
 - Vehicles run one reporting interval behind reality (5 to 20 seconds for the MBTA), by design.
 - Flight origin and destination come from community schedules and are sometimes wrong.
 - Some venue coordinates are address-level and capacities are unverified.
-- Cameras shared by link reopen the view but not the selected object.
+- A shared link reopens the selected object only while its source still reports it; a tour stop or a planned building is shared as its view alone.
 - Adapters for paid or keyed services have not run against their live authenticated endpoints.

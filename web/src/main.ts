@@ -13,7 +13,9 @@ import { Weather } from './engine/weather.ts';
 import { Live } from './live/store.ts';
 import { Fleet } from './live/fleet.ts';
 import { World } from './live/world.ts';
-import { layer, layerOfEntity } from './live/layers.ts';
+import { layer, layerOfEntity, layerOfEvent, sharedLayers, showLayers } from './live/layers.ts';
+import { decodeLink, encodeLink, shareable, type Shared } from './ui/share.ts';
+import { MOVING } from '../../shared/model.ts';
 import { App, VIEWS, type Poi } from './ui/app.ts';
 import { Clock } from './ui/clock.ts';
 import { Labels, type Place } from './ui/labels.ts';
@@ -40,8 +42,8 @@ try { en = new Engine(canvas, !!sess('force')); } catch (e) { fallback(e instanc
 en.setQuality(sess('lost') ? 'mini' : pref('quality', 'auto')); en.post.dof = pref('dof', true) ? 1 : 0; U.uPlain.value = pref('plain', false) ? 1 : 0;
 // first view: the city's own choice, with a wider one for a phone if it gives one
 const OPENING = isPhone() ? CITY.view.openPhone ?? CITY.view.open : CITY.view.open, OPEN_FROM = { dist: OPENING.dist * 1.22, az: OPENING.az - 16, tilt: OPENING.tilt + 5 };
-// shareable camera in the URL hash
-const hash = /^#([-\d.]+),([-\d.]+),([\d.]+),([-\d.]+),([\d.]+)/.exec(location.hash); en.rig.snap(hash ? { x: +hash[1], z: +hash[2], dist: +hash[3], az: +hash[4], tilt: +hash[5] } : { ...OPENING, ...OPEN_FROM });
+// shareable link in the URL hash: the camera, and what was pointed at (see ui/share.ts)
+let link = decodeLink(location.hash); const hash = link.pose; en.rig.snap(hash ?? { ...OPENING, ...OPEN_FROM }); if (link.layers.length) showLayers(link.layers);
 try { await en.city.init((s) => prog(s === 'terrain' ? 'Raising the land' : s, 0.3)); } catch (e) { prog('The city files could not be loaded. Retrying shortly.', 0.06); setTimeout(() => location.reload(), 12000); throw e; }
 prog('Finding everyone', 0.5);
 const live = new Live(), fleet = new Fleet(en), world = new World(en, live, fleet), weather = new Weather(en), labels = new Labels(en), clock = new Clock(live, fleet, world); world.time = () => clock.now();
@@ -83,15 +85,40 @@ let skyT = 0; function sky(dt: number) {
   // representative traffic volume: typical curve by hour, pulled toward observed road speeds when a feed provides them
   const hr = hourIn(clock.now()), i = Math.floor(hr), base = TRAFFIC[i % 24] + (TRAFFIC[(i + 1) % 24] - TRAFFIC[i % 24]) * (hr - i), dow = new Date(clock.now()).getDay(); typical += (base * (dow === 0 || dow === 6 ? 0.78 : 1) - typical) * k; let obs = 0, n = 0; for (const e of live.entities.values()) if (e.kind === 'roadsegment' && typeof e.props.ratio === 'number') { obs += e.props.ratio as number; n++; } U.uTraffic.value = n > 5 ? typical * 0.5 + (1.15 - obs / n) * 0.6 : typical; U.uTrafficOn.value = layer('traffic').on ? 1 : 0; U.uXray.value += (fleet.xray - U.uXray.value) * (1 - Math.exp(-dt * 4)); weather.update(dt, w);
 }
-en.onFrame.push((dt, now) => { clock.tick(dt); sky(dt); fleet.update(now, dt, live.skew); world.update(dt); labels.update(); app.tick(now); if ((en.city.loadedOnce || (now > 6500 && en.city.stats().tiles >= 45)) && !boot.classList.contains('out')) openUp(7); else if (!boot.classList.contains('out')) prog(live.connected ? 'Building the city' : 'Finding everyone', 0.5 + 0.5 * Math.min(1, en.city.stats().tiles / 70)); if (now - skyT > 1500) { skyT = now; const p = en.rig.goal, n = `#${p.x.toFixed(0)},${p.z.toFixed(0)},${p.dist.toFixed(0)},${(((p.az % 360) + 360) % 360).toFixed(0)},${p.tilt.toFixed(0)}`; if (n !== location.hash && !app.ambient && boot.classList.contains('out')) history.replaceState(null, '', n); } });
+en.onFrame.push((dt, now) => { clock.tick(dt); sky(dt); fleet.update(now, dt, live.skew); world.update(dt); labels.update(); app.tick(now); if ((en.city.loadedOnce || (now > 6500 && en.city.stats().tiles >= 45)) && !boot.classList.contains('out')) openUp(7); else if (!boot.classList.contains('out')) prog(live.connected ? 'Building the city' : 'Finding everyone', 0.5 + 0.5 * Math.min(1, en.city.stats().tiles / 70)); if (now - skyT > 1500) { skyT = now; const n = '#' + linkNow(); if (n !== location.hash && !app.ambient && boot.classList.contains('out') && !wanted) history.replaceState(null, '', n); } });
 // Dismissing the loading screen and landing the opening view are one step. When tiles are slow, the 15 s
 // fallback used to drop the screen alone, leaving the camera at its pulled-back start and the welcome unshown.
 function openUp(flySeconds: number) {
   boot.classList.add('out'); setTimeout(() => boot.remove(), 1400);
   if (!hash) en.rig.flyTo(OPENING, flySeconds);
-  setTimeout(() => app.welcome(), hash ? 2500 : 5200);
+  setTimeout(() => { if (!link.sel) app.welcome(); }, hash ? 2500 : 5200);
+  restore();
 }
 setTimeout(() => { if (!boot.classList.contains('out')) openUp(2.5); }, 15000);
+
+// -------------------------------------------------------------- the shared link
+/** The hash for now: the camera, the selection, the layers that differ from the start and the one it belongs to. */
+function linkNow() {
+  const s = app.sel, own = s?.t === 'entity' ? (() => { const e = live.entities.get(s.id) ?? fleet.tracks.get(s.id)?.e; return e ? layerOfEntity(e) : null; })() : s?.t === 'event' ? (() => { const e = live.events.get(s.id); return e ? layerOfEvent(e) : null; })() : null;
+  return encodeLink(en.rig.goal, shareable(s), sharedLayers(own));
+}
+// What a link points at may still be on its way: live things come in over the stream after the city is up.
+// Until it is found (or given up on) the hash is left as it came, so the link is not lost.
+let wanted: Shared | null = null, wantT = 0, wantTimer: ReturnType<typeof setInterval> | null = null;
+function restore() {
+  wanted = link.sel; if (!wanted) return; wantT = performance.now(); if (wantTimer) clearInterval(wantTimer);
+  const found = () => {
+    const w = wanted; if (!w) return true;
+    if (w.t === 'place' || w.t === 'building') { app.select(w); return true; }
+    if (w.t === 'entity') { const e = live.entities.get(w.id) ?? fleet.tracks.get(w.id)?.e; if (!e) return false; app.select(w, MOVING.has(e.kind)); return true; }
+    if (w.t === 'event') { if (!live.events.has(w.id)) return false; app.select(w, !hash); return true; }
+    if (!(live.obs.has(w.id) || clock.pastObs.some((o) => o.id === w.id))) return false; app.select(w, !hash); return true;
+  };
+  const step = () => { if (found()) { wanted = null; } else if (performance.now() - wantT > (live.connected ? 12000 : 30000)) { wanted = null; app.say('What this link pointed at is no longer reported. Here is the place it was shared from.'); } if (!wanted && wantTimer) { clearInterval(wantTimer); wantTimer = null; } };
+  step(); if (wanted) wantTimer = setInterval(step, 400);
+}
+// a link opened in a tab that already shows the city: the browser only changes the hash
+addEventListener('hashchange', () => { if (location.hash === '#' + linkNow()) return; link = decodeLink(location.hash); if (link.pose) en.rig.flyTo(link.pose, 1.6); if (link.layers.length) { showLayers(link.layers); app.layersShown(); } if (link.sel) restore(); else app.select(null); });
 
 // -------------------------------------------------------------- pointing at things
 const at = (e: PointerEvent | MouseEvent) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; }; let hov = 0;
