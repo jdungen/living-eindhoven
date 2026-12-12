@@ -6,7 +6,8 @@
  *  - an event is pinned on the map only where its place is known well: coordinates its source gives for the venue, or a
  *    full address found in the BAG. An event with only a street or a town is listed, never pinned on a guess.
  *  - a price that is not known is not free.
- *  - a permit, or an application for one, is not an event anyone can go to: those never come in here.
+ *  - an application for a permit is not an event anyone can go to: those never come in here. A permit the municipality
+ *    granted is, but without hours or a price, and the page says it is a permit.
  *  - nothing here claims to be complete: each source says which areas it actually fills.
  * Times are epoch ms.
  */

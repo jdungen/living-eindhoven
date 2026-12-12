@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineAdapter, type AdapterContext } from '../../../../server/src/core/adapter.ts';
 import { areasOf, endOf, HORIZON, merge, type Feed, type SourceState, type WhatsOn } from '../../../../shared/whatson.ts';
 import { Buurten } from './_buurten.ts';
-import { AREAS, checkRows, fromTicketmaster, geocode, placeIn, readRows, setFeed, tmQuery, townOf } from './_whatson.ts';
+import { AREAS, checkRows, fromPermits, fromTicketmaster, type Granted, geocode, placeIn, readRows, setFeed, tmQuery, townOf } from './_whatson.ts';
 
 /**
  * What's on in Eindhoven, Helmond and Oirschot in the coming thirty days (the What's on layer and list; /api/whatson).
@@ -13,7 +13,9 @@ import { AREAS, checkRows, fromTicketmaster, geocode, placeIn, readRows, setFeed
  * republishing (see cities/eindhoven/registry/whatson.json), so they are only linked to. What is shown comes from:
  *  - entries a person checked by hand: cities/eindhoven/whatson/*.json|csv, and WHATSON_DIR on the server, read on
  *    every poll, so a file dropped there shows within a quarter of an hour without a new release;
- *  - Ticketmaster's Discovery API where TICKETMASTER_API_KEY is set, every six hours.
+ *  - Ticketmaster's Discovery API where TICKETMASTER_API_KEY is set, every six hours;
+ *  - event permits the municipalities granted, as the gemeenteblad-events adapter shares them (env 'event-permits'):
+ *    no hours and no price, and never an application.
  * Each source keeps its last good list: when one fails, that list stays and the page says since when.
  */
 const ID = 'whatson', TM_EVERY = 6 * 3600e3, TM_RETRY = 30 * 60e3;
@@ -98,8 +100,12 @@ export default defineAdapter({
       catch (e) { tm = put('ticketmaster', { ...tm, lastAttempt: now, error: (e as Error).message }); ctx.log(`ticketmaster: ${(e as Error).message}`); }
     }
 
+    // granted permits, shared by the gemeenteblad-events adapter (hourly); kept here so a restart does not lose them
+    const env = ctx.getEnv('event-permits'); let pm = get('permits');
+    if (Array.isArray(env?.value)) pm = put('permits', { items: fromPermits(env.value as Granted[], where), lastSuccess: now, lastAttempt: now });
+
     const g = buurten() ?? undefined;
-    const items = merge([man.items, key ? tm.items : []]).map((e) => placeIn(e, g)).filter((e) => endOf(e) > now && e.start < now + HORIZON);
+    const items = merge([man.items, key ? tm.items : [], pm.items]).map((e) => placeIn(e, g)).filter((e) => endOf(e) > now && e.start < now + HORIZON);
     const state = (id: string, name: string, url: string, k: Kept, active: boolean, extra: Partial<SourceState> = {}): SourceState => ({
       id, name, url, kind: id === 'manual' ? 'manual' : 'api', active, ok: !k.error, count: items.filter((e) => e.source === id || e.also?.some((a) => a.source === id)).length, areas: areasOf(items, id, AREAS),
       ...(k.lastAttempt ? { lastAttempt: k.lastAttempt } : {}), ...(k.lastSuccess ? { lastSuccess: k.lastSuccess } : {}), ...(k.error ? { error: k.error } : {}), ...(k.note ? { note: k.note } : {}), ...extra,
@@ -107,6 +113,7 @@ export default defineAdapter({
     const sources = [
       state('manual', 'Checked by hand', 'https://github.com/jdungen/living-eindhoven/tree/main/cities/eindhoven/whatson', man, true, { note: ['Entries a person checked against the organiser or agenda; each links to where it was announced.', man.note].filter(Boolean).join(' ') }),
       state('ticketmaster', 'Ticketmaster', 'https://www.ticketmaster.nl/', tm, !!key, key ? { note: 'Only what Ticketmaster sells: mostly larger concerts, shows and matches.' } : { ok: true, note: 'Not switched on: needs a Ticketmaster API key.' }),
+      state('permits', 'Event permits (Gemeenteblad)', 'https://zoek.officielebekendmakingen.nl/', pm, true, { note: 'Events the municipality granted a permit for: markets, fairs, festivals, parades, runs. No hours or prices; an application is not shown.' }),
       ...LINKS,
     ];
     const feed: Feed = { updated: now, items, sources, areas: AREAS, ...(g ? { centres: g.centres(AREAS) } : {}) };

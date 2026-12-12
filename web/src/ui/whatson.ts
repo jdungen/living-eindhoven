@@ -124,7 +124,7 @@ export class WhatsOnPanel {
       row('When', when(e, this.now)), row('Where', [e.venue, e.address, e.town].filter(Boolean).join(', ')),
       row('Area', e.wijk ? `${wijkName(e.wijk)}${e.buurt && e.buurt !== wijkName(e.wijk) ? ` (${e.buurt})` : ''}, ${e.gemeente}` : e.gemeente),
       row('Price', e.price === 'free' ? 'Free' : e.price === 'paid' ? 'Tickets or entry fee' : 'Not known'),
-      h('p', { class: 'wo-meta' }, PREC[e.precision]),
+      h('p', { class: 'wo-meta' }, e.source === 'permits' ? `The municipality granted a permit for this event; the place is the one in the permit. Hours, entry and programme are not in it: check with the organiser.` : PREC[e.precision]),
       h('p', {}, 'Source: ', url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, name) : name, ...(e.also ?? []).flatMap((a) => { const s = this.feed!.sources.find((x) => x.id === a.source), u = safeUrl(a.url); return [', also ', u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, s?.name ?? a.source) : s?.name ?? a.source]; })),
       h('div', { class: 'wo-act' },
         this.map && PINNED.has(e.precision) && e.lat != null ? h('button', { onclick: () => this.map!.fly(e.lat!, e.lon!, (this.map!.dist() / this.map!.mpp()) * 0.9) }, 'Show on the map') : null,

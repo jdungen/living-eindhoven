@@ -128,6 +128,34 @@ export function fromTicketmaster(d: any, where: (lat: number, lon: number, city?
   return out;
 }
 
+// ------------------------------------------------------------------------------------- event permits from the Gemeenteblad
+
+/** A permit the municipality granted, as the gemeenteblad-events adapter found it (only the fields used here). */
+export interface Granted { id: string; name: string; applied: boolean; days?: [number, number][]; town: string; start: number; end: number; lat: number; lon: number; url: string }
+const PERMIT_CATS: [RegExp, Cat][] = [
+  [/concert|muziek|music|festival|optreden|koor|band\b|dance|jazz|blues|rock/i, 'music'],
+  [/theater|toneel|expositie|kunst|cultuur|film|light|glow|museum|dickens|lezing|open monumenten/i, 'culture'],
+  [/loop|run\b|marathon|wielren|ronde|toertocht|triatlon|voetbal|sport|wandeltocht|fietstocht|zwem/i, 'sport'],
+  [/kinder|kids|sinterklaas|sint\b|intocht|speel|familie|pieten/i, 'kids'],
+];
+/** Granted event permits as outings: open to the public as far as the permit says, without a price or hours. An
+ *  application is never one. Each run of days becomes its own entry, as separate shows do. The point is the one the
+ *  publication gives. */
+export function fromPermits(list: Granted[], where: (lat: number, lon: number, city?: string) => { gemeente: string; town: string } | undefined): WhatsOn[] {
+  const out: WhatsOn[] = [];
+  for (const f of list) {
+    if (f.applied || !Number.isFinite(f.lat)) continue;
+    const at = where(f.lat, f.lon, f.town); if (!at) continue;
+    const cats = PERMIT_CATS.filter(([r]) => r.test(f.name)).map(([, c]) => c);
+    const runs = f.days?.length ? f.days : [[f.start, f.end] as [number, number]];
+    for (const [i, [s, e]] of runs.entries()) out.push({
+      id: `permits:${f.id}${runs.length > 1 ? `-${i + 1}` : ''}`, source: 'permits', sourceId: f.id, title: plain(f.name, 160), start: s, end: e, allDay: true,
+      town: at.town, gemeente: at.gemeente, lat: f.lat, lon: f.lon, precision: 'source', cats, price: 'unknown', status: 'scheduled', url: f.url, sourceName: 'Gemeenteblad (event permit)',
+    });
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------------------------------------- the BAG, through PDOK
 
 export const LOCATIE = 'https://api.pdok.nl/bzk/locatieserver/search/v3_1/free';

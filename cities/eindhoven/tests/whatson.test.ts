@@ -173,3 +173,28 @@ describe('places', () => {
     expect(out[0].start).toBe(at('2027-01-09 20:00'));
   });
 });
+
+describe('granted event permits', () => {
+  const at = () => ({ gemeente: 'Helmond', town: 'Helmond' });
+  const base = { town: 'Helmond', lat: 51.48, lon: 5.66, url: 'https://zoek.officielebekendmakingen.nl/gmb-2026-1.html' };
+  it('leaves applications out and keeps granted permits, without a price', async () => {
+    const { fromPermits } = await import('../adapters/events/_whatson.ts');
+    const out = fromPermits([
+      { ...base, id: 'gmb-2026-1', name: 'Kerstmarkt Rijpelberg', applied: false, start: Date.UTC(2026, 11, 19, 23), end: Date.UTC(2026, 11, 20, 23) },
+      { ...base, id: 'gmb-2026-2', name: 'Zomerfestival', applied: true, start: Date.UTC(2026, 11, 19, 23), end: Date.UTC(2026, 11, 20, 23) },
+    ], at);
+    expect(out.map((e) => e.id)).toEqual(['permits:gmb-2026-1']);
+    expect(out[0]).toMatchObject({ price: 'unknown', allDay: true, precision: 'source', gemeente: 'Helmond' });
+  });
+  it('makes one entry per run of days, and guesses topics from the name', async () => {
+    const { fromPermits } = await import('../adapters/events/_whatson.ts');
+    const d = (n: number) => Date.UTC(2026, 11, n, 23);
+    const out = fromPermits([{ ...base, id: 'gmb-2026-3', name: 'Sinterklaasintocht en concert', applied: false, start: d(12), end: d(20), days: [[d(12), d(13)], [d(19), d(20)]] }], at);
+    expect(out.map((e) => e.id)).toEqual(['permits:gmb-2026-3-1', 'permits:gmb-2026-3-2']);
+    expect(out[0].cats).toEqual(expect.arrayContaining(['music', 'kids']));
+  });
+  it('drops a permit outside the three gemeenten', async () => {
+    const { fromPermits } = await import('../adapters/events/_whatson.ts');
+    expect(fromPermits([{ ...base, id: 'gmb-2026-4', name: 'Braderie', applied: false, start: 0, end: 1 }], () => undefined)).toEqual([]);
+  });
+});
