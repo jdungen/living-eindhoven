@@ -111,6 +111,8 @@ Boston's are made by `cities/boston/bake/fetch_records.py` and `records.py`, the
   the display's full resolution. The canvas always matches the display; a pixel budget per tier decides the internal size.
 - **device**: four tiers set reach, density and the pixel budget. The frame loop sheds internal resolution in small steps before
   it ever drops a tier, and climbs back after a calm spell. Software rendering, missing WebGL 2 and repeated context loss get a film.
+  Under the film, `web/src/ui/glance.ts` shows the city as text from the same live stream: rain on the radar, the next
+  departures from the station named in city.json (`departures`, via /api/predictions) and the roads closed today.
 - The shadow map is fixed in the world and redrawn only when the view, the sun or the loaded city changes.
 
 ## Live client (`web/src/live`)

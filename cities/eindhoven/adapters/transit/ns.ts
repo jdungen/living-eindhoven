@@ -26,7 +26,7 @@ const ID = 'transit-ns', UPDATES = 'https://gtfs.ovapi.nl/nl/trainUpdates.pb', V
 type Seen = { lat: number; lon: number; kmh: number; dir: number; acc: number; src: string };
 let seen: { at: number; by: Map<string, Seen> } | undefined;
 type Stop = [id: string, arr: number, dep: number, dist: number];
-interface Doc {
+export interface Doc {
   feed: string; stops: Record<string, [number, number, string]>; routes: Record<string, [string, string, string, string, string]>;
   services: Record<string, string[]>; shapes: Record<string, [number, number, number][]>;
   trips: [id: string, route: string, service: string, num: string, headsign: string, shape: string, rt: string, stops: Stop[]][];
@@ -45,7 +45,7 @@ function load(): Doc | undefined {
 }
 
 /** trip id -> live delays (seconds) by stop, in the order given, or 'cancelled' */
-type Live = Map<string, 'cancelled' | { stop: string; arr?: number; dep?: number; skip: boolean }[]>;
+export type Live = Map<string, 'cancelled' | { stop: string; arr?: number; dep?: number; skip: boolean }[]>;
 function updates(buf: Buffer): Live {
   const out: Live = new Map();
   const m = (x: Map<number, any[]> | undefined, n: number) => { const v = x?.get(n)?.[0]; return Buffer.isBuffer(v) ? pb(v) : undefined; };
@@ -77,6 +77,47 @@ function along(sh: [number, number, number][], d: number): [number, number, numb
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, (hd + 360) % 360];
 }
 
+/** the live updates of the last poll, for the departure board between polls */
+let lastLive: { at: number; live: Live } | undefined;
+const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+export interface Departure { route: string; name: string; color: string; headsign: string; minutes: number; t: number; status: string; vehicle: string; basis: 'estimated' | 'scheduled' }
+
+/**
+ * The next trains leaving one station, from the same timetable and live delays the trains on the map are placed by.
+ * `stop` is a stop id from the timetable or the station's name written as a slug ("eindhoven-centraal"). A train that
+ * ends at the station is not a departure; one cancelled, or not calling there today, is listed as cancelled.
+ */
+export function departuresAt(d: Doc, days: Map<string, Set<string>>, live: Live, stop: string, now = Date.now(), limit = 8, aheadMin = 90): Departure[] {
+  const ids = new Set(Object.entries(d.stops).filter(([id, s]) => id === stop || slug(s[2]) === stop).map(([id]) => id)), out: Departure[] = [];
+  if (!ids.size) return out;
+  for (const back of [0, 1]) {
+    const day = localDate(now - back * 86400e3), running = days.get(day.replace(/-/g, '')); if (!running) continue;
+    const base = localTime(`${day} 12:00`)! - 12 * 3600e3;
+    for (const [tid, rid, sid, num, head, , , stops] of d.trips) {
+      if (!running.has(sid)) continue;
+      const i = stops.findIndex((st) => ids.has(st[0])); if (i < 0 || i === stops.length - 1) continue;
+      const plan = base + stops[i][2] * 1000; if (plan < now - 30 * 60e3 || plan > now + aheadMin * 60e3) continue;
+      const u = live.get(tid), r = d.routes[rid] ?? ['', '', '', '2', ''];
+      // a delay holds for the stops after it until another is given (GTFS-realtime propagation)
+      let late: number | undefined, skip = false;
+      if (u && u !== 'cancelled') { const by = new Map(u.map((x) => [x.stop, x])); for (let k = 0; k <= i; k++) { const x = by.get(stops[k][0]); if (!x) continue; const v = x.dep ?? x.arr; if (v != null) late = v; if (k === i) skip = x.skip; } }
+      const gone = u === 'cancelled' || skip, t = plan + (late ?? 0) * 1000, mins = Math.round((late ?? 0) / 60);
+      out.push({
+        route: rid, name: r[1] || r[2] || 'Train', color: r[4] ? '#' + r[4] : '#ffc917', headsign: head, vehicle: num, t, minutes: Math.max(0, Math.round((t - now) / 60e3)),
+        status: gone ? 'Cancelled' : late == null ? '' : mins >= 1 ? `+${mins} min` : 'On time', basis: late == null && !gone ? 'scheduled' : 'estimated',
+      });
+    }
+  }
+  return out.filter((x) => x.t >= now - 30e3 && x.t <= now + aheadMin * 60e3).sort((a, b) => a.t - b.t).slice(0, limit);
+}
+
+/** The departure board for one station now: the baked timetable with the live delays of the last poll (if fresh). */
+export function stationDepartures(stop: string, now = Date.now()): Departure[] {
+  const d = load(); if (!d || !doc) return [];
+  return departuresAt(d, doc.days, lastLive && now - lastLive.at < 180e3 ? lastLive.live : new Map(), stop, now);
+}
+
 export default defineAdapter({
   id: ID,
   intervalMs: 30e3,
@@ -84,7 +125,7 @@ export default defineAdapter({
   async poll(ctx) {
     const d = load(); if (!d) throw new Error('no train timetable: bake the city (nl/rail.json.gz is missing from the tiles)');
     let live: Live = new Map(), liveOk = true;
-    try { live = updates(await ctx.buffer(UPDATES, { timeoutMs: 20e3 })); } catch (e) { liveOk = false; ctx.log(`train updates: ${(e as Error).message}; timetable only`); }
+    try { live = updates(await ctx.buffer(UPDATES, { timeoutMs: 20e3 })); lastLive = { at: Date.now(), live }; } catch (e) { liveOk = false; ctx.log(`train updates: ${(e as Error).message}; timetable only`); }
     const key = process.env.NS_API_KEY; let posNote = key ? '' : 'NS_API_KEY not set: timetable estimates only.';
     if (key && (!seen || Date.now() - seen.at > 55e3)) {
       try {
