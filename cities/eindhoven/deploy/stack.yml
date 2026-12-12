@@ -22,6 +22,10 @@
 #   KNMI_API_KEY     a free key of the KNMI Data Platform (developer.dataplatform.knmi.nl): KNMI weather warnings.
 #                    KNMI's shared anonymous key works too, but its limit is often used up by others.
 #                    Like the NS key, these four belong on the stack only, never in the repository.
+#   TICKETMASTER_API_KEY  a free consumer key from developer.ticketmaster.com: events sold through Ticketmaster in
+#                    the What's on layer. Without it that layer shows only the entries checked by hand.
+#   WHATSON_DIR      a folder in the data volume (default data/whatson) for What's on entries checked by hand, as .json
+#                    or .csv (see cities/eindhoven/whatson/README.md); read every 15 minutes, no new release needed.
 #   USER_AGENT       how the app names itself to data providers. Open Waters asks for app, version and URL.
 #   TUNNEL_TOKEN     a Cloudflare Tunnel token, together with COMPOSE_PROFILES=tunnel, to run the tunnel here.
 #                    With a tunnel you already have, add a public hostname there that points at http://<machine>:8787.
@@ -72,6 +76,8 @@ services:
       OPENWATERS_TOKEN: ${OPENWATERS_TOKEN:-}
       EBIRD_API_KEY: ${EBIRD_API_KEY:-}
       KNMI_API_KEY: ${KNMI_API_KEY:-}
+      TICKETMASTER_API_KEY: ${TICKETMASTER_API_KEY:-}
+      WHATSON_DIR: ${WHATSON_DIR:-data/whatson}
       USER_AGENT: ${USER_AGENT:-living-eindhoven/1.0 (+https://livingeindhoven.nl)}
     ports: ["${LIVING_PORT:-8787}:8787"]
     volumes:

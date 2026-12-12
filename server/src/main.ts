@@ -187,6 +187,13 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
       return send(req, res, await cached('p:' + id, 25000, () => { predictBudget--; return p.run(r.ctx, id); }));
     }
     case '/api/img': return image(req, res, q);
+    case '/api/whatson': {
+      // a city with an agenda of things to do says so in adapters/events/_whatson.ts (the What's on layer and list)
+      const w = await cityHelper<{ adapter: string; feed(ctx: AdapterContext): unknown }>('adapters/events/_whatson.ts', 'WHATSON');
+      const r = w && runners.find((x) => x.adapter.id === w.adapter), f = r && w.feed(r.ctx);
+      if (!f) return send(req, res, { error: 'no agenda here' }, 404);
+      return body(res, await cachedBody('whatson', 60000, async () => gz(JSON.stringify(f))), 'public, max-age=60');
+    }
   }
   send(req, res, { error: 'not found' }, 404);
 }

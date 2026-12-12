@@ -36,6 +36,8 @@ De tegels bevatten OpenStreetMap- en Overture-gegevens en vallen daarom onder de
 | Treinen | OVapi, en met een sleutel de NS API | Voorwaarden van de NS API zijn alleen ingelogd te lezen; nog nalezen vóór een openbare site |
 | Wegafsluitingen, werkzaamheden, incidenten | [NDW](https://opendata.ndw.nu/) | CC0 1.0, vermelding gewaardeerd |
 | Evenementen met een vergunning, en de naam bij wegafsluitingen voor een evenement | Evenementenvergunningen in het [Gemeenteblad](https://zoek.officielebekendmakingen.nl/) van de gemeenten rond Eindhoven, via de SRU-zoekdienst van overheid.nl | Overheidspublicaties, geen auteursrecht (Auteurswet art. 11). Alleen naam, gemeente en dagen; het adres uit de titel blijft weg. Meierijstad publiceert ze meestal als omgevingsvergunning en wordt niet gelezen. |
+| What's on, handmatige invoer | Uitjes in Eindhoven, Helmond en Oirschot (met de dorpen) die iemand zelf heeft nagekeken, als JSON of CSV in `cities/eindhoven/whatson/` of `WHATSON_DIR` (zie [whatson/README.md](whatson/README.md)) | Alleen feiten (titel, tijd, plaats, prijs) met een link naar de originele bron; geen teksten of foto's overnemen. Adressen worden geocodeerd met de [PDOK Locatieserver](https://www.pdok.nl/introductie/-/article/pdok-locatieserver-1) (BAG, CC0) en gekoppeld aan CBS-wijken en -buurten. Een vergunning uit het Gemeenteblad telt niet als bevestigd uitje en komt hier niet in. |
+| What's on, aanvulling (alleen met `TICKETMASTER_API_KEY`) | [Ticketmaster Discovery API](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/), elke 6 uur | Gratis sleutel; volgens de voorwaarden mag je de gegevens alleen een redelijke tijd bewaren en moet je naar Ticketmaster linken. Alleen kaartverkoop via Ticketmaster, dus geen vervanging van de lokale agenda's. |
 | Militaire oefeningen | Besluiten van de Militaire Luchtvaart Autoriteit in de [Staatscourant](https://zoek.officielebekendmakingen.nl/), via de SRU-zoekdienst van overheid.nl | Overheidspublicaties, geen auteursrecht (Auteurswet art. 11). Alleen aangekondigde gebieden en tijden; routinetraining boven de Oirschotse Heide (laagvlieggebied GLV 5) wordt niet aangekondigd en staat er als vast gebied. Militaire toestellen zelf blijven verborgen. |
 | Dronezones (CTR's en andere luchtruimgebieden) | Luchtruimgegevens van [LVNL](https://geoportaal.lvnl.nl/maps/f70d761a86654aea8a7f1764c83d183a) (Airspaces_data), elke dag opgehaald | CC BY 4.0, vermelding "Air Traffic Control the Netherlands". Alleen de buitengrenzen zoals in de eAIP; geen NOTAM's. Individuele drone-ontheffingen zijn geen open data (ILT en Defensie publiceren ze niet). De PDOK-set "Drone no-fly zones" is op 30-6-2026 door LVNL uit productie genomen. DJI FlySafe heeft geen open licentie of openbare API en wordt niet gebruikt. |
 | Vliegtuigen | [adsb.lol](https://adsb.lol/) | ODbL 1.0 |
@@ -60,6 +62,15 @@ staan in de registry als `restricted`: hun voorwaarden of toegang laten dit gebr
 open gegevens (Uber Movement stopte in 2023, de API's zijn alleen voor partners en geven geen posities van auto's), en heeft
 geen deelfietsen of -scooters in Eindhoven.
 Brugopeningen van NDW zijn bekeken en afgewezen.
+
+De uitagenda's van [This is Eindhoven](https://www.thisiseindhoven.com/) (Stichting Eindhoven365),
+[Visit Helmond](https://www.visithelmond.nl/) (Helmond Marketing), [Visit Oirschot](https://www.visitoirschot.nl/) en
+[VisitBrabant](https://www.visitbrabant.com/) (Brabant Partners) worden niet gelezen (onderzocht 12-12-2026). Geen van de vier
+heeft een open feed of licentie: This is Eindhoven en VisitBrabant verbieden kopiëren en openbaar maken zonder schriftelijke
+toestemming, het dataplatform van VisitBrabant is alleen voor partners, Visit Helmond werkt met afspraken met partners en
+Visit Oirschot noemt geen voorwaarden (dus geldt het auteursrecht). De What's on-laag linkt naar hun agenda's; wat erop
+staat kan met de hand worden ingevoerd. De evenementenkalender van de gemeente Helmond bevat aanmeldingen, geen
+vergunningen, en telt dus ook niet als bevestigd uitje. De laag is daarom nooit een volledige agenda.
 
 ## Commercieel of niet
 

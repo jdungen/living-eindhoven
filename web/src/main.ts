@@ -13,7 +13,7 @@ import { Weather } from './engine/weather.ts';
 import { Live } from './live/store.ts';
 import { Fleet } from './live/fleet.ts';
 import { World } from './live/world.ts';
-import { layer, layerOfEntity, layerOfEvent, sharedLayers, showLayers } from './live/layers.ts';
+import { addLayer, LAYERS, layer, layerOfEntity, layerOfEvent, saveLayers, sharedLayers, showLayers } from './live/layers.ts';
 import { decodeLink, encodeLink, shareable, type Shared } from './ui/share.ts';
 import { MOVING } from '../../shared/model.ts';
 import { App, VIEWS, type Poi } from './ui/app.ts';
@@ -23,6 +23,8 @@ import { toX, toZ, toLon, toLat } from '../../shared/geo.ts';
 import { RainGrid } from './engine/raingrid.ts';
 import { h, hourIn } from './ui/dom.ts';
 import { glance } from './ui/glance.ts';
+import { WhatsOnPanel, ICON_SVG } from './ui/whatson.ts';
+import { encodeFilter } from '../../shared/whatson.ts';
 import { CITY } from '../../shared/city.ts';
 const SQUARES = CITY.labels?.squares ? new RegExp(CITY.labels.squares) : null;
 
@@ -32,6 +34,10 @@ prog('Laying out the streets', 0.06);
 /** Shown when the city cannot run here: the film, what is going on in the city now (glance.ts), and a way to try anyway. */
 function fallback(why: string, retry: boolean): never {
   const f = h('div', { class: 'fall' }, h('video', { src: '/media/preview.mp4', poster: '/media/poster.jpg', autoplay: true, muted: true, loop: true, playsInline: true }), h('div', {}, h('h1', {}, CITY.title), h('p', {}, why), retry ? h('button', { onclick: () => { try { sessionStorage.setItem('lb.force', '1'); sessionStorage.removeItem('lb.lost'); } catch { /* ignore */ } location.reload(); } }, 'Try it anyway') : null, glance()));
+  // the agenda as a list: it needs no graphics card (ui/whatson.ts); a link can carry its filter and an event
+  const wo = new WhatsOnPanel(undefined, true), lk = decodeLink(location.hash); f.lastElementChild!.append(wo.box);
+  wo.onChange = () => { const q = new URLSearchParams({ ...encodeFilter(wo.f), ...(wo.sel ? { wi: wo.sel } : {}) }); history.replaceState(null, '', '#&' + q.toString()); };
+  void wo.load().then((ok) => { if (!ok) { wo.box.remove(); return; } wo.apply(lk.extra.w, lk.extra.wp, lk.sel?.t === 'whatson' ? lk.sel.id : undefined); wo.render(); });
   f.querySelector('video')!.muted = true; document.body.append(f); boot.remove(); (window as any).lb = { fallback: why }; throw new Error(why);
 }
 const sess = (k: string) => { try { return sessionStorage.getItem('lb.' + k); } catch { return null; } };
@@ -61,6 +67,24 @@ const tours = new Tours(en.scene, (x, z) => en.city.height(x, z)); void tours.lo
 const past = new PastMaps(en.scene, (x, z) => en.city.height(x, z), () => ({ x: en.rig.pose.x, z: en.rig.pose.z, mpp: en.mpp })); void past.load(); setInterval(() => { if (past.current) past.update(); }, 400);
 const overlays = new Overlays(en.scene, (x, z) => en.city.height(x, z)); void overlays.load().then((any) => { if (any) overlays.sync(); });
 const app = new App(en, live, fleet, world, clock, { radar, drawHood, plain: (v) => (U.uPlain.value = v ? 1 : 0), overlays: () => overlays.sync(), past, future, tours }); app.learnYears(); app.hoods = en.city.meta.hoods; app.labelsOn = () => labels.on; app.setLabels = (v) => { labels.on = v; try { localStorage.setItem('lb.labels', JSON.stringify(v)); } catch { /* ignore */ } };
+// What's on (ui/whatson.ts): an agenda for the coming thirty days, as a list and as counts that open up into pins
+const woV = new THREE.Vector3();
+const whatson = new WhatsOnPanel({
+  mpp: () => en.mpp, dist: () => en.rig.pose.dist,
+  project: (lat, lon) => { const x = toX(lon), z = toZ(lat); woV.set(x, Math.max(0, en.city.height(x, z)) + 4, z).project(en.rig.cam); return woV.z > 1 || Math.abs(woV.x) > 1.08 || Math.abs(woV.y) > 1.08 ? null : [((woV.x + 1) / 2) * canvas.clientWidth, ((1 - woV.y) / 2) * canvas.clientHeight]; },
+  fly: (lat, lon, dist) => en.rig.flyTo({ x: toX(lon), z: toZ(lat), dist: Math.max(250, dist) }, 1.6),
+});
+whatson.mapOn = () => !!LAYERS.find((l) => l.id === 'whatson')?.on;
+whatson.onChange = () => { const n = '#' + linkNow(); if (n !== location.hash && boot.classList.contains('out') && !wanted) history.replaceState(null, '', n); };
+void whatson.load().then((ok) => {
+  if (!ok) return;
+  addLayer({ id: 'whatson', name: "What's on", group: 'City life', on: false, icon: 'flag', color: '#e9c98c', far: 99, note: 'next 30 days' }); app.layersShown();
+  const rail = document.querySelector('.rail'), btn = h('button', { class: 'ib', id: 'b-whatson', title: "What's on", 'aria-label': "What's on", onclick: () => { const on = !whatson.shown; whatson.toggle(on); const l = LAYERS.find((x) => x.id === 'whatson'); if (on && l && !l.on) { l.on = true; saveLayers(); app.layersShown(); } btn.classList.toggle('on', on); } }, ICON_SVG());
+  rail?.insertBefore(btn, document.getElementById('b-settings')); rail?.parentElement?.append(whatson.box); document.body.insertBefore(whatson.marks, document.getElementById('ui'));
+  const sync = whatson.toggle.bind(whatson); whatson.toggle = (on?: boolean) => { sync(on); btn.classList.toggle('on', whatson.shown); };
+  whatson.apply(link.extra.w, link.extra.wp); whatson.every();
+});
+en.onFrame.push(() => whatson.frame());
 fetch('/api/sources', { priority: 'low' }).then((r) => r.json()).then((l) => app.setNames(l)).catch(() => {});
 fetch('/city/places.json?v=' + en.city.version, { priority: 'low' }).then((r) => r.json()).then((d) => {
   const L: Place[] = [], K: Record<string, string> = { museum: 'Museum', attraction: 'Attraction', theatre: 'Theater', library: 'Library', university: 'University', college: 'College', hospital: 'Hospital', stadium: 'Stadium', park: 'Park', station: 'Station', lighthouse: 'Lighthouse', peak: 'Hill', bay: 'Water', monument: 'Monument', memorial: 'Memorial', fort: 'Fort', aerodrome: 'Airport', terminal: 'Airport terminal', place_of_worship: 'Place of worship', hotel: 'Hotel', artwork: 'Public art', townhall: 'City or town hall', courthouse: 'Courthouse' };
@@ -101,7 +125,8 @@ setTimeout(() => { if (!boot.classList.contains('out')) openUp(2.5); }, 15000);
 /** The hash for now: the camera, the selection, the layers that differ from the start and the one it belongs to. */
 function linkNow() {
   const s = app.sel, own = s?.t === 'entity' ? (() => { const e = live.entities.get(s.id) ?? fleet.tracks.get(s.id)?.e; return e ? layerOfEntity(e) : null; })() : s?.t === 'event' ? (() => { const e = live.events.get(s.id); return e ? layerOfEvent(e) : null; })() : null;
-  return encodeLink(en.rig.goal, shareable(s), sharedLayers(own));
+  const sel = shareable(s) ?? (whatson.sel ? { t: 'whatson' as const, id: whatson.sel } : null), wl = !shareable(s) && whatson.sel ? LAYERS.find((l) => l.id === 'whatson') : null;
+  return encodeLink(en.rig.goal, sel, sharedLayers(own ?? wl), whatson.extra());
 }
 // What a link points at may still be on its way: live things come in over the stream after the city is up.
 // Until it is found (or given up on) the hash is left as it came, so the link is not lost.
@@ -113,13 +138,14 @@ function restore() {
     if (w.t === 'place' || w.t === 'building') { app.select(w); return true; }
     if (w.t === 'entity') { const e = live.entities.get(w.id) ?? fleet.tracks.get(w.id)?.e; if (!e) return false; app.select(w, MOVING.has(e.kind)); return true; }
     if (w.t === 'event') { if (!live.events.has(w.id)) return false; app.select(w, !hash); return true; }
+    if (w.t === 'whatson') { if (!whatson.feed) return false; if (!whatson.feed.items.some((e) => e.id === w.id)) { wanted = null; app.say('That event is no longer in the agenda.'); return true; } whatson.select(w.id, !hash); return true; }
     if (!(live.obs.has(w.id) || clock.pastObs.some((o) => o.id === w.id))) return false; app.select(w, !hash); return true;
   };
   const step = () => { if (found()) { wanted = null; } else if (performance.now() - wantT > (live.connected ? 12000 : 30000)) { wanted = null; app.say('What this link pointed at is no longer reported. Here is the place it was shared from.'); } if (!wanted && wantTimer) { clearInterval(wantTimer); wantTimer = null; } };
   step(); if (wanted) wantTimer = setInterval(step, 400);
 }
 // a link opened in a tab that already shows the city: the browser only changes the hash
-addEventListener('hashchange', () => { if (location.hash === '#' + linkNow()) return; link = decodeLink(location.hash); if (link.pose) en.rig.flyTo(link.pose, 1.6); if (link.layers.length) { showLayers(link.layers); app.layersShown(); } if (link.sel) restore(); else app.select(null); });
+addEventListener('hashchange', () => { if (location.hash === '#' + linkNow()) return; link = decodeLink(location.hash); if (link.pose) en.rig.flyTo(link.pose, 1.6); if (link.layers.length) { showLayers(link.layers); app.layersShown(); } whatson.apply(link.extra.w, link.extra.wp); if (link.sel) restore(); else app.select(null); });
 
 // -------------------------------------------------------------- pointing at things
 const at = (e: PointerEvent | MouseEvent) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; }; let hov = 0;
@@ -129,5 +155,5 @@ canvas.addEventListener('dblclick', (e) => { const p = en.city.ground(en.rig.ray
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { sessionStorage.setItem('lb.lost', String(+(sess('lost') ?? 0) + 1)); sessionStorage.removeItem('lb.force'); } catch { /* ignore */ } setTimeout(() => location.reload(), 1200); });
 if (CITY.roads?.cars) U.uTrafficK.value.set(...CITY.roads.cars); if (CITY.roads?.centre === 'white') U.uCentre.value.set(0.93, 0.91, 0.86);
 const startStats = () => initStats({ canvas, pick: (x, y) => { if (en.rig.wasDrag) return null; const p = en.city.ground(en.rig.ray(x, y)); return p ? { x: p.x, z: p.z } : null; }, plain: (v) => (U.uPlain.value = v ? 1 : 0), scene: en.scene, height: (x, z) => en.city.height(x, z), focus: () => ({ x: en.rig.pose.x, z: en.rig.pose.z, dist: en.rig.pose.dist }), fly: (x, z) => en.rig.flyTo({ x, z, dist: Math.max(1800, Math.min(en.rig.pose.dist, 4500)) }, 1.6) }).then((s) => ((window as any).lb.stats = s));
-en.start(); (window as any).lb = { e: en, U, live, fleet, world, app, clock, labels, weather };
+en.start(); (window as any).lb = { e: en, U, live, fleet, world, app, clock, labels, weather, whatson };
 startStats();
