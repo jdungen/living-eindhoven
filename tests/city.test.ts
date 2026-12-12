@@ -71,6 +71,18 @@ describe('files', () => {
     expect(ok({ home: 'boston.example.org' })).toBe(false);
     expect(ok({ credit: 'no' })).toBe(false);
   });
+  it('makes the regional building finish opt-in and rejects unknown finishes', async () => {
+    const base = cities().find((c) => c.id === 'seattle');
+    expect(check(base, 'seattle').buildingFinish).toBeUndefined();
+    expect(check({ ...base, buildingFinish: 'dutch-brick' }, 'seattle').buildingFinish).toBe('dutch-brick');
+    expect(() => check({ ...base, buildingFinish: 'unknown' }, 'seattle')).toThrow(/buildingFinish/);
+    const { buildingMaterial } = await import('../web/src/engine/buildings.ts');
+    for (const far of [false, true]) {
+      const mat = buildingMaterial(far);
+      expect(mat.defines.DUTCH_BRICK).toBe(CITY.buildingFinish === 'dutch-brick' ? 1 : undefined);
+      mat.dispose();
+    }
+  });
   it('takes the three kinds of seasons and no other', () => {
     const base = JSON.parse(readFileSync(join(ROOT, 'cities/seattle/city.json'), 'utf8')), ok = (seasons: unknown) => { try { check({ ...base, seasons }, 'seattle'); return true; } catch { return false; } };
     for (const s of [undefined, 'north', 'south', 'evergreen']) expect(ok(s)).toBe(true);
