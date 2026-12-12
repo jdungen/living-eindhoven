@@ -75,7 +75,15 @@ const asked = new Set<string>();
 try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); for (const l of LAYERS) if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ }
 export const layer = (id: string) => LAYERS.find((l) => l.id === id)!;
 /** A layer that arrives after start (a baked overlay): placed before the last group, with the choice the visitor saved for it. */
-export function addLayer(l: Layer) { if (LAYERS.some((x) => x.id === l.id)) return; if (l.on) DEFAULT_ON.add(l.id); try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ } if (asked.has(l.id)) l.on = true; let i = LAYERS.map((x) => x.group).lastIndexOf(l.group) + 1; if (!i) { i = LAYERS.findIndex((x) => x.group === 'World'); if (i < 0) i = LAYERS.length; } LAYERS.splice(i, 0, l); }
+export function addLayer(l: Layer) { if (LAYERS.some((x) => x.id === l.id)) return; if (l.on) DEFAULT_ON.add(l.id); try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ } if (asked.has(l.id)) l.on = true;
+  // a layer added later (a city's own, such as What's on) joins the heading the city put it under, in the city's order
+  const cg = Object.entries(CITY.layers?.groups ?? {}).find(([, ids]) => ids.includes(l.id));
+  if (cg) {
+    const [g, ids] = cg, me = ids.indexOf(l.id); l.group = g; PLACED.add(l.id);
+    const after = LAYERS.findIndex((x) => x.group === g && ids.indexOf(x.id) > me);
+    if (after >= 0) { LAYERS.splice(after, 0, l); return; }
+  }
+  let i = LAYERS.map((x) => x.group).lastIndexOf(l.group) + 1; if (!i) { i = LAYERS.findIndex((x) => x.group === 'World'); if (i < 0) i = LAYERS.length; } LAYERS.splice(i, 0, l); }
 export const saveLayers = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(LAYERS.map((l) => [l.id, l.on])))); } catch { /* ignore */ } };
 /** Switches layers on for this visit because a shared link asks for them, without changing what the visitor saved;
  *  a layer that arrives later (a baked overlay) is switched on when it comes. */
