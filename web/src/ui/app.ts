@@ -12,6 +12,7 @@ import { ago, dayKey, fDay, fTime, fWhen, h, safeUrl, svg } from './dom.ts';
 import type { Clock } from './clock.ts';
 import type { Pose } from '../engine/camera.ts';
 import { DisplayOptions } from './options.ts';
+import { Spotlight } from './spotlight.ts';
 import { CITY, ENGINE } from '../../../shared/city.ts';
 import { recordOf, type BuildingRecord, type RecordsMeta } from '../live/records.ts';
 import type { PastMaps } from '../live/pastmaps.ts';
@@ -33,7 +34,7 @@ const get = (k: string, d: any) => { try { return JSON.parse(localStorage.getIte
 export class App {
   root = document.getElementById('ui')!; sel: Sel | null = null; private panel = h('aside', { class: 'panel', hidden: true, 'aria-label': 'Details' }); private drawer = h('section', { class: 'drawer', hidden: true }); private open = ''; private feedEl = h('ol', { class: 'feed' }); private clockEl = h('span', { class: 'clock' }); private dateEl = h('span', { class: 'date' }); private wxEl = h('span', { class: 'wx' }); private status = h('button', { class: 'status', title: 'Data sources', onclick: () => this.toggle('sources') }); private bar = h('div', { class: 'tbar' }); private toast = h('div', { class: 'toast', role: 'status' }); private quick = h('div', { class: 'quick', role: 'toolbar', 'aria-label': 'Quick layers' }); private lf = ''; poi: Poi[] = []; streets: [string, number, number][] = []; hoods: { n: string; x: number; y: number; a: number; r: [number, number][] }[] = []; ambient = false; private feedOpen: boolean = get('feed', innerWidth > 760 && innerHeight > 520); private panelT = 0; private lastPanel = ''; notify: boolean = get('notify', false); hood: string | null = null;
   constructor(private en: Engine, private live: Live, private fleet: Fleet, private world: World, private clock: Clock, private hooks: { radar: () => void; drawHood: (r: [number, number][] | null) => void; plain: (on: boolean) => void; overlays?: () => void; past?: PastMaps; future?: Future; tours?: Tours }) {
-    this.opts = new DisplayOptions(en, this.panel);
+    this.opts = new DisplayOptions(en, this.panel); this.spot = new Spotlight(en); document.body.insertBefore(this.spot.el, this.root);
     const btn = (id: string, icon: string, label: string, fn?: () => void) => h('button', { class: 'ib', id: 'b-' + id, title: label, 'aria-label': label, onclick: fn ?? (() => this.toggle(id)) }, svg(icon));
     this.root.append(h('header', { class: 'mast' }, h('h1', {}, CITY.title), CITY.by ? h('p', { class: 'by' }, 'by ', CITY.by.url ? this.a(CITY.by.name, CITY.by.url) : CITY.by.name, ...(CITY.credit !== false && CITY.repo !== ENGINE.repo ? [h('br'), 'built on ', this.a(ENGINE.title, ENGINE.repo), ...(CITY.engineBy ? [' by ', this.a(...CITY.engineBy)] : [])] : [])) : null, h('p', {}, this.clockEl, this.dateEl), h('p', {}, this.wxEl)),
       h('nav', { class: 'rail', 'aria-label': 'Tools' }, btn('search', I.search, 'Search  /'), btn('layers', I.layers, 'Layers  L'), btn('places', I.places, 'Places & saved views  P'), btn('time', I.moon, 'Time of day & playback  T'), btn('ambient', I.film, 'Ambient mode  M', () => this.setAmbient(!this.ambient)), btn('settings', I.cog, 'Settings'), btn('about', I.info, 'About  ?')),
@@ -42,7 +43,7 @@ export class App {
     en.rig.onFollowLost = () => this.refreshPanel(true); addEventListener('keydown', (e) => this.key(e)); let idle: any; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idle); if (this.ambient) idle = setTimeout(() => document.body.classList.add('idle'), 3500); }; addEventListener('pointermove', wake); addEventListener('keydown', wake); addEventListener('pointerdown', wake);
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && this.ambient) this.setAmbient(false); }); en.rig.onUser = () => { if (this.ambient) this.cineHold = performance.now() + 25000; }; this.renderMast(); this.renderBar(); this.renderStatus(); this.renderQuick();
   }
-  private cineHold = 0; private opts: DisplayOptions;
+  private cineHold = 0; private opts: DisplayOptions; private spot: Spotlight;
   say(s: string) { this.toast.textContent = s; this.toast.classList.add('on'); clearTimeout((this.toast as any).t); (this.toast as any).t = setTimeout(() => this.toast.classList.remove('on'), 2800); }
   private key(e: KeyboardEvent) { if ((e.target as HTMLElement).closest('input,textarea')) { if (e.key === 'Escape') this.close(); return; } if (e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'Escape' && this.opts.back()) return; const k = e.key.toLowerCase(); if (k === '/') { e.preventDefault(); this.toggle('search'); } else if (k === '?') this.toggle('about'); else if (k === 'l') this.toggle('layers'); else if (k === 'p') this.toggle('places'); else if (k === 't') this.toggle('time'); else if (k === 'm') this.setAmbient(!this.ambient); else if (k === 'h') document.body.classList.toggle('bare'); else if (k === 'u') this.underground(!this.fleet.xray); else if (k === 'n') this.en.rig.flyTo({ az: 0 }, 0.8); else if (k === 'escape') { if (this.ambient) this.setAmbient(false); else if (this.open) this.close(); else this.select(null); } }
   underground(on: boolean) { this.fleet.xray = on ? 1 : 0; this.say(on ? 'Underground view' : 'Surface view'); }
@@ -188,7 +189,7 @@ export class App {
   private renderLayerList(list: HTMLElement) {
     const cnt = this.layerCounts(), q = this.lf.trim().toLowerCase(), pins = quickIds(), open: Record<string, boolean> = get('lgroups', {}), gs = groups();
     const row = (l: Layer) => { const c = cnt.get(l.id) ?? 0, pinned = pins.includes(l.id);
-      return h('label', { class: 'ly' + (!c && !unfed(l) ? ' none' : '') }, h('input', { type: 'checkbox', checked: l.on, onchange: (e: Event) => { l.on = (e.target as HTMLInputElement).checked; this.layerChange(); } }), l.overlay ? h('i', { class: 'sw', style: `--c:${l.color}` }) : svg(iconPath(l.icon), 17), h('span', {}, l.name, l.note ? h('em', {}, l.note) : null), h('b', {}, c ? c.toLocaleString() : ''),
+      return h('label', { class: 'ly' + (!c && !unfed(l) ? ' none' : '') }, h('input', { type: 'checkbox', checked: l.on, onchange: (e: Event) => { l.on = (e.target as HTMLInputElement).checked; this.layerChange(); if (l.on) this.spotLayer(l); } }), l.overlay ? h('i', { class: 'sw', style: `--c:${l.color}` }) : svg(iconPath(l.icon), 17), h('span', { class: unfed(l) || l.id === 'whatson' ? '' : 'spotme', title: unfed(l) || l.id === 'whatson' ? null : 'Show where they are', onclick: (e: Event) => { if (unfed(l) || l.id === 'whatson') return; e.preventDefault(); if (!l.on) { l.on = true; this.layerChange(); } this.spotLayer(l); } }, l.name, l.note ? h('em', {}, l.note) : null), h('b', {}, c ? c.toLocaleString() : ''),
         h('button', { class: 'pin' + (pinned ? ' on' : ''), title: pinned ? 'Take off the map' : 'Pin to the map as a quick switch', 'aria-label': `${pinned ? 'Unpin' : 'Pin'} ${l.name}`, 'aria-pressed': String(pinned), onclick: (e: Event) => { e.preventDefault(); if (!pinQuick(l.id)) this.say('Six quick switches at most'); this.renderQuick(); this.renderLayerList(list); } }, svg(I.star, 13))); };
     list.replaceChildren(...gs.map((g, gi) => {
       const ls = LAYERS.filter((l) => l.group === g && listed(l, cnt.get(l.id) ?? 0) && (!q || l.name.toLowerCase().includes(q) || g.toLowerCase().includes(q))); if (!ls.length) return null;
@@ -198,10 +199,18 @@ export class App {
     }).filter(Boolean) as HTMLElement[]);
     if (!list.childElementCount) list.append(h('p', { class: 'hint' }, 'No layer by that name.'));
   }
+  /** Lights up where a layer's things are now; false for a layer that has no places of its own to point at. */
+  spotLayer(l: Layer): boolean {
+    if (unfed(l) || l.id === 'whatson') return false; const at: { x: number; z: number; y?: number }[] = [];
+    for (const e of this.live.entities.values()) { if (layerOfEntity(e) !== l) continue; const t = this.fleet.tracks.get(e.id), air = e.kind === 'aircraft' || e.kind === 'helicopter'; at.push({ x: t ? t.x : toX(e.lon), z: t ? t.z : toZ(e.lat), y: air && e.props?.onGround !== true ? Math.max(0, e.alt ?? 0) : 0 }); }
+    for (const e of this.live.events.values()) if (e.lat != null && e.lon != null && layerOfEvent(e) === l) at.push({ x: toX(e.lon), z: toZ(e.lat) });
+    if (!at.length) { this.spot.clear(); this.say(`Nothing on ${l.name} right now`); return true; }
+    if (innerWidth <= 760 && this.open) this.close(); const seen = this.spot.show(at, l.color); this.say(`${l.name}: ${at.length.toLocaleString()}${seen ? '' : ', zooming out to show them'}`); return true;
+  }
   /** The pinned layers as switches on the map, so the ones used most need no trip to the panel. */
   private renderQuick() {
     const ls = quickIds().map((id) => LAYERS.find((l) => l.id === id)).filter((l): l is Layer => !!l); this.quick.hidden = !ls.length;
-    this.quick.replaceChildren(...ls.map((l) => h('button', { class: 'ib' + (l.on ? ' on' : ''), style: `--c:${l.color}`, title: `${l.name}: ${l.on ? 'on' : 'off'}`, 'aria-label': l.name, 'aria-pressed': String(l.on), onclick: () => { l.on = !l.on; this.layerChange(); this.say(`${l.name} ${l.on ? 'on' : 'off'}`); } }, l.overlay ? h('i', { class: 'sw' }) : svg(iconPath(l.icon), 18))));
+    this.quick.replaceChildren(...ls.map((l) => h('button', { class: 'ib' + (l.on ? ' on' : ''), style: `--c:${l.color}`, title: `${l.name}: ${l.on ? 'on' : 'off'}`, 'aria-label': l.name, 'aria-pressed': String(l.on), onclick: () => { l.on = !l.on; this.layerChange(); if (!l.on || !this.spotLayer(l)) this.say(`${l.name} ${l.on ? 'on' : 'off'}`); } }, l.overlay ? h('i', { class: 'sw' }) : svg(iconPath(l.icon), 18))));
   }
   labelsOn: () => boolean = () => true; setLabels: (v: boolean) => void = () => {}; private layerChange() { saveLayers(); this.layersShown(); }
   /** Draws what the layers now say, without saving it as the visitor's choice (a shared link switched some on). */
