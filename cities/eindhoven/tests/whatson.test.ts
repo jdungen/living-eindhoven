@@ -206,4 +206,13 @@ describe('a permit published twice', () => {
     const out = fromPermits([{ ...p, id: 'gmb-2026-9', name: 'New Years EHVE' }, { ...p, id: 'gmb-2026-10', name: 'New Years EHVE 2026', lat: 51.441 }], () => ({ gemeente: 'Eindhoven', town: 'Eindhoven' }));
     expect(out).toHaveLength(1);
   });
+  it('also when one notice adds the place to the name', async () => {
+    const { fromPermits } = await import('../adapters/events/_whatson.ts');
+    const p = { town: 'Eindhoven', lat: 51.435, lon: 5.48, url: 'https://zoek.officielebekendmakingen.nl/gmb-2026-11.html', applied: false, start: Date.UTC(2026, 11, 30, 23), end: Date.UTC(2026, 11, 31, 23) };
+    const at = () => ({ gemeente: 'Eindhoven', town: 'Eindhoven' });
+    expect(fromPermits([{ ...p, id: 'gmb-2026-11', name: 'New Years EHVE' }, { ...p, id: 'gmb-2026-12', name: 'New Years EHVE Stadhuisplein Eindhoven' }], at)).toHaveLength(1);
+    expect(fromPermits([{ ...p, id: 'gmb-2026-13', name: 'Genneperparkenloop 2027' }, { ...p, id: 'gmb-2026-14', name: 'Genneper Parkenloop 2027' }], at)).toHaveLength(1);
+    // a different event at the same square stays
+    expect(fromPermits([{ ...p, id: 'gmb-2026-15', name: 'New Years EHVE' }, { ...p, id: 'gmb-2026-16', name: 'Kerstmarkt' }], at)).toHaveLength(2);
+  });
 });
