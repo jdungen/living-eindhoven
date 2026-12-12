@@ -52,8 +52,16 @@ const choose = (ls: Layer[] | undefined, src: string) => ls?.find((l) => (!l.sou
 export const layerOfEntity = (e: Entity) => choose(eMap.get(e.kind), e.source);
 export const layerOfEvent = (e: CityEvent) => choose(vMap.get(e.kind), e.source);
 const KEY = 'lb.layers';
+/** How each layer starts before the visitor's own choice, so a shared link can carry only what differs. */
+export const DEFAULT_ON = new Set(LAYERS.filter((l) => l.on).map((l) => l.id));
+const asked = new Set<string>();
 try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); for (const l of LAYERS) if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ }
 export const layer = (id: string) => LAYERS.find((l) => l.id === id)!;
 /** A layer that arrives after start (a baked overlay): placed before the last group, with the choice the visitor saved for it. */
-export function addLayer(l: Layer) { if (LAYERS.some((x) => x.id === l.id)) return; try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ } const i = LAYERS.findIndex((x) => x.group === 'World'); LAYERS.splice(i < 0 ? LAYERS.length : i, 0, l); }
+export function addLayer(l: Layer) { if (LAYERS.some((x) => x.id === l.id)) return; if (l.on) DEFAULT_ON.add(l.id); try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ } if (asked.has(l.id)) l.on = true; const i = LAYERS.findIndex((x) => x.group === 'World'); LAYERS.splice(i < 0 ? LAYERS.length : i, 0, l); }
 export const saveLayers = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(LAYERS.map((l) => [l.id, l.on])))); } catch { /* ignore */ } };
+/** Switches layers on for this visit because a shared link asks for them, without changing what the visitor saved;
+ *  a layer that arrives later (a baked overlay) is switched on when it comes. */
+export function showLayers(ids: string[]) { for (const id of ids) { asked.add(id); const l = LAYERS.find((x) => x.id === id); if (l) l.on = true; } }
+/** The layers a link should carry: those on that start off, and the one the selected thing belongs to. */
+export const sharedLayers = (also?: Layer | null) => [...LAYERS.filter((l) => l.on && !DEFAULT_ON.has(l.id)).map((l) => l.id), ...(also ? [also.id] : [])];

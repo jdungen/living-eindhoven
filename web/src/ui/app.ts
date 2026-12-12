@@ -177,7 +177,9 @@ export class App {
   close() { this.open = ''; this.drawer.hidden = true; this.drawer.replaceChildren(); document.querySelectorAll('.ib.on').forEach((b) => b.classList.remove('on')); (document.activeElement as HTMLElement)?.blur?.(); }
   private renderLayers() { const gs = [...new Set(LAYERS.map((l) => l.group))]; const cnt = new Map<string, number>(); for (const e of this.live.entities.values()) { const l = layerOfEntity(e); if (l) cnt.set(l.id, (cnt.get(l.id) ?? 0) + 1); } for (const e of this.live.events.values()) { const l = layerOfEvent(e); if (l) cnt.set(l.id, (cnt.get(l.id) ?? 0) + 1); }
     this.drawer.replaceChildren(h('div', { class: 'dh' }, h('h2', {}, 'Layers'), h('button', { onclick: () => { const any = LAYERS.some((l) => l.on); for (const l of LAYERS) l.on = !any; this.layerChange(); this.renderLayers(); } }, LAYERS.some((l) => l.on) ? 'Clear' : 'All')), ...gs.map((g) => h('fieldset', {}, h('legend', {}, g), ...LAYERS.filter((l) => l.group === g).map((l) => { const c = cnt.get(l.id) ?? 0, dis = !c && !['traffic', 'clouds', 'radar'].includes(l.id); return h('label', { class: 'ly' + (dis ? ' none' : '') }, h('input', { type: 'checkbox', checked: l.on, onchange: (e: Event) => { l.on = (e.target as HTMLInputElement).checked; this.layerChange(); } }), l.overlay ? h('i', { class: 'sw', style: `--c:${l.color}` }) : svg(iconPath(l.icon), 17), h('span', {}, l.name, l.note ? h('em', {}, l.note) : null), h('b', {}, c ? c.toLocaleString() : '')); }))), h('fieldset', {}, h('legend', {}, 'View'), this.sw('Underground', !!this.fleet.xray, (v) => this.underground(v)), this.sw('Names', this.labelsOn(), (v) => this.setLabels(v)), this.sw('Trails', this.fleet.trails, (v) => (this.fleet.trails = v)), this.sw('Plain model', !!get('plain', false), (v) => { put('plain', v); this.hooks.plain(v); }))); }
-  labelsOn: () => boolean = () => true; setLabels: (v: boolean) => void = () => {}; private layerChange() { saveLayers(); this.world.invalidate(); this.hooks.radar(); this.hooks.overlays?.(); this.renderFeed(); }
+  labelsOn: () => boolean = () => true; setLabels: (v: boolean) => void = () => {}; private layerChange() { saveLayers(); this.layersShown(); }
+  /** Draws what the layers now say, without saving it as the visitor's choice (a shared link switched some on). */
+  layersShown() { this.world.invalidate(); this.hooks.radar(); this.hooks.overlays?.(); this.renderFeed(); if (this.open === 'layers') this.renderLayers(); }
   private sw(name: string, v: boolean, fn: (v: boolean) => void) { return h('label', { class: 'ly' }, h('input', { type: 'checkbox', checked: v, onchange: (e: Event) => fn((e.target as HTMLInputElement).checked) }), h('i'), h('span', {}, name), h('b')); }
   private renderSearch() {
     const inp = h('input', { type: 'search', placeholder: 'A place, route, flight, vessel or event', 'aria-label': 'Search', autocomplete: 'off', spellcheck: false }), out = h('ul', { class: 'res' }); let first: (() => void) | null = null; const run = () => {
@@ -294,8 +296,32 @@ export class App {
       h('div', {}, h('input', { type: 'email', name: 'email', id, required: true, autocomplete: 'email' }), n.tag ? h('input', { type: 'hidden', name: 'tag', value: n.tag }) : null, h('input', { type: 'submit', value: 'Subscribe' })),
       n.note || n.credit ? h('p', { class: 'quiet' }, n.note ? n.note + ' ' : null, n.credit ? this.a(n.credit[0], n.credit[1]) : null) : null);
   }
-  /** One small card, once. */
-  welcome() { if (get('met', false) || this.ambient) return; const go = () => { put('met', true); c.remove(); }, c = h('section', { class: 'card', 'aria-label': 'Welcome' }, h('p', {}, 'Every train, bus, ferry and plane here is real and moving now. ' + (matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click') + ' one to ride along.'), h('p', { class: 'quiet' }, matchMedia('(pointer: coarse)').matches ? 'Drag to move, pinch to zoom, two fingers to turn and tilt.' : 'Drag to move, right-drag to turn and tilt, scroll to zoom.', ' Street cars are simulated.'), h('p', { class: 'acts' }, h('button', { class: 'pri', onclick: go }, 'Explore'), h('button', { onclick: () => { go(); this.toggle('about'); } }, 'About'))); this.root.append(c); setTimeout(() => { if (c.isConnected) { c.classList.add('bye'); setTimeout(go, 900); } }, 26000); }
+  /** One small card, once, with up to three things to try that put the visitor in the middle of something moving with one tap. */
+  welcome() {
+    if (get('met', false) || this.ambient) return; const touch = matchMedia('(pointer: coarse)').matches, go = () => { put('met', true); c.remove(); };
+    const starts = this.starts().map(([n, s, f]) => h('button', { class: 'near start', onclick: () => { go(); f(); } }, h('span', {}, n), h('em', {}, s)));
+    const c = h('section', { class: 'card', 'aria-label': 'Welcome' }, h('p', {}, 'Every train, bus, ferry and plane here is real and moving now. ' + (touch ? 'Tap' : 'Click') + ' one to ride along.'),
+      starts.length ? h('div', { class: 'starts', role: 'group', 'aria-label': 'Things to try' }, ...starts) : null,
+      h('p', { class: 'quiet' }, touch ? 'Drag to move, pinch to zoom, two fingers to turn and tilt.' : 'Drag to move, right-drag to turn and tilt, scroll to zoom.', ' Street cars are simulated.'),
+      h('p', { class: 'acts' }, h('button', { class: 'pri', onclick: go }, 'Explore'), h('button', { onclick: () => { go(); this.toggle('about'); } }, 'About')));
+    this.root.append(c); setTimeout(() => { if (c.isConnected) { c.classList.add('bye'); setTimeout(go, 900); } }, starts.length ? 45000 : 26000);
+  }
+  /** The welcome's things to try, each only where the city has what it needs: a bus to ride, an airport to look at, neighbourhoods to find. */
+  private starts(): [string, string, () => void][] {
+    const out: [string, string, () => void][] = [], ap = CITY.airport;
+    if (LAYERS.some((l) => l.id === 'bus')) out.push(['Follow a bus', 'Ride along with one that is moving now', () => this.startBus()]);
+    if (ap) { const n = /airport/i.test(ap.name) ? ap.name : ap.name + ' Airport'; out.push([`Look around ${n}`, 'Planes at the gates, on the runway and overhead', () => { const v = VIEWS.find(([q]) => q === n)?.[1]; this.en.rig.flyTo(v ?? { x: toX(ap.lon), z: toZ(ap.lat), dist: 4000, tilt: 34, az: 45 }); this.say(n); }]); }
+    if (this.hoods.length) out.push(['Find your neighbourhood', 'Type its name, or a street in it', () => { this.toggle('search'); const i = this.drawer.querySelector('input'); if (i) i.placeholder = 'Your neighbourhood or street'; }]);
+    return out.slice(0, 3);
+  }
+  /** Pick a bus near the view that is out on the street and moving, and ride along with it. Without one, any vehicle on the ground will do. */
+  private startBus() {
+    const g = this.en.rig.goal, ok = (t: Track) => t.u !== 1, near = (l: Track[]) => l.sort((a, b) => Math.hypot(a.x - g.x, a.z - g.z) - Math.hypot(b.x - g.x, b.z - g.z))[0];
+    const all = [...this.fleet.tracks.values()].filter(ok), bus = (t: Track) => t.kind === 'bus' || t.kind === 'shuttle' || t.kind === 'silverline';
+    const t = near(all.filter((x) => bus(x) && ((x.speed ?? 0) > 0.5 || Math.hypot(x.x1 - x.x0, x.z1 - x.z0) > 5))) ?? near(all.filter(bus)) ?? near(all.filter((x) => x.kind !== 'aircraft' && x.kind !== 'helicopter'));
+    if (!t) { this.say('No buses are reported right now. Try again in a minute.'); return; }
+    this.select({ t: 'entity', id: t.e.id }); this.ride();
+  }
   private a(t: string, u: string) { return h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, t); }
   private pushNotes(a: CityEvent[]) { if (!('Notification' in window) || Notification.permission !== 'granted') return; for (const e of a.filter((x) => x.severity >= 3 || (x.severity === 2 && ['weather-alert', 'emergency-alert', 'transit-alert', 'flood'].includes(x.kind))).slice(0, 3)) { const n = new Notification(e.title, { body: e.detail?.slice(0, 160), tag: e.id }); n.onclick = () => { focus(); this.select({ t: 'event', id: e.id }, true); }; } }
   // ------------------------------------------------------------ ambient
