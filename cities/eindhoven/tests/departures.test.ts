@@ -29,6 +29,13 @@ describe('departures from a station', () => {
     expect(d[1]).toMatchObject({ name: 'Intercity', status: '', basis: 'scheduled', minutes: 7, color: '#FFC917' });
     expect(d[2].status).toBe('Cancelled');
   });
+  it('lists a train that splits once, and says that one part is cancelled', () => {
+    const split: Doc = { ...doc, trips: [...doc.trips, ['t1b', 'ic', 'sat', '3540', 'Schiphol Airport', '', '', [['ehv2', at(10, 5), at(10, 7), 0], ['bet', at(10, 14), at(10, 15), 9000]]]] };
+    const d = departuresAt(split, days, new Map<string, any>([['t1b', 'cancelled'], ['t1', [{ stop: 'ehv1', dep: 120, skip: false }]]]), 'eindhoven-centraal', now);
+    expect(d.filter((x) => x.vehicle === '3540')).toMatchObject([{ status: 'Part cancelled, +2 min', t: now + 9 * 60e3 }]);
+    const both = departuresAt(split, days, new Map<string, any>([['t1b', 'cancelled'], ['t1', 'cancelled']]), 'eindhoven-centraal', now);
+    expect(both.filter((x) => x.vehicle === '3540').map((x) => x.status)).toEqual(['Cancelled']);
+  });
   it('answers nothing for a station it does not know', () => {
     expect(departuresAt(doc, days, new Map(), 'utrecht-centraal', now)).toEqual([]);
     expect(departuresAt(doc, days, new Map(), 'gp', now).map((x) => x.vehicle)).toEqual([]);

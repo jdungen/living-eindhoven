@@ -109,7 +109,16 @@ export function departuresAt(d: Doc, days: Map<string, Set<string>>, live: Live,
       });
     }
   }
-  return out.filter((x) => x.t >= now - 30e3 && x.t <= now + aheadMin * 60e3).sort((a, b) => a.t - b.t).slice(0, limit);
+  // a train that splits runs as two trips with one number: list it once, and say when only one part is cancelled
+  const one = new Map<string, Departure>();
+  for (const x of out) {
+    const k = x.vehicle + '|' + x.headsign, o = one.get(k);
+    if (!o || Math.abs(o.t - x.t) > 10 * 60e3) { one.set(o ? k + '|' + x.t : k, x); continue; }
+    const a = o.status === 'Cancelled', b = x.status === 'Cancelled';
+    if (a && b) continue;
+    const run = a ? x : o; one.set(k, a !== b ? { ...run, status: 'Part cancelled' + (run.status && run.status !== 'On time' ? `, ${run.status}` : '') } : run);
+  }
+  return [...one.values()].filter((x) => x.t >= now - 30e3 && x.t <= now + aheadMin * 60e3).sort((a, b) => a.t - b.t).slice(0, limit);
 }
 
 /** The departure board for one station now: the baked timetable with the live delays of the last poll (if fresh). */
