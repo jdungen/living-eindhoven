@@ -15,6 +15,10 @@
   ],
   "tz": "Europe/Amsterdam",
   "units": "metric",
+  "departures": {
+    "stop": "eindhoven-centraal",
+    "name": "Eindhoven Centraal"
+  },
   "center": {
     "lat": 51.4416,
     "lon": 5.4697

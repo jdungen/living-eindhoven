@@ -64,6 +64,9 @@ export interface City {
   /** how numbers and times are written: "us" (the default) is °F, mph, feet and a 12-hour clock with the month first;
    * "metric" is °C, km/h, metres and a 24-hour clock with the day first. The words stay English either way. */
   units?: 'us' | 'metric';
+  /** the station whose next departures the film page shows when the 3D city cannot run: the id /api/predictions takes
+   * ("eindhoven-centraal") and its name as shown. Left out, that page shows weather and road closures only. */
+  departures?: { stop: string; name: string };
   view: { open: Pose; openPhone?: Pose };
   /** saved views offered under Places */
   places?: [string, Partial<Pose>][];
@@ -150,6 +153,7 @@ export function check(c: any, id: string): City {
   if (!c.view?.open || !['x', 'z', 'dist', 'az', 'tilt'].every((k) => typeof c.view.open[k] === 'number')) bad('"view.open" needs x, z, dist, az and tilt');
   const web = (v: unknown) => { try { return typeof v === 'string' && new URL(v).protocol === 'https:'; } catch { return false; } };
   if (c.units !== undefined && c.units !== 'us' && c.units !== 'metric') bad('"units" is "us" or "metric"');
+  if (c.departures !== undefined && !(typeof c.departures?.stop === 'string' && /^[\w.-]{1,40}$/.test(c.departures.stop) && typeof c.departures.name === 'string' && c.departures.name)) bad('"departures" needs a "stop" id (letters, digits, dots, dashes) and a "name"');
   if (c.by !== undefined && (typeof c.by?.name !== 'string' || !c.by.name || (c.by.url !== undefined && !web(c.by.url)))) bad('"by" needs a name, and its "url" must be an https address');
   if (c.engineBy !== undefined && !(Array.isArray(c.engineBy) && typeof c.engineBy[0] === 'string' && c.engineBy[0] && web(c.engineBy[1]))) bad('"engineBy" is [name, https address]');
   if (c.lookup !== undefined && !(typeof c.lookup?.label === 'string' && c.lookup.label && web(c.lookup.url) && typeof c.lookup.note === 'string')) bad('"lookup" needs a label, an https "url" and a note');
