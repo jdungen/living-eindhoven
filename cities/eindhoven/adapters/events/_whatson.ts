@@ -142,9 +142,13 @@ const PERMIT_CATS: [RegExp, Cat][] = [
  *  application is never one. Each run of days becomes its own entry, as separate shows do. The point is the one the
  *  publication gives. */
 export function fromPermits(list: Granted[], where: (lat: number, lon: number, city?: string) => { gemeente: string; town: string } | undefined): WhatsOn[] {
-  const out: WhatsOn[] = [];
+  const out: WhatsOn[] = [], seen: Granted[] = [];
+  const nm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b20\d\d\b/g, '').replace(/[^a-z0-9]+/g, '');
   for (const f of list) {
     if (f.applied || !Number.isFinite(f.lat)) continue;
+    // one event can be published twice (a corrected or second notice under a new number): same name and town, dates overlapping
+    if (seen.some((o) => nm(o.name) === nm(f.name) && o.town === f.town && o.start < f.end && f.start < o.end)) continue;
+    seen.push(f);
     const at = where(f.lat, f.lon, f.town); if (!at) continue;
     const cats = PERMIT_CATS.filter(([r]) => r.test(f.name)).map(([, c]) => c);
     const runs = f.days?.length ? f.days : [[f.start, f.end] as [number, number]];

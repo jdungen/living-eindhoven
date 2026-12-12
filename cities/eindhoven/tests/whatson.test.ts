@@ -198,3 +198,12 @@ describe('granted event permits', () => {
     expect(fromPermits([{ ...base, id: 'gmb-2026-4', name: 'Braderie', applied: false, start: 0, end: 1 }], () => undefined)).toEqual([]);
   });
 });
+
+describe('a permit published twice', () => {
+  it('is shown once', async () => {
+    const { fromPermits } = await import('../adapters/events/_whatson.ts');
+    const p = { town: 'Eindhoven', lat: 51.44, lon: 5.47, url: 'https://zoek.officielebekendmakingen.nl/gmb-2026-9.html', applied: false, start: Date.UTC(2026, 11, 30, 23), end: Date.UTC(2026, 11, 31, 23) };
+    const out = fromPermits([{ ...p, id: 'gmb-2026-9', name: 'New Years EHVE' }, { ...p, id: 'gmb-2026-10', name: 'New Years EHVE 2026', lat: 51.441 }], () => ({ gemeente: 'Eindhoven', town: 'Eindhoven' }));
+    expect(out).toHaveLength(1);
+  });
+});
