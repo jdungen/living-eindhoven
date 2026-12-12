@@ -2,7 +2,7 @@ import { CITY } from '../../../shared/city.ts';
 import type { CityEvent, Entity, EntityKind, EventKind } from '../../../shared/model.ts';
 
 /** What can be switched on and off. Anything not listed here still exists in search and the feed. */
-export interface Layer { id: string; name: string; group: 'Moving' | 'Harbor & sky' | 'Streets' | 'City life' | 'Nature' | 'Under the city' | 'World'; on: boolean; /** a baked overlay this layer shows, see overlays.ts */ overlay?: string; kinds?: EntityKind[]; events?: EventKind[]; icon: string; color: string; /** hide glyphs beyond this metres/pixel */ far: number; note?: string; sources?: RegExp; notSources?: RegExp }
+export interface Layer { id: string; name: string; /** the heading it is under in the Layers panel; a city may regroup layers in city.json "layers.groups" */ group: string; on: boolean; /** a baked overlay this layer shows, see overlays.ts */ overlay?: string; kinds?: EntityKind[]; events?: EventKind[]; icon: string; color: string; /** hide glyphs beyond this metres/pixel */ far: number; note?: string; sources?: RegExp; notSources?: RegExp }
 export const LAYERS: Layer[] = [
   { id: 'rail', name: 'Subway & trolleys', group: 'Moving', on: true, kinds: ['subway', 'lightrail'], icon: 'train', color: '#c9574d', far: 99 },
   { id: 'commuter', name: 'Commuter rail & Amtrak', group: 'Moving', on: true, kinds: ['commuter', 'amtrak'], icon: 'train', color: '#80276C', far: 99 },
@@ -46,6 +46,23 @@ export const LAYERS: Layer[] = [
 ];
 // a city may call a layer by its own name: city.json text.layers, by layer id
 for (const l of LAYERS) { const n = CITY.text?.layers?.[l.id]; if (n) l.name = n; }
+/** A city may sort the panel into its own groups (city.json "layers.groups": heading -> layer ids, in order). Layers it
+ *  does not name keep their own heading after the city's, and are listed only while they have something to show, so a
+ *  layer the city has no feed for stays out of the way. A baked overlay whose group matches a heading joins it. */
+const PLACED = new Set<string>();
+for (const [g, ids] of Object.entries(CITY.layers?.groups ?? {})) for (const id of [...ids].reverse()) { const i = LAYERS.findIndex((l) => l.id === id); if (i < 0) continue; const [l] = LAYERS.splice(i, 1); l.group = g; LAYERS.unshift(l); PLACED.add(id); }
+if (PLACED.size) { const order = Object.keys(CITY.layers!.groups!); LAYERS.sort((a, b) => (PLACED.has(a.id) ? order.indexOf(a.group) : 99) - (PLACED.has(b.id) ? order.indexOf(b.group) : 99)); }
+/** The panel's headings in order: the city's own first, then any other that a layer still has. */
+export const groups = () => [...new Set([...Object.keys(CITY.layers?.groups ?? {}), ...LAYERS.map((l) => l.group)])];
+/** Whether the panel lists a layer that has `count` things now: always, unless the city chose its layers and left this one out. */
+export const listed = (l: Layer, count: number) => !PLACED.size || PLACED.has(l.id) || !!l.overlay || count > 0 || Object.hasOwn(CITY.layers?.groups ?? {}, l.group);
+/** Layers that draw something without a feed (simulated cars, clouds, radar, baked lines), so a count of 0 means nothing. */
+export const unfed = (l: Layer) => !!l.overlay || ['traffic', 'clouds', 'radar'].includes(l.id);
+const QKEY = 'lb.quick', QMAX = 6;
+/** The layers pinned as quick switches on the map: the visitor's own pick, else the city's (city.json "layers.quick"). */
+export function quickIds(): string[] { let ids: unknown; try { ids = JSON.parse(localStorage.getItem(QKEY) ?? 'null'); } catch { /* private mode */ } return (Array.isArray(ids) ? ids.filter((x) => typeof x === 'string') : CITY.layers?.quick ?? ['bus', 'air', 'roads', 'radar']).slice(0, QMAX); }
+/** Pins a layer as a quick switch or takes it off; false when there is no room for another. */
+export function pinQuick(id: string): boolean { const q = quickIds(), i = q.indexOf(id); if (i >= 0) q.splice(i, 1); else if (q.length >= QMAX) return false; else q.push(id); try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch { /* ignore */ } return true; }
 const eMap = new Map<string, Layer[]>(), vMap = new Map<string, Layer[]>();
 for (const l of LAYERS) { for (const k of l.kinds ?? []) eMap.set(k, [...(eMap.get(k) ?? []), l]); for (const k of l.events ?? []) vMap.set(k, [...(vMap.get(k) ?? []), l]); }
 const choose = (ls: Layer[] | undefined, src: string) => ls?.find((l) => (!l.sources || l.sources.test(src)) && (!l.notSources || !l.notSources.test(src)));
@@ -58,7 +75,7 @@ const asked = new Set<string>();
 try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); for (const l of LAYERS) if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ }
 export const layer = (id: string) => LAYERS.find((l) => l.id === id)!;
 /** A layer that arrives after start (a baked overlay): placed before the last group, with the choice the visitor saved for it. */
-export function addLayer(l: Layer) { if (LAYERS.some((x) => x.id === l.id)) return; if (l.on) DEFAULT_ON.add(l.id); try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ } if (asked.has(l.id)) l.on = true; const i = LAYERS.findIndex((x) => x.group === 'World'); LAYERS.splice(i < 0 ? LAYERS.length : i, 0, l); }
+export function addLayer(l: Layer) { if (LAYERS.some((x) => x.id === l.id)) return; if (l.on) DEFAULT_ON.add(l.id); try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ } if (asked.has(l.id)) l.on = true; let i = LAYERS.map((x) => x.group).lastIndexOf(l.group) + 1; if (!i) { i = LAYERS.findIndex((x) => x.group === 'World'); if (i < 0) i = LAYERS.length; } LAYERS.splice(i, 0, l); }
 export const saveLayers = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(LAYERS.map((l) => [l.id, l.on])))); } catch { /* ignore */ } };
 /** Switches layers on for this visit because a shared link asks for them, without changing what the visitor saved;
  *  a layer that arrives later (a baked overlay) is switched on when it comes. */

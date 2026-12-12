@@ -64,6 +64,8 @@ export interface City {
   /** how numbers and times are written: "us" (the default) is °F, mph, feet and a 12-hour clock with the month first;
    * "metric" is °C, km/h, metres and a 24-hour clock with the day first. The words stay English either way. */
   units?: 'us' | 'metric';
+  /** Optional regional building finish; changes procedural materials, not the measured geometry. */
+  buildingFinish?: 'dutch-brick';
   /** the station whose next departures the film page shows when the 3D city cannot run: the id /api/predictions takes
    * ("eindhoven-centraal") and its name as shown. Left out, that page shows weather and road closures only. */
   departures?: { stop: string; name: string };
@@ -92,6 +94,9 @@ export interface City {
     /** short paragraphs for About, on what else this city has to find */
     more?: string[];
   };
+  /** The Layers panel: `groups` sorts layers under this city's own headings (heading -> layer ids, in order; layers left
+   *  out are listed only while they have something to show), `quick` the layers pinned as switches on the map at first. */
+  layers?: { groups?: Record<string, string[]>; quick?: string[] };
   /** where the code is, for the About panel */
   repo?: string;
   /** who made this city's site: shown as "by <name>" under the title and in About, linked when there is a `url` */
@@ -152,12 +157,15 @@ export function check(c: any, id: string): City {
   try { new Intl.DateTimeFormat('en', { timeZone: c.tz }); } catch { bad(`"tz" is not a time zone name: ${c.tz}`); }
   if (!c.view?.open || !['x', 'z', 'dist', 'az', 'tilt'].every((k) => typeof c.view.open[k] === 'number')) bad('"view.open" needs x, z, dist, az and tilt');
   const web = (v: unknown) => { try { return typeof v === 'string' && new URL(v).protocol === 'https:'; } catch { return false; } };
+  if (c.buildingFinish !== undefined && c.buildingFinish !== 'dutch-brick') bad('"buildingFinish" is "dutch-brick" when set');
   if (c.units !== undefined && c.units !== 'us' && c.units !== 'metric') bad('"units" is "us" or "metric"');
   if (c.departures !== undefined && !(typeof c.departures?.stop === 'string' && /^[\w.-]{1,40}$/.test(c.departures.stop) && typeof c.departures.name === 'string' && c.departures.name)) bad('"departures" needs a "stop" id (letters, digits, dots, dashes) and a "name"');
   if (c.by !== undefined && (typeof c.by?.name !== 'string' || !c.by.name || (c.by.url !== undefined && !web(c.by.url)))) bad('"by" needs a name, and its "url" must be an https address');
   if (c.engineBy !== undefined && !(Array.isArray(c.engineBy) && typeof c.engineBy[0] === 'string' && c.engineBy[0] && web(c.engineBy[1]))) bad('"engineBy" is [name, https address]');
   if (c.lookup !== undefined && !(typeof c.lookup?.label === 'string' && c.lookup.label && web(c.lookup.url) && typeof c.lookup.note === 'string')) bad('"lookup" needs a label, an https "url" and a note');
   if (c.home !== undefined && !web(c.home)) bad('"home" must be an https address');
+  const ids = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string' && /^[\w:-]{1,40}$/.test(x));
+  if (c.layers !== undefined && (typeof c.layers !== 'object' || (c.layers.groups !== undefined && !(typeof c.layers.groups === 'object' && Object.entries(c.layers.groups).every(([g, v]) => g && g.length <= 30 && ids(v)))) || (c.layers.quick !== undefined && !ids(c.layers.quick)))) bad('"layers" may hold "groups" (heading -> list of layer ids) and "quick" (list of layer ids)');
   if (c.repo !== undefined && !web(c.repo)) bad('"repo" must be an https address');
   const n = c.newsletter;
   if (n !== undefined && (!web(n?.action) || typeof n.label !== 'string' || !n.label || (n.tag !== undefined && !/^[a-z0-9-]+$/.test(n.tag)) || (n.credit !== undefined && !(Array.isArray(n.credit) && typeof n.credit[0] === 'string' && web(n.credit[1]))))) bad('"newsletter" needs an https "action" and a "label"; "tag" is lowercase letters, digits and hyphens; "credit" is [text, https address]');
