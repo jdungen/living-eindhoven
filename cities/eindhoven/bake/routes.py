@@ -43,15 +43,15 @@ node["rhn_ref"]({BOX});out;
 node["rcn_ref"]({BOX});out;"""
 
 LAYERS = [
-    dict(id='trails', name='Long-distance walking trails', color='#d9472b', group='Nature', note='OSM'),
-    dict(id='walknodes', name='Walking node network', color='#3f9a5a', group='Nature', note='OSM'),
-    dict(id='walklocal', name='Local walks', color='#8a6fc9', group='Nature', note='OSM'),
-    dict(id='horse', name='Horse riding routes', color='#a8642f', group='Nature', note='OSM'),
-    dict(id='bridleways', name='Bridleways', color='#d9a23f', group='Nature', note='OSM'),
-    dict(id='cyclenodes', name='Cycle node network', color='#2f7fd1', group='Nature', note='OSM'),
-    dict(id='lf', name='Long-distance cycle routes (LF)', color='#e0389a', group='Nature', note='OSM'),
-    dict(id='cyclelocal', name='Signposted cycle routes', color='#16a3a3', group='Nature', note='OSM'),
-    dict(id='mtb', name='Mountain bike routes', color='#7a4a22', group='Nature', note='OSM'),
+    dict(id='trails', name='Long-distance walking trails', color='#d9472b', group='Routes', note='OSM'),
+    dict(id='walknodes', name='Walking node network', color='#3f9a5a', group='Routes', note='OSM'),
+    dict(id='walklocal', name='Local walks', color='#8a6fc9', group='Routes', note='OSM'),
+    dict(id='horse', name='Horse riding routes', color='#a8642f', group='Routes', note='OSM'),
+    dict(id='bridleways', name='Bridleways', color='#d9a23f', group='Routes', note='OSM'),
+    dict(id='cyclenodes', name='Cycle node network', color='#2f7fd1', group='Routes', note='OSM'),
+    dict(id='lf', name='Long-distance cycle routes (LF)', color='#e0389a', group='Routes', note='OSM'),
+    dict(id='cyclelocal', name='Signposted cycle routes', color='#16a3a3', group='Routes', note='OSM'),
+    dict(id='mtb', name='Mountain bike routes', color='#7a4a22', group='Routes', note='OSM'),
 ]
 TOL = 3.0          # metres a simplified line may stray from the mapped one
 
