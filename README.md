@@ -84,6 +84,10 @@ and several GB of disk.
 Drag to pan, right-drag to turn and tilt, scroll to zoom. On touch, pinch and twist. Click anything; double-click a vehicle to ride along.
 `/` search · `L` layers · `P` places · `T` time and playback · `U` underground · `M` ambient · `H` hide interface · `?` about
 
+The address bar is a link to what you see: the camera, the thing you clicked (a road closure, a bus, a building)
+and any layer you switched on. Whoever opens it lands on the same view with the same card open. A thing that has
+since stopped reporting gives a short note instead. The format is in [web/src/ui/share.ts](web/src/ui/share.ts).
+
 ## How it is built
 
 Everything about Eindhoven is in [cities/eindhoven/](cities/eindhoven/): the city's settings and texts in `city.json`,
