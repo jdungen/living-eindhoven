@@ -64,6 +64,8 @@ export interface City {
   /** how numbers and times are written: "us" (the default) is °F, mph, feet and a 12-hour clock with the month first;
    * "metric" is °C, km/h, metres and a 24-hour clock with the day first. The words stay English either way. */
   units?: 'us' | 'metric';
+  /** Optional regional building finish; changes procedural materials, not the measured geometry. */
+  buildingFinish?: 'dutch-brick';
   /** the station whose next departures the film page shows when the 3D city cannot run: the id /api/predictions takes
    * ("eindhoven-centraal") and its name as shown. Left out, that page shows weather and road closures only. */
   departures?: { stop: string; name: string };
@@ -152,6 +154,7 @@ export function check(c: any, id: string): City {
   try { new Intl.DateTimeFormat('en', { timeZone: c.tz }); } catch { bad(`"tz" is not a time zone name: ${c.tz}`); }
   if (!c.view?.open || !['x', 'z', 'dist', 'az', 'tilt'].every((k) => typeof c.view.open[k] === 'number')) bad('"view.open" needs x, z, dist, az and tilt');
   const web = (v: unknown) => { try { return typeof v === 'string' && new URL(v).protocol === 'https:'; } catch { return false; } };
+  if (c.buildingFinish !== undefined && c.buildingFinish !== 'dutch-brick') bad('"buildingFinish" is "dutch-brick" when set');
   if (c.units !== undefined && c.units !== 'us' && c.units !== 'metric') bad('"units" is "us" or "metric"');
   if (c.departures !== undefined && !(typeof c.departures?.stop === 'string' && /^[\w.-]{1,40}$/.test(c.departures.stop) && typeof c.departures.name === 'string' && c.departures.name)) bad('"departures" needs a "stop" id (letters, digits, dots, dashes) and a "name"');
   if (c.by !== undefined && (typeof c.by?.name !== 'string' || !c.by.name || (c.by.url !== undefined && !web(c.by.url)))) bad('"by" needs a name, and its "url" must be an https address');

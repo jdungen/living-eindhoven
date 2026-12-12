@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
+import { CITY } from '../../../shared/city.ts';
 
 const VERT = COMMON_VERT + /* glsl */ `
 attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL;
@@ -31,19 +32,59 @@ void main(){
   if(tint==9){ wall=vec3(.84,.84,.82); roof=vec3(.80,.80,.78); }
   wall=mix(vec3(dot(wall,vec3(.333))),wall,.92); wall*=.92+.18*r3;
   float up=N.y, spec=0.; vec3 alb; vec3 emit=vec3(0.); float ao=1.;
+  #ifdef DUTCH_BRICK
+  bool lowBrick=tint==0&&(st==1||st==2)&&H>4.5&&H<18.;
+  if(lowBrick){
+    // A soft street-scale bias plus the baked building seed: related colours next door without a repeating row.
+    float district=noise(vW.xz*.011);
+    vec3 brick=pick(vec3(.39,.205,.157),vec3(.50,.29,.206),vec3(.45,.27,.194),vec3(.62,.44,.29),r2);
+    wall=mix(brick,vec3(.468,.287,.209),.40)*mix(.92,1.08,district);
+    // Only on measured sloped faces. Real roof colours aren't supplied by the tiles.
+    float red=(1.-smoothstep(.85,.96,up))*smoothstep(.57,.74,r3*.82+district*.18);
+    roof=mix(roof*vec3(.86,.89,.94),mix(vec3(.39,.163,.098),vec3(.50,.239,.151),r2),red);
+    ww=mix(2.15,2.85,r2); fh=mix(2.75,3.10,r3); wf=mix(.37,.53,r3); wfh=mix(.46,.59,r2);
+  }
+  #endif
   if(up>.32){ alb=roof*(.9+.2*r3); float pitched=1.-smoothstep(.93,.985,up); alb*=.94+.1*noise(vP.xz*.07+r);
+    #ifdef DUTCH_BRICK
+    if(lowBrick){
+      if(pitched>.5&&px<.22){
+        float slope=max(sqrt(max(0.,1.-up*up)),.2);
+        float row=fract(vP.y/(.34*slope));
+        alb*=1.-.085*(1.-smoothstep(.13,.35,row))*(1.-smoothstep(.07,.22,px));
+      }
+    } else
+    #endif
     if(pitched>.5&&px<.5) alb*=.93+.09*step(.5,fract(vP.y*3.2));
     if(pitched<.5&&st!=0&&st!=8){ float g=h21(floor(vP.xz/5.)+r*91.); alb=mix(alb,alb*.72,step(.94,g)*smoothstep(3.,.8,px)); } ao=1.;
   } else {
     ${'' /* the facade tangent comes from a quantized bearing, so windows hold still however noisy the derivative normal is */}
     float th=floor(atan(N.x,-N.z)*162.97466+.5)/162.97466; vec2 tq=vec2(cos(th),sin(th)); float u=dot(vP.xz,tq); float v=vH; alb=wall;
     float win=0., lum=0., id=0.; float top=step(v,H-.5);
+    #ifdef DUTCH_BRICK
+    if(lowBrick&&px<.10){
+      // A restrained running bond. Fade it before mortar joints become sub-pixel shimmer.
+      float brickRow=v/.079, brickCol=u/.217+.5*mod(floor(brickRow),2.);
+      float mortar=1.-smoothstep(.02,.13,min(fract(brickRow),fract(brickCol)));
+      alb*=mix(1.,.945+.12*mortar,1.-smoothstep(.027,.10,px));
+    }
+    #endif
     if(wf>.01&&v>0.){
-      float fu=u/ww, fv=v/fh; vec2 ce=floor(vec2(fu,fv)); vec2 fr=fract(vec2(fu,fv))-.5; float ax=px/ww, ay=px/fh; float lod=smoothstep(.95,.34,max(ax,ay*.8)), lodF=smoothstep(1.25,.5,ay);
-      float wx=smoothstep(wf*.5+ax*.5,wf*.5-ax*.5,abs(fr.x)), wy=smoothstep(wfh*.5+ay*.5,wfh*.5-ay*.5,abs(fr.y-.04)); if(st==5&&r2<.4) wx=1.; if(st==4&&r2>.6) wx=1.;
+      float fu=u/ww, fv=v/fh; vec2 ce=floor(vec2(fu,fv)); vec2 fr=fract(vec2(fu,fv))-.5; float ax=px/ww, ay=px/fh; float lod=1.-smoothstep(.34,.95,max(ax,ay*.8)), lodF=1.-smoothstep(.5,1.25,ay);
+      float dx=abs(fr.x), dy=abs(fr.y-.04);
+      float wx=1.-smoothstep(wf*.5-ax*.5,wf*.5+ax*.5,dx), wy=1.-smoothstep(wfh*.5-ay*.5,wfh*.5+ay*.5,dy);
+      if(st==5&&r2<.4) wx=1.; if(st==4&&r2>.6) wx=1.;
       ${'' /* too far to resolve windows, a facade still shows its floors as bands of glazing */}
       win=mix(mix(wf*wfh*.92,wy*wf*.96,lodF),wx*wy,lod)*top; id=h21(ce+vec2(r*311.,floor(th*20.)));
       vec3 gl=mix(vec3(.13,.15,.17),vec3(.26,.31,.35),r3); alb=mix(alb,mix(gl,wall*.55,glass*.35),win*(.86));
+      #ifdef DUTCH_BRICK
+      if(lowBrick&&px<.35){
+        float frameX=1.-smoothstep(wf*.5+.027-ax*.5,wf*.5+.027+ax*.5,dx);
+        float frameY=1.-smoothstep(wfh*.5+.018-ay*.5,wfh*.5+.018+ay*.5,dy);
+        vec3 frame=pick(vec3(.59,.57,.51),vec3(.66,.62,.53),vec3(.25,.29,.26),vec3(.37,.34,.30),r2);
+        alb=mix(alb,frame,max(0.,frameX*frameY-wx*wy)*top*(1.-smoothstep(.10,.35,px))*.72);
+      }
+      #endif
       if(st!=5&&px<.45&&lod>.5) alb*=1.-.18*smoothstep(wf*.5+.06,wf*.5,abs(fr.x))*smoothstep(wfh*.5+.02,wfh*.5+.10,-(fr.y-.04)+.02)*(1.-win);
       ${'' /* who is awake: homes peak in the evening, offices in the day with a sparse late floor */}
       float hr=uHour, home=smoothstep(16.,19.5,hr)*(1.-smoothstep(21.8,25.,hr))+(1.-smoothstep(0.,1.2,hr))*.28+smoothstep(5.2,7.,hr)*(1.-smoothstep(7.5,9.5,hr))*.6, off=smoothstep(6.,8.5,hr)*(1.-smoothstep(17.5,21.5,hr))+.11;
@@ -52,7 +93,17 @@ void main(){
       float fl=h21(vec2(ce.y,r*97.)); float oc=office?occ*(.25+1.15*step(.45,fl)*fl)*(.45+.75*r3):occ*(.5+r3); float on=step(id,oc); float flick=h21(ce+r*13.);
       vec3 lc=office?mix(vec3(1.,.83,.60),vec3(.80,.89,1.),step(.62,h21(vec2(ce.y*.37,r*71.)))*.85):mix(vec3(1.,.58,.26),vec3(1.,.77,.50),flick); if(flick>.965&&!office) lc=vec3(.45,.6,1.);
       float blk=h21(floor(vec2(u/11.,v/(fh*3.)))+r*53.); float Lf=office?step(h21(vec2(ce.y,r*191.)),oc*1.15)*(.3+.6*blk):oc*(.3+1.2*blk*blk);
-      float L=mix(mix(oc*(.25+1.3*blk*blk),Lf,lodF),on*(.35+1.1*flick*flick),lod); lum=win*L*uLamps*(tint==2?.4:1.); emit+=lc*lum*(office?.95:1.05);
+      float L=mix(mix(oc*(.25+1.3*blk*blk),Lf,lodF),on*(.35+1.1*flick*flick),lod);
+      #ifdef DUTCH_BRICK
+      // At the distance where windows merge, let only some bays be lit. Soften the breaks to avoid aliasing.
+      if(office){
+        float bay=1.-smoothstep(.30,.46,abs(fract(u/13.+r2)-.5));
+        float resolved=1.-smoothstep(2.5,6.5,px);
+        float patches=mix(.24,1.,bay*step(.32,blk));
+        L*=mix(.45,mix(.37,patches,resolved),1.-lod)*.78+.22;
+      } else if(lowBrick) L*=.73;
+      #endif
+      lum=win*L*uLamps*(tint==2?.4:1.); emit+=lc*lum*(office?.95:1.05);
       float floorLine=smoothstep(.06,.0,abs(fract(fv)-.02))*lod; if(st==4||st==3||st==9) alb*=1.-.1*floorLine;
       ${'' /* ground-floor glow for shops */}
       if((st==1||st==3||st==9||st==5)&&v<4.&&r3>.45) emit+=vec3(1.,.78,.5)*uLamps*.3*smoothstep(.2,1.,v)*(h21(vec2(floor(u/7.),r*31.))>.45?1.:.1)*(1.-smoothstep(1.5,6.,px)*.6);
@@ -80,7 +131,7 @@ void main(){
   gl_FragColor=vec4(fog(c,vW,cameraPosition),1.);
 }`;
 export function buildingMaterial(far: boolean) {
-  return new THREE.ShaderMaterial({ uniforms: { ...U, uMode: { value: far ? 2 : 0 }, uMaskLo: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+  return new THREE.ShaderMaterial({ defines: CITY.buildingFinish === 'dutch-brick' ? { DUTCH_BRICK: 1 } : {}, uniforms: { ...U, uMode: { value: far ? 2 : 0 }, uMaskLo: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
 }
 
 /** Depth-only material used by the shadow pass for static meshes. */
