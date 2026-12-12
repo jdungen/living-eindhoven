@@ -147,7 +147,9 @@ export function fromPermits(list: Granted[], where: (lat: number, lon: number, c
   for (const f of list) {
     if (f.applied || !Number.isFinite(f.lat)) continue;
     // one event can be published twice (a corrected or second notice under a new number): same name and town, dates overlapping
-    if (seen.some((o) => nm(o.name) === nm(f.name) && o.town === f.town && o.start < f.end && f.start < o.end)) continue;
+    const near = (o: Granted) => Math.abs(o.lat - f.lat) < 0.004 && Math.abs(o.lon - f.lon) < 0.006;   // about 400 m
+    const alike = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 8 && (a.includes(b) || b.includes(a)));
+    if (seen.some((o) => alike(nm(o.name), nm(f.name)) && (o.town === f.town || near(o)) && o.start < f.end && f.start < o.end)) continue;
     seen.push(f);
     const at = where(f.lat, f.lon, f.town); if (!at) continue;
     const cats = PERMIT_CATS.filter(([r]) => r.test(f.name)).map(([, c]) => c);
