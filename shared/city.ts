@@ -26,7 +26,7 @@ export interface City {
   /** where ships are followed: [south, west, north, east]. Left out, the bounds are used. */
   sea?: [number, number, number, number];
   /** where aircraft are asked for: a point and a radius in nautical miles. Left out, the centre and 40. */
-  air?: { lat: number; lon: number; nm: number };
+  air?: { lat: number; lon: number; nm: number; /** show military aircraft (they are public ADS-B; hidden unless true) */ military?: boolean };
   /** the main airport, for runway use and for telling an arrival from an overflight */
   airport?: {
     icao: string; iata: string; name: string; lat: number; lon: number;

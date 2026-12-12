@@ -21,12 +21,15 @@ const CALL = /^(MEDFLT|MEDEVAC|MEDIC|MDFLT|LIFE|LFLT|LN\d|BMF|MMF|DHART|DHRT|POL
 const HELI = /^(A109|A119|A139|A149|A169|A189|ALO[23]|AS3[235B]|AS50|AS55|AS65|B06|B06T|B105|B212|B222|B230|B407|B412|B427|B429|B430|B47[GJ]|B505|BK17|CDUS|CH47|EC\d\d|EN28|EN48|EXPL|G2CA|GAZL|H47|H500|H60|H64|HU50|K126|KMAX|LAMA|LYNX|MD52|MD60|NH90|PUMA|R22|R44|R66|S61|S64|S65|S70|S76|S92|UH1|UH1Y|V22)$/;
 export const isHeli = (a: Ac) => a.category === 'A7' || (!!a.t && HELI.test(a.t));
 
-/** Why this aircraft must not be shown, or undefined if it may be. Bits: 1 military, 4 PIA, 8 LADD. */
-export function withhold(a: Ac): string | undefined {
-  if ((a.dbFlags ?? 0) & (1 | 4 | 8)) return 'flag';
+/** Military by the database flag (bit 1) or, since not every record carries the flag, the US military address block. */
+export const isMilitary = (a: Ac) => !!((a.dbFlags ?? 0) & 1) || (parseInt(a.hex, 16) >= 0xadf7c8 && parseInt(a.hex, 16) <= 0xafffff);
+
+/** Why this aircraft must not be shown, or undefined if it may be. Bits: 1 military, 4 PIA, 8 LADD.
+ *  Military aircraft are withheld unless the city chooses to show them (city.json air.military); PIA and LADD always are. */
+export function withhold(a: Ac, opt: { military?: boolean } = {}): string | undefined {
+  if ((a.dbFlags ?? 0) & (4 | 8)) return 'flag';
   if (a.hex.startsWith('~') || a.type?.startsWith('tisb_other') || a.type?.startsWith('tisb_track')) return 'anonymous';
-  // US military block; not every record carries the flag
-  if (parseInt(a.hex, 16) >= 0xadf7c8 && parseInt(a.hex, 16) <= 0xafffff) return 'military';
+  if (isMilitary(a)) return opt.military ? undefined : 'military';
   if (a.category?.startsWith('C')) return 'surface';
   const own = a.ownOp ?? '', call = a.flight?.trim() ?? '';
   if (GOV.test(own)) return 'government';
