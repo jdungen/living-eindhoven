@@ -78,7 +78,7 @@ whatson.mapOn = () => !!LAYERS.find((l) => l.id === 'whatson')?.on;
 whatson.onChange = () => { const n = '#' + linkNow(); if (n !== location.hash && boot.classList.contains('out') && !wanted) history.replaceState(null, '', n); };
 void whatson.load().then((ok) => {
   if (!ok) return;
-  addLayer({ id: 'whatson', name: 'Agenda', group: 'City life', on: true, icon: 'flag', color: '#e9c98c', far: 99, note: 'next 30 days' }); app.layersShown();
+  addLayer({ id: 'whatson', name: 'Agenda', group: 'City life', on: false, icon: 'flag', color: '#e9c98c', far: 99, note: 'next 30 days' }); app.layersShown();
   const rail = document.querySelector('.rail'), btn = h('button', { class: 'ib', id: 'b-whatson', title: "What's on", 'aria-label': "What's on", onclick: () => { const on = !whatson.shown; whatson.toggle(on); const l = LAYERS.find((x) => x.id === 'whatson'); if (on && l && !l.on) { l.on = true; saveLayers(); app.layersShown(); } btn.classList.toggle('on', on); } }, ICON_SVG());
   rail?.insertBefore(btn, document.getElementById('b-settings')); rail?.parentElement?.append(whatson.box); document.body.insertBefore(whatson.marks, document.getElementById('ui'));
   const sync = whatson.toggle.bind(whatson); whatson.toggle = (on?: boolean) => { sync(on); btn.classList.toggle('on', whatson.shown); };
