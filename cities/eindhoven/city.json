@@ -268,7 +268,14 @@
   "text": {
     "bikeshare": "Shared bikes and scooters",
     "layers": {
-      "bikes": "Shared bikes and scooters"
+      "bikes": "Shared bikes and scooters",
+      "commuter": "Trains",
+      "bus": "Buses",
+      "sea": "Boats",
+      "construction": "Road works",
+      "community": "Markets & local events",
+      "air-sensors": "Air quality & weather stations",
+      "infra": "Satellites & radio"
     },
     "picture": "Eindhoven's centre and station as a 3D miniature, with the village of Oirschot to the north-west",
     "searchHint": "Try “Evoluon”, “Strijp”, “Oirschot”, “Helmond”, “401” or “Intercity”.",
@@ -394,5 +401,47 @@
     "label": "Look up WOZ value",
     "url": "https://www.wozwaardeloket.nl/",
     "note": "Address copied: paste it in the search box of the WOZ-waardeloket"
+  },
+  "layers": {
+    "groups": {
+      "Getting around": [
+        "bus",
+        "commuter",
+        "air",
+        "bikes",
+        "sea",
+        "traffic"
+      ],
+      "Roads": [
+        "roads",
+        "construction",
+        "crashes"
+      ],
+      "Weather & sky": [
+        "radar",
+        "clouds",
+        "weatheralerts",
+        "air-sensors",
+        "sky",
+        "drones",
+        "exercises"
+      ],
+      "What's on": [
+        "stage",
+        "sports",
+        "community"
+      ],
+      "Routes": [],
+      "More": [
+        "infra"
+      ]
+    },
+    "quick": [
+      "bus",
+      "commuter",
+      "air",
+      "roads",
+      "radar"
+    ]
   }
 }

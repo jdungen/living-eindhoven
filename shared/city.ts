@@ -94,6 +94,9 @@ export interface City {
     /** short paragraphs for About, on what else this city has to find */
     more?: string[];
   };
+  /** The Layers panel: `groups` sorts layers under this city's own headings (heading -> layer ids, in order; layers left
+   *  out are listed only while they have something to show), `quick` the layers pinned as switches on the map at first. */
+  layers?: { groups?: Record<string, string[]>; quick?: string[] };
   /** where the code is, for the About panel */
   repo?: string;
   /** who made this city's site: shown as "by <name>" under the title and in About, linked when there is a `url` */
@@ -161,6 +164,8 @@ export function check(c: any, id: string): City {
   if (c.engineBy !== undefined && !(Array.isArray(c.engineBy) && typeof c.engineBy[0] === 'string' && c.engineBy[0] && web(c.engineBy[1]))) bad('"engineBy" is [name, https address]');
   if (c.lookup !== undefined && !(typeof c.lookup?.label === 'string' && c.lookup.label && web(c.lookup.url) && typeof c.lookup.note === 'string')) bad('"lookup" needs a label, an https "url" and a note');
   if (c.home !== undefined && !web(c.home)) bad('"home" must be an https address');
+  const ids = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string' && /^[\w:-]{1,40}$/.test(x));
+  if (c.layers !== undefined && (typeof c.layers !== 'object' || (c.layers.groups !== undefined && !(typeof c.layers.groups === 'object' && Object.entries(c.layers.groups).every(([g, v]) => g && g.length <= 30 && ids(v)))) || (c.layers.quick !== undefined && !ids(c.layers.quick)))) bad('"layers" may hold "groups" (heading -> list of layer ids) and "quick" (list of layer ids)');
   if (c.repo !== undefined && !web(c.repo)) bad('"repo" must be an https address');
   const n = c.newsletter;
   if (n !== undefined && (!web(n?.action) || typeof n.label !== 'string' || !n.label || (n.tag !== undefined && !/^[a-z0-9-]+$/.test(n.tag)) || (n.credit !== undefined && !(Array.isArray(n.credit) && typeof n.credit[0] === 'string' && web(n.credit[1]))))) bad('"newsletter" needs an https "action" and a "label"; "tag" is lowercase letters, digits and hyphens; "credit" is [text, https address]');
