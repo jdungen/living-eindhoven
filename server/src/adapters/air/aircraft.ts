@@ -1,6 +1,6 @@
 import { defineAdapter, distM, FT, HttpError, MPS_PER_KNOT, ts, type AdapterContext } from '../../core/adapter.ts';
 import { inBounds, type Entity } from '../../../../shared/model.ts';
-import { AIRLINE, CARRIERS, isHeli, privateId, withhold, type Ac } from './_privacy.ts';
+import { AIRLINE, CARRIERS, isHeli, isMilitary, privateId, withhold, type Ac } from './_privacy.ts';
 import { airlineName, route, warm } from './_routes.ts';
 import { AIRPORT, classify, RunwayLog } from './_runways.ts';
 import { CITY } from '../../../../shared/city.ts';
@@ -12,6 +12,8 @@ const FI = `https://opendata.adsb.fi/api/v3/lat/${AT.lat}/lon/${AT.lon}/dist/${A
 const LOL_EVERY = { keyless: 175e3, keyed: 90e3 };
 /** GPS height minus sea-level height here (geoid undulation, metres). Left out of city.json, heights can be a few tens of metres off. */
 const GEOID = AIRPORT?.geoidM ?? 0;
+/** whether this city shows military aircraft (public ADS-B, but the engine hides them unless asked) */
+const MIL = { military: !!CITY.air?.military };
 
 const st = { fiAfter: 0, fiFails: 0, lolAfter: 0, lolAt: 0, fiError: undefined as unknown };
 const log = new RunwayLog();
@@ -99,9 +101,11 @@ export default defineAdapter({
       if (a.lat == null || a.lon == null) continue;
       const ground = a.alt_baro === 'ground', age = a.seen_pos ?? 0;
       if (age > (ground ? 120 : 60)) continue;
-      if (via === 'adsb.lol' ? withhold(a) || !(cleared.has(a.hex) || CARRIERS.has(a.flight?.slice(0, 3) ?? '') && AIRLINE.test(a.flight?.trim() ?? '')) : withhold(a)) { withheld++; cleared.delete(a.hex); continue; }
+      const mil = MIL.military && isMilitary(a);
+      if (via === 'adsb.lol' ? withhold(a, MIL) || !(mil || cleared.has(a.hex) || CARRIERS.has(a.flight?.slice(0, 3) ?? '') && AIRLINE.test(a.flight?.trim() ?? '')) : withhold(a, MIL)) { withheld++; cleared.delete(a.hex); continue; }
       if (via === 'adsb.fi') cleared.set(a.hex, t0);
-      const t = now - age * 1000, call = a.flight?.trim() || undefined, airline = call && AIRLINE.test(call) ? call : undefined;
+      // a military callsign (RCH123, NATO01) looks like an airline's but has no timetable: shown as it is
+      const t = now - age * 1000, call = a.flight?.trim() || undefined, airline = !mil && call && AIRLINE.test(call) ? call : undefined;
       const alt = ground ? (AIRPORT && distM(a.lat, a.lon, AIRPORT.lat, AIRPORT.lon) < 4000 ? AIRPORT.groundM ?? 0 : undefined)
         : a.alt_geom != null ? Math.max(0, a.alt_geom * FT - GEOID)
         : typeof a.alt_baro === 'number' ? Math.max(0, a.alt_baro * FT + (qnh - 1013.25) * 8.23) : undefined;
@@ -117,13 +121,13 @@ export default defineAdapter({
       const leg = airline ? route(airline, a.lat, a.lon, rw?.op) : undefined, name = airline && airlineName(airline);
       const typeName = a.desc ? typeTitle(a.desc) : undefined;
       out.push({
-        id: 'aircraft:' + (airline ? a.hex : privateId(a.hex)), kind: heli ? 'helicopter' : 'aircraft', source: 'aircraft', basis: 'observed',
+        id: 'aircraft:' + (airline || mil ? a.hex : privateId(a.hex)), kind: heli ? 'helicopter' : 'aircraft', source: 'aircraft', basis: 'observed',
         // a registration used as a callsign identifies its owner, so private aircraft are described by type only
-        label: airline ? (name ? `${name} ${AIRLINE.exec(airline)![2]}` : airline) : typeName ?? a.t ?? (heli ? 'Helicopter' : 'Private aircraft'),
+        label: mil ? call ?? `Military ${typeName ?? a.t ?? (heli ? 'helicopter' : 'aircraft')}` : airline ? (name ? `${name} ${AIRLINE.exec(airline)![2]}` : airline) : typeName ?? a.t ?? (heli ? 'Helicopter' : 'Private aircraft'),
         lat: a.lat, lon: a.lon, alt: alt == null ? undefined : Math.round(alt), heading: heading ?? undefined, speed: gs == null ? undefined : +gs.toFixed(1), t,
         expires: t0 + (via === 'adsb.fi' ? 60e3 : 200e3),
         props: {
-          callsign: airline, type: a.t, typeName, category: a.category, onGround: ground || undefined, vr: vr == null ? undefined : +vr.toFixed(1),
+          callsign: airline ?? (mil ? call : undefined), military: mil || undefined, color: mil ? '#5f6b3a' : undefined, type: a.t, typeName, category: a.category, onGround: ground || undefined, vr: vr == null ? undefined : +vr.toFixed(1),
           squawk: a.squawk, airline: name, from: leg?.from, to: leg?.to, routeBasis: leg ? 'scheduled' : undefined,
           runway: rw?.rwy, phase: rw ? (rw.op === 'arr' ? `Landing runway ${rw.rwy}` : `Departing runway ${rw.rwy}`) : undefined, via,
         },

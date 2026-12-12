@@ -41,8 +41,8 @@ De tegels bevatten OpenStreetMap- en Overture-gegevens en vallen daarom onder de
 | What's on, aanvulling (alleen met `TICKETMASTER_API_KEY`) | [Ticketmaster Discovery API](https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/), elke 6 uur | Gratis sleutel; volgens de voorwaarden mag je de gegevens alleen een redelijke tijd bewaren en moet je naar Ticketmaster linken. Alleen kaartverkoop via Ticketmaster, dus geen vervanging van de lokale agenda's. |
 | Militaire oefeningen | Besluiten van de Militaire Luchtvaart Autoriteit in de [Staatscourant](https://zoek.officielebekendmakingen.nl/), via de SRU-zoekdienst van overheid.nl | Overheidspublicaties, geen auteursrecht (Auteurswet art. 11). Alleen aangekondigde gebieden en tijden; routinetraining boven de Oirschotse Heide (laagvlieggebied GLV 5) wordt niet aangekondigd en staat er als vast gebied. Militaire toestellen zelf blijven verborgen. |
 | Dronezones (CTR's en andere luchtruimgebieden) | Luchtruimgegevens van [LVNL](https://geoportaal.lvnl.nl/maps/f70d761a86654aea8a7f1764c83d183a) (Airspaces_data), elke dag opgehaald | CC BY 4.0, vermelding "Air Traffic Control the Netherlands". Alleen de buitengrenzen zoals in de eAIP; geen NOTAM's. Individuele drone-ontheffingen zijn geen open data (ILT en Defensie publiceren ze niet). De PDOK-set "Drone no-fly zones" is op 30-6-2026 door LVNL uit productie genomen. DJI FlySafe heeft geen open licentie of openbare API en wordt niet gebruikt. |
-| Vliegtuigen | [adsb.lol](https://adsb.lol/) | ODbL 1.0 |
-| Vliegtuigen (alternatief) | [adsb.fi](https://adsb.fi/) | Alleen persoonlijk, niet-commercieel gebruik, met vermelding en link |
+| Vliegtuigen | [adsb.fi](https://adsb.fi/) | Alleen persoonlijk, niet-commercieel gebruik, met vermelding en link |
+| Vliegtuigen (reserve, met sleutel) | [adsb.lol](https://adsb.lol/) | ODbL 1.0 |
 | Weer | [Open-Meteo](https://open-meteo.com/) | CC BY 4.0; de gratis API is alleen voor niet-commercieel gebruik |
 | Regen per plek (alleen met `KNMI_API_KEY`) | [KNMI](https://www.knmi.nl/), neerslagradar, dataset [nl_rdr_data_rtcor_5m](https://dataplatform.knmi.nl/dataset/nl-rdr-data-rtcor-5m-1-0) (met regenmeters gecorrigeerde 5-minutensommen, 1 km, elke 5 minuten) | CC BY 4.0. Verschillen kleiner dan ongeveer een kilometer zitten niet in de data |
 | Gemeten weer (alleen met `KNMI_API_KEY`) | [KNMI](https://www.knmi.nl/), weerstation Eindhoven Airport en de stations eromheen, dataset [10-minute-in-situ-meteorological-observations](https://dataplatform.knmi.nl/dataset/10-minute-in-situ-meteorological-observations-1-0) | CC BY 4.0. Wat het station niet meet, komt van Open-Meteo |
@@ -77,9 +77,14 @@ vergunningen, en telt dus ook niet als bevestigd uitje. De laag is daarom nooit 
 
 De site noemt zijn maker als persoon, zonder reclame of abonnementen, zodat het een persoonlijk, niet-commercieel project
 blijft (besluit Jan, 10-12-2026: "niet made by vddungenconsultancy maar Jan van den Dungen"). `AIRCRAFT_PROVIDER` in
-[deploy/stack.yml](deploy/stack.yml) staat toch standaard op `adsb.lol` (ODbL). Komt er ooit reclame of promotie op de
-site, dan horen bij het weer (Open-Meteo) en de schepen (Open Waters) een betaald abonnement of een afspraak, of gaan
-die bronnen uit met `DISABLE_ADAPTERS`: hun gratis toegang is alleen voor niet-commercieel gebruik.
+[deploy/stack.yml](deploy/stack.yml) staat sinds 12-12-2026 standaard op `adsb.fi` (keuze Jan: ook privé-, zaken- en
+militaire toestellen; adsb.lol met sleutel als reserve). Komt er ooit reclame of promotie op de site, dan horen bij het
+weer (Open-Meteo) en de schepen (Open Waters) een betaald abonnement of een afspraak, of gaan die bronnen uit met
+`DISABLE_ADAPTERS`, en moet `AIRCRAFT_PROVIDER` terug naar `adsb.lol`: de gratis toegang van die drie is alleen voor
+niet-commercieel gebruik.
+
+Militaire toestellen worden getoond (`air.military` in city.json; Jan, 12-12-2026: "als die openbaar zijn dan vind ik het
+kunnen"). Het zijn openbare ADS-B-signalen. Toestellen met de vlag PIA of LADD, overheids- en traumahelikopters blijven verborgen.
 De weerwaarschuwingen (KNMI, CC BY 4.0), de luchtkwaliteit (Luchtmeetnet; ILM2 onder CC BY-SA 4.0, dus naamsvermelding en
 gelijk delen van bewerkte gegevens) en de deelvoertuigen (Dashboard Deelmobiliteit) kennen geen verbod op commercieel gebruik.
 

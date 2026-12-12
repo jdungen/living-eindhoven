@@ -33,7 +33,8 @@
   "air": {
     "lat": 51.45,
     "lon": 5.37,
-    "nm": 40
+    "nm": 40,
+    "military": true
   },
   "airport": {
     "icao": "EHEH",
