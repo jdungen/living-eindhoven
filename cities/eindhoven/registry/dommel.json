@@ -1,0 +1,21 @@
+[
+  {
+    "docs": "https://www.dommel.nl/waterdata-openbare-gegevens-over-water",
+    "endpoint": "https://wdedommel.maps.arcgis.com/apps/instant/filtergallery/index.html?appid=7a46aaaa998246c1a63c52562ddc70cc",
+    "id": "groundwater-dommel",
+    "name": "Waterschap De Dommel: waterstanden",
+    "provider": "Waterschap De Dommel (Dommelportaal)",
+    "category": "env",
+    "dataType": "ArcGIS station locations and measured values in m NAP from the linked Dommelportaal charts",
+    "coverage": "Official surface water stations and the water board's own groundwater wells inside the Living Eindhoven map bounds",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "Two catalog requests per six hours; chart requests on selection only, shared cached and globally limited",
+    "updateFrequency": "Catalog: 6 hours. Readings are timestamped by the provider and fetched on demand.",
+    "license": "The water board expressly permits everyone to use these public water data; attributed to Waterschap De Dommel with a link to the original chart.",
+    "class": "near-real-time",
+    "status": "integrated",
+    "limitations": "Raw groundwater readings are unvalidated. Absence and staleness are shown rather than guessed. The upstream chart format is not a documented measurement API; no flood/drought classification or projection. No standard timezone is stated on chart timestamps.",
+    "adapter": "cities/eindhoven/adapters/env/dommel.ts"
+  }
+]
