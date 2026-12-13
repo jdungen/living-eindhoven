@@ -274,6 +274,7 @@
       "bus": "Buses",
       "sea": "Boats",
       "construction": "Road works",
+      "heritage": "Philips-erfgoed",
       "community": "Markets & local events",
       "air-sensors": "Air quality & weather stations",
       "infra": "Satellites & radio"
@@ -433,6 +434,7 @@
         "sports",
         "community"
       ],
+      "Erfgoed": ["heritage"],
       "Routes": [],
       "More": [
         "infra"
