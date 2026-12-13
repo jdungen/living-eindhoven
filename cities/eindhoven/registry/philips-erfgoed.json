@@ -1,0 +1,23 @@
+[
+  {
+    "id": "heritage-eindhoven-philips",
+    "name": "Philips-erfgoed (Rijksmonumentenregister)",
+    "provider": "Rijksdienst voor het Cultureel Erfgoed",
+    "category": "Erfgoed",
+    "docs": "https://www.cultureelerfgoed.nl/onderwerpen/r/rijksmonumentenregister/rijksmonumenten-kaartlagen",
+    "endpoint": "https://data.geo.cultureelerfgoed.nl/openbaar/wfs",
+    "dataType": "Rijksmonumentpunten en registerfeiten, handmatig geselecteerd",
+    "coverage": "Drie Philips-monumenten: Lichttoren, Witte Dame en Klokgebouw",
+    "auth": "Geen",
+    "pricing": "Gratis",
+    "rateLimit": "Geen runtimeverzoeken",
+    "updateFrequency": "Handmatige controle bij wijzigingen",
+    "observedLatency": null,
+    "license": "Rijksmonumentenregister: CC0 1.0; geen foto's of audio overgenomen.",
+    "class": "static",
+    "status": "integrated",
+    "tested": { "at": "2026-12-13", "result": "Drie WFS-puntlocaties en individuele registervermeldingen gecontroleerd." },
+    "limitations": "Een kleine selectie, geen volledige monumentenkaart; locaties zijn punten, geen gebouwcontouren.",
+    "adapter": "cities/eindhoven/adapters/heritage/philips-erfgoed.ts"
+  }
+]

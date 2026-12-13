@@ -1,0 +1,50 @@
+{
+  "tours": [
+    {
+      "id": "philips-erfgoed",
+      "title": "Philips-erfgoed in 3D",
+      "about": "Van de Emmasingel naar Strijp-S. Een virtuele vlucht langs drie rijksmonumenten, geen wandelroute.",
+      "credit": "Rijksdienst voor het Cultureel Erfgoed",
+      "stops": [
+        {
+          "n": "Lichttoren",
+          "lat": 51.4405,
+          "lon": 5.4745,
+          "id": 518717,
+          "registered": "2002-06-24",
+          "place": "Hoek Emmasingel / Mathildelaan",
+          "built": "1921 (gebouw ED)",
+          "oldUse": "Philipsfabriek",
+          "t": "Kijk naar de afgeschuinde hoek waar de toren bovenuit steekt. Dit deel van de Philipsfabriek werd in 1921 gebouwd. Aan de Mathildelaan sluit het aan op een ouder Philipsgebouw uit 1911.",
+          "d": "Hierna blijven we aan de Emmasingel voor de Witte Dame.",
+          "u": "https://monumentenregister.cultureelerfgoed.nl/monumenten/518717"
+        },
+        {
+          "n": "De Witte Dame",
+          "lat": 51.4389,
+          "lon": 5.4743,
+          "id": 518718,
+          "registered": "2002-06-24",
+          "place": "Emmasingel",
+          "built": "1927–1930",
+          "oldUse": "Gloeilampenfabriek",
+          "t": "De Witte Dame is niet in één keer gebouwd. Philips voegde tussen 1927 en 1930 een reeks fabrieksvleugels toe. Kijk hoe ze haaks op elkaar staan. De verbouwing die het complex een nieuwe bestemming gaf, was in 1998 klaar.",
+          "d": "Voor de laatste stop vliegen we naar Strijp-S, langs het spoor.",
+          "u": "https://monumentenregister.cultureelerfgoed.nl/monumenten/518718"
+        },
+        {
+          "n": "Klokgebouw",
+          "lat": 51.4492,
+          "lon": 5.4574,
+          "id": 518769,
+          "registered": "2004-02-16",
+          "place": "Strijp-S",
+          "built": "1928–1929",
+          "oldUse": "Philipsfabriek",
+          "t": "Bij dit fabrieksgebouw aan het spoor valt de hoge kloktoren op. In die opbouw zat ook een waterreservoir. Het gebouw kwam in twee fasen tot stand, in 1928 en 1929.",
+          "u": "https://monumentenregister.cultureelerfgoed.nl/monumenten/518769"
+        }
+      ]
+    }
+  ]
+}

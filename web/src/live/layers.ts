@@ -42,6 +42,7 @@ export const LAYERS: Layer[] = [
   { id: 'safety', name: 'Published safety reports', group: 'City life', on: false, events: ['crime-report', 'fire-report'], icon: 'dot', color: '#7a7f88', far: 30, note: 'historical' },
   { id: 'wildlife', name: 'Wildlife sightings', group: 'Nature', on: false, kinds: ['wildlife'], events: ['wildlife'], icon: 'bird', color: '#5f8f4d', far: 12 },
   { id: 'air-sensors', name: 'Weather & environment sensors', group: 'Nature', on: false, kinds: ['sensor'], events: ['water-quality', 'air-quality', 'earthquake'], icon: 'sensor', color: '#5f9a9a', far: 24, notSources: /count/ },
+  ...(Object.values(CITY.layers?.groups ?? {}).some((ids) => ids.includes('heritage')) ? [{ id: 'heritage', name: 'Heritage', group: 'City life', on: false, kinds: ['place'], sources: /^heritage-/, icon: 'art', color: '#b88a4d', far: 6 } satisfies Layer] : []),
   { id: 'infra', name: 'Internet & radio', group: 'World', on: false, kinds: ['radio', 'satellite', 'place', 'other'], events: ['other'], icon: 'sensor', color: '#7a6fb0', far: 24, sources: /./ },
 ];
 // a city may call a layer by its own name: city.json text.layers, by layer id

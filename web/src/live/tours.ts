@@ -1,19 +1,50 @@
 import * as THREE from 'three';
+import { toX, toZ } from '../../../shared/geo.ts';
+import { inBounds } from '../../../shared/model.ts';
 
 /**
- * Guided tours a city may bake beside its tiles: /city/tours/tours.json. A tour is a list of stops, each with a place,
- * its text, and perhaps a recording and a picture, which stay with their maker and reach the page through the server
- * (/city/tours/audio/<tour>/<stop>.mp3 and /city/tours/img/<tour>/<stop>.jpg). While a tour runs, its route is drawn
- * from stop to stop over the city.
+ * Guided tours: baked /city/tours/tours.json in scene coordinates, or city-static /tours/tours.json using WGS84
+ * lat/lon so a short textual tour ships without rebaking tiles. Optional baked recordings and pictures stay with
+ * their maker and reach the page via /city/tours/audio and /city/tours/img.
  */
 export interface TourStop { /** name */ n: string; x: number; z: number; /** what to know */ t: string; /** the way to the next stop */ d?: string | null; /** has narration */ a?: string | null; /** more to read */ u?: string | null; /** picture: address, description, credit */ i?: [string, string, string] | null }
 export interface Tour { id: string; title: string; about: string; minutes?: number[] | null; credit: string; stops: TourStop[] }
+type LocalStop = Pick<TourStop, 'n' | 't' | 'd' | 'u'> & { lat: number; lon: number };
+type LocalTour = Omit<Tour, 'stops'> & { stops: LocalStop[] };
+
+async function readTours<T>(path: string): Promise<T[]> {
+  try {
+    const r = await fetch(path, { priority: 'low' });
+    if (r.ok) {
+      const d = await r.json() as { tours?: T[] } | null;
+      if (Array.isArray(d?.tours)) return d.tours;
+    }
+  } catch { /* a city can have neither kind of tour */ }
+  return [];
+}
+
+function locateTour(t: LocalTour): Tour | null {
+  if (!t || !/^[a-z0-9-]{1,60}$/.test(t.id) || typeof t.title !== 'string' || typeof t.credit !== 'string' || !Array.isArray(t.stops) || !t.stops.length) return null;
+  const stops: TourStop[] = [];
+  for (const s of t.stops) {
+    if (!s || typeof s.n !== 'string' || typeof s.t !== 'string' || !inBounds(s.lat, s.lon)) return null;
+    stops.push({ n: s.n, x: toX(s.lon), z: toZ(s.lat), t: s.t, d: typeof s.d === 'string' ? s.d : null, u: typeof s.u === 'string' ? s.u : null });
+  }
+  return { id: t.id, title: t.title, about: t.about, credit: t.credit, stops };
+}
 
 export class Tours {
   tours: Tour[] = []; current: Tour | null = null; at = 0; private line: THREE.Object3D | null = null;
   constructor(private scene: THREE.Scene, private height: (x: number, z: number) => number) {}
 
-  async load() { try { const r = await fetch('/city/tours/tours.json', { priority: 'low' }); if (r.ok) this.tours = ((await r.json()) as { tours: Tour[] }).tours; } catch { /* a city without them */ } return this.tours.length > 0; }
+  async load() {
+    const [bundled, baked] = await Promise.all([readTours<LocalTour>('/tours/tours.json'), readTours<Tour>('/city/tours/tours.json')]);
+    const combined = new Map<string, Tour>();
+    for (const t of bundled.map(locateTour)) if (t) combined.set(t.id, t);
+    for (const t of baked) if (t?.stops?.length && !combined.has(t.id)) combined.set(t.id, t);
+    this.tours = [...combined.values()];
+    return this.tours.length > 0;
+  }
   audio(t: Tour, i: number) { return t.stops[i]?.a ? `/city/tours/audio/${t.id}/${i}.mp3` : null; }
   image(t: Tour, i: number) { return t.stops[i]?.i ? `/city/tours/img/${t.id}/${i}.jpg` : null; }
 
