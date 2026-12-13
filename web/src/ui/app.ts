@@ -1,3 +1,4 @@
+import { DOT_NL, RDW_PARKING, freshMobilityStatus } from '../../../shared/mobility.ts';
 import type { CityEvent, Entity, Observation, SourceHealth, SourceRecord } from '../../../shared/model.ts';
 import { MOVING } from '../../../shared/model.ts';
 import { toLat, toLon, toX, toZ } from '../../../shared/geo.ts';
@@ -97,6 +98,23 @@ export class App {
     if (air) { kick = p.typeName ?? p.type ?? (e.kind === 'helicopter' ? 'Helicopter' : 'Aircraft'); rows.push(p.from || p.to ? this.row('Route', [p.from, p.to].filter(Boolean).join(' → ')) : null, this.row('Altitude', p.onGround ? 'On the ground' : e.alt != null ? `${altitude(e.alt)}${p.vr > 1.5 ? ', climbing' : p.vr < -1.5 ? ', descending' : ''}` : null), this.row('Speed', e.speed ? airSpeed(e.speed) : null), this.row('Heading', e.heading != null ? COMP(e.heading) : null), this.row('Callsign', p.callsign !== title ? p.callsign : null), p.military ? this.row('Operator', 'Military') : null); }
     else if (e.kind === 'vessel') { kick = p.class ? `${p.class[0].toUpperCase()}${p.class.slice(1)} vessel` : 'Vessel'; rows.push(this.row('Status', p.status), this.row('Destination', p.dest), this.row('Speed', e.speed != null ? boatSpeed(e.speed) : null), this.row('Length', p.length ? `${Math.round(p.length)} m` : null)); }
     else if (mv) { kick = ({ subway: 'Subway', lightrail: 'Trolley', commuter: 'Commuter rail', bus: 'Bus', silverline: 'Silver Line', ferry: 'Ferry', shuttle: 'Shuttle', amtrak: 'Amtrak' } as any)[e.kind]; title = ['Red', 'Orange', 'Blue'].includes(p.route) ? `${p.route} Line` : /^Green/.test(p.route) ? `Green Line ${p.route.slice(-1)}` : p.route === 'Mattapan' ? 'Mattapan trolley' : e.label; rows.push(this.row('Toward', p.to), this.row(STAT[p.status] ?? 'Stop', p.stop), this.row('Crowding', OCC[p.occupancy]), this.row('Car', p.vehicle), this.row('Train', p.train), this.row('Speed', e.speed ? speed(e.speed) : null), tr?.u === 1 ? this.row('Position', 'Underground') : null); }
+    else if (e.source === DOT_NL || e.source === RDW_PARKING) {
+      const fresh = this.clock.isLive && this.live.connected && this.live.health.get(e.source)?.state === 'ok' && freshMobilityStatus(e.t, this.clock.now());
+      const unknown = 'Geen actuele status';
+      kick = e.kind === 'ev' ? 'Openbaar laadpunt' : 'Parkeren';
+      if (e.kind === 'ev') {
+        rows.push(this.row('Aanbieder', p.operator));
+        for (const c of (Array.isArray(p.connectors) ? p.connectors : []).slice(0, 6)) {
+          const status = fresh && c.available != null ? `${c.available} van ${c.total} gemeld vrij` : unknown;
+          rows.push(this.row(c.label, [c.powerKw ? `${c.powerKw} kW` : '', status].filter(Boolean).join(' · ')));
+        }
+        if (!p.connectors?.length) rows.push(this.row('Beschikbaarheid', unknown));
+        rows.push(this.row('Laatste bronupdate', e.t ? fWhen(e.t, this.clock.now()) : null), this.row('Kaartdekking', 'Selectie van openbare laadpunten'));
+      } else {
+        const count = fresh ? p.count : null;
+        rows.push(this.row('Beschikbaarheid', count?.closed ? 'Gesloten volgens bron' : count?.free != null ? `${count.free} van ${count.capacity} gemeld vrij` : unknown), this.row('Status gemeld om', p.count?.t ? fWhen(p.count.t, this.clock.now()) : null), this.row('Capaciteit volgens register', p.capacity));
+      }
+    }
     else if (e.kind === 'bikeshare' && p.operators != null) { kick = 'Shared bikes and scooters'; rows.push(this.row('Bikes', p.bikes ? `${p.bikes}${p.ebikes ? `, ${p.ebikes} electric` : ''}${p.cargo ? `, ${p.cargo} cargo` : ''}` : null), this.row('Scooters', p.scooters || null), this.row('Operators', p.operators), this.row('Where', p.area)); }
     else if (e.kind === 'bikeshare') { kick = TEXT.bikeshare ?? 'Bike share'; rows.push(this.row('Bikes', `${p.bikes ?? 0}${p.ebikes ? `, ${p.ebikes} electric` : ''}`), this.row('Open docks', p.docks), this.row('Status', p.status)); }
     else if (e.kind === 'station') { kick = 'Station'; rows.push(h('div', { class: 'lines' }, ...(p.names ?? p.lines ?? []).map((n: string, i: number) => h('span', { style: `--c:${/^#[0-9a-f]{3,8}$/i.test(p.colors?.[i] ?? '') ? p.colors[i] : '#777'}` }, n))), this.row('Accessible', p.accessible == null ? null : p.accessible ? 'Yes' : 'No')); }

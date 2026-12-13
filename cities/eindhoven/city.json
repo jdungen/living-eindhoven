@@ -273,6 +273,7 @@
       "commuter": "Trains",
       "bus": "Buses",
       "sea": "Boats",
+      "ev": "Laden en parkeren",
       "construction": "Road works",
       "community": "Markets & local events",
       "air-sensors": "Air quality & weather stations",
@@ -416,6 +417,7 @@
       "Roads": [
         "roads",
         "construction",
+        "ev",
         "crashes"
       ],
       "Weather & sky": [
