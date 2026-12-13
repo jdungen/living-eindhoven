@@ -273,6 +273,7 @@
       "commuter": "Trains",
       "bus": "Buses",
       "sea": "Boats",
+      "ev": "Laden en parkeren",
       "construction": "Road works",
       "heritage": "Philips-erfgoed",
       "community": "Markets & local events",
@@ -418,6 +419,7 @@
       "Roads": [
         "roads",
         "construction",
+        "ev",
         "crashes"
       ],
       "Weather & sky": [
