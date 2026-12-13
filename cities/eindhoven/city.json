@@ -277,6 +277,7 @@
       "heritage": "Philips-erfgoed",
       "community": "Markets & local events",
       "air-sensors": "Air quality & weather stations",
+      "groundwater": "Waterstanden · De Dommel",
       "infra": "Satellites & radio"
     },
     "picture": "Eindhoven's centre and station as a 3D miniature, with the village of Oirschot to the north-west",
@@ -436,6 +437,7 @@
       ],
       "Erfgoed": ["heritage"],
       "Routes": [],
+      "Water": ["groundwater"],
       "More": [
         "infra"
       ]

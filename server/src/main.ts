@@ -123,11 +123,12 @@ function cached<T>(key: string, ttl: number, fn: () => Promise<T>): Promise<T> {
   return v;
 }
 let predictBudget = 3; setInterval(() => { predictBudget = Math.min(3, predictBudget + 1); }, 20000);
+let dommelBudget = 4, dommelInFlight = 0; setInterval(() => { dommelBudget = Math.min(4, dommelBudget + 1); }, 15000).unref();
 
 const num = (v: string | null, d: number) => { const n = Number(v); return v && Number.isFinite(n) ? n : d; };
 async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
   const q = u.searchParams;
-  const key = clientKey(req, TRUST), P = u.pathname, cls = P === '/api/stream' ? 'stream' : P.startsWith('/api/history/') || P === '/api/snapshot' ? 'history' : P === '/api/predictions' || P === '/api/img' ? 'lookup' : 'api';
+  const key = clientKey(req, TRUST), P = u.pathname, cls = P === '/api/stream' ? 'stream' : P.startsWith('/api/history/') || P === '/api/snapshot' ? 'history' : P === '/api/predictions' || P === '/api/dommel-reading' || P === '/api/img' ? 'lookup' : 'api';
   if (P !== '/api/health' && !allow(key, cls)) return tooMany(res);
   switch (u.pathname) {
     case '/api/stream': if (streams.open(req, res, key) === 'full') tooMany(res, 30); return;
@@ -185,6 +186,23 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
       const p = await cityHelper<{ adapter: string; run(ctx: AdapterContext, stop: string): Promise<unknown> }>('adapters/transit/_predictions.ts', 'PREDICTIONS');
       const r = p && runners.find((x) => x.adapter.id === p.adapter); if (!p || !r) return send(req, res, []);
       return send(req, res, await cached('p:' + id, 25000, () => { predictBudget--; return p.run(r.ctx, id); }));
+    }
+    case '/api/dommel-reading': {
+      const id = q.get('station') ?? '';
+      if (CITY.id !== 'eindhoven' || id.length > 140) return send(req, res, { status: 'unavailable' }, 404);
+      const station = store.entities.get(id), runner = runners.find((r) => r.adapter.id === 'groundwater-dommel');
+      if (!station || station.kind !== 'gauge' || station.source !== 'groundwater-dommel' || !runner) return send(req, res, { status: 'unavailable' }, 404);
+      const k = 'dommel:' + id, ttl = 10 * 60e3, hit = memo.get(k);
+      if (!(hit && Date.now() - hit.at < ttl) && (dommelInFlight >= 3 || dommelBudget <= 0))
+        return send(req, res, { status: 'unavailable' }, 429);
+      return send(req, res, await cached(k, ttl, async () => {
+        dommelBudget--; dommelInFlight++;
+        try {
+          const read = await cityHelper<(ctx: AdapterContext, e: typeof station) => Promise<unknown>>('adapters/env/dommel.ts', 'dommelReading');
+          return read ? await read(runner.ctx, station) : { status: 'unavailable' };
+        } catch { return { status: 'unavailable' }; } // cache failures too; the source chart remains linked
+        finally { dommelInFlight--; }
+      }));
     }
     case '/api/img': return image(req, res, q);
     case '/api/whatson': {
