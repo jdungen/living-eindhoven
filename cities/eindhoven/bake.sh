@@ -47,6 +47,9 @@ PYTHONPATH=$T "$PY" $B/meshes.py "$G" "$OUT"
 # the city to come: BAG panden with a permit or a start of construction (heights estimated, see future.py)
 "$PY" $B/fetch_future.py "$G/bag"
 PYTHONPATH=$T "$PY" $B/future.py "$G" "$OUT"
+# the municipality's own trees (public domain) in place of the guesses near them, with their height class and kind
+"$PY" $B/fetch_trees.py "$G/nl"
+PYTHONPATH=$T "$PY" $B/trees.py "$G" "$OUT"
 "$PY" $T/codec.py "$OUT"
 # what the BAG says about each building: a layer of its own beside the tiles, which it does not change
 "$PY" $B/records.py "$G/bag" "$OUT"

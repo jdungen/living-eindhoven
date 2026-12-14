@@ -104,5 +104,58 @@
       "brick",
       0
     ]
+  ],
+  "models": [
+    {
+      "name": "Philips Stadion",
+      "at": [
+        51.441708,
+        5.467399
+      ],
+      "style": "structure",
+      "tint": 0,
+      "radius": 105,
+      "minArea": 600
+    },
+    {
+      "name": "Evoluon",
+      "at": [
+        51.443514,
+        5.446861
+      ],
+      "style": "structure",
+      "tint": 9,
+      "saucer": true
+    },
+    {
+      "name": "Sint-Catharinakerk",
+      "at": [
+        51.436854,
+        5.47925
+      ],
+      "style": "brick",
+      "tint": 0,
+      "spires": [
+        [
+          51.436992,
+          5.479674
+        ],
+        [
+          51.437133,
+          5.479509
+        ]
+      ],
+      "spireTop": 73,
+      "spireR": 3.8
+    },
+    {
+      "name": "Lichttoren",
+      "at": [
+        51.440656,
+        5.475165
+      ],
+      "style": "stone",
+      "tint": 7
+    }
   ]
 }
