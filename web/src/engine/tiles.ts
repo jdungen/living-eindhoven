@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { U } from './env.ts';
+import { CITY } from '../../../shared/city.ts';
 import { groundMaterial } from './ground.ts';
 import { buildingMaterial, depthMaterial } from './buildings.ts';
 import { waterMaterial, shore } from './water.ts';
@@ -47,6 +48,8 @@ export class City {
   }
   async init(onProgress: (s: string) => void) {
     this.meta = await (await fetch('/city/meta.json', { cache: 'no-cache' })).json(); this.version = this.meta.v ?? this.meta.built;
+    // a Dutch city colours its brick by the year each house was built, so it reads the years from the start (web/src/engine/buildings.ts)
+    if (CITY.buildingFinish === 'dutch-brick') void this.yearSpan().then((s) => { if (!s || this.yearOn) return; this.yearOn = true; for (const t of this.tiles.values()) if ((t as any).bmesh) void this.dated(t); });
     for (const [k, v] of Object.entries(this.meta.tiles)) this.have[k] = new Set(v.map(([x, y]) => `${x}_${y}`));
     onProgress('terrain');
     const m = this.meta, h = decodeHeight(await (await fetch('/city/height.bin?v=' + this.version)).arrayBuffer(), m.gw, m.gh);

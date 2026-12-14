@@ -178,6 +178,38 @@ def polys(g):
         if p.geom_type == 'Polygon' and p.area > 0.05: yield p
         elif p.geom_type in ('MultiPolygon', 'GeometryCollection'): yield from polys(p)
 
+# ---- landmarks drawn as they are where the 3D BAG cannot: bake.json "models", each found by a point inside its footprint.
+#   style, tint   the material, in place of what style() gives (tints as web/src/engine/buildings.ts draws them)
+#   saucer        the model is replaced by a dish turned about its centre: a glazed foot, a conical underside, a rim and a
+#                 low dome, filling the measured footprint and height (the Evoluon)
+#   spires        [[lat, lon], ...] with spireTop (m above the ground) and spireR (m): an eight-sided slate spire on each tower,
+#                 from the highest point the 3D BAG measured there up to the known height (the 3D BAG stops at the stone)
+MODELS = []
+for m_ in BAKE.get('models', []):
+    q = dict(m_); q['pt'] = shapely.Point(*[float(c) for c in fwd(m_['at'][1], m_['at'][0])])
+    q['sp'] = [tuple(float(c) for c in fwd(lo, la)) for la, lo in m_.get('spires', [])]; MODELS.append(q)
+def model_at(fp):
+    # radius (m) with minArea (m2): also every big building whose centre lies that close, for a landmark the BAG splits up (a stadium's stands)
+    for m_ in MODELS:
+        if fp.contains(m_['pt']) or (m_.get('radius') and fp.area >= m_.get('minArea', 0) and fp.centroid.distance(m_['pt']) < m_['radius']): return m_
+    return None
+def lathe(cx, cn, prof, seg=48):
+    """A surface of revolution about (cx, cn): prof is [(radius, z), ...] from the bottom up; a radius of 0 closes it."""
+    a = np.linspace(0, 2 * np.pi, seg, endpoint=False); V = []; I = []
+    for r_, z_ in prof: V.append(np.column_stack([cx + r_ * np.cos(a), cn + r_ * np.sin(a), np.full(seg, z_)]))
+    for k in range(len(prof) - 1):
+        j = np.arange(seg); j1 = (j + 1) % seg; o0, o1 = k * seg, (k + 1) * seg
+        I.append(np.column_stack([o0 + j, o0 + j1, o1 + j, o0 + j1, o1 + j1, o1 + j]))
+    return np.concatenate(V), np.concatenate(I).reshape(-1, 3)
+def saucer(fp, z0, top):
+    c = fp.centroid; cx, cn = c.x, c.y; d = np.hypot(*(shapely.get_coordinates(fp) - [cx, cn]).T)
+    R = 0.5 * (d.max() + math.sqrt(fp.area / math.pi)); h = top - z0
+    prof = [(0.6 * R, z0 - 4), (0.6 * R, z0 + 0.22 * h), (0.7 * R, z0 + 0.26 * h), (R, z0 + 0.5 * h), (R, z0 + 0.55 * h)]
+    prof += [(R * math.cos(t), z0 + 0.55 * h + 0.45 * h * math.sin(t)) for t in np.linspace(0.25, math.pi / 2, 7)]
+    prof[-1] = (0.0, top); return lathe(cx, cn, prof)
+def spire(x, n, base, apex, r):
+    return lathe(x, n, [(r, base - 0.5), (r * 0.98, base + 0.6), (0.0, apex)], seg=8)
+
 BY = None; OV = None; OSMN = None; USE = HOMES = None
 def name_at(fp):
     if OSMN is None: return '', ''
@@ -209,9 +241,18 @@ def building_tile(key):
         z0 = float(height(c[:, 0], c[:, 1]).min()); mv = b['mv']; v[:, 2] = z0 + (v[:, 2] - mv); low = v[:, 2] < z0 + 0.35; v[low, 2] -= 4.0
         h = max(2.0, b['top'] - mv); top = z0 + h; r = rnd01(*c.mean(0)); area = fp.area
         nm, bt = name_at(fp); sty_n, tint = style(b['y'], USE.get(b['id']), h, area, b['roof'], nm, bt, r); sty = STY[sty_n]
+        mdl = model_at(fp)
+        if mdl:
+            sty = STY[mdl.get('style', sty_n)]; tint = mdl.get('tint', tint); cnt['model'] += 1
+            if mdl.get('saucer'): v, f = saucer(fp, z0, top)
         if np.abs(v[:, :2] - [ox, on]).max() > 2040: continue
         yr = year(b['y']); B.add(v, z0, sty, r, f, top, ox, on, tint, yr); rec(fp.bounds, z0, top, nm); cnt['lod' + (b['lod'] or '?')] += 1
-        if h > 26 or area > 2200 or tint or (len(f) > 300 and h > 14):
+        for sx, sn in (mdl or {}).get('sp', []):
+            near = np.hypot(v[:, 0] - sx, v[:, 1] - sn) < mdl.get('spireR', 4.0) + 1
+            base = max(z0 + 12, float(v[near, 2].max()) if near.any() else top); apex = z0 + mdl.get('spireTop', 60)
+            sv, sf = spire(sx, sn, base, apex, mdl.get('spireR', 4.0)); cnt['spire'] += 1
+            B.add(sv, base, sty, r, sf, apex, ox, on, 4, yr); M.add(sv, base, sty, r, sf, apex, ox, on, 4, yr); tall.append((sv, base, sty, r, sf, apex, 400, 4, yr))
+        if h > 26 or area > 2200 or tint or mdl or (len(f) > 300 and h > 14):
             vs, fs = cluster(v, f, 1.1 if h > 60 else 1.5) if len(f) > 120 else (v, f)
             M.add(vs, z0, sty, r, fs, top, ox, on, tint, yr); tall.append((vs, z0, sty, r, fs, top, area, tint, yr))
         else:

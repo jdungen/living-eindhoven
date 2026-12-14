@@ -3,14 +3,14 @@ import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
 import { CITY } from '../../../shared/city.ts';
 
 const VERT = COMMON_VERT + /* glsl */ `
-attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL;
+attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL; varying float vYr;
 // yr4 holds the year a building was built, low byte then high; a tile without it reads as zero, which always shows
 void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vP=pos4.xyz*2047.9375; vL=vP.xz; vH=pos4.w*4095.875; vA=floor(attr*255.+.5); gl_Position=projectionMatrix*viewMatrix*w;
-  if(floor(yr4.x*255.+.5)+floor(yr4.y*255.+.5)*256.>uYear) gl_Position=vec4(2.,2.,2.,1.); }`;
+  vYr=floor(yr4.x*255.+.5)+floor(yr4.y*255.+.5)*256.; if(vYr>uYear) gl_Position=vec4(2.,2.,2.,1.); }`;
 
 // styles: 0 wood 1 brick 2 brownstone 3 stone 4 concrete 5 glass 6 industrial 7 civic 8 structure 9 modern
 const FRAG = COMMON_FRAG + /* glsl */ `
-varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL; uniform float uMode,uMaskLo;
+varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL; varying float vYr; uniform float uMode,uMaskLo;
 vec3 pick(vec3 a,vec3 b,vec3 c,vec3 d,float r){return r<.25?a:r<.5?b:r<.75?c:d;}
 void main(){
   REFLCLIP
@@ -29,16 +29,31 @@ void main(){
   else if(st==8){ wall=vec3(.62,.60,.57); roof=vec3(.60,.585,.56); wf=0.; }
   else { wall=pick(vec3(.56,.55,.53),vec3(.64,.60,.55),vec3(.40,.38,.37),vec3(.58,.40,.31),r); roof=vec3(.52,.51,.49); fh=3.4; ww=2.1; wf=.6; wfh=.62; glass=.35; }
   if(tint==2){ wall=vec3(.13,.21,.30); fh=3.8; ww=1.5; wf=.97; wfh=.9; glass=1.; }
+  if(tint==4){ wall=pick(vec3(.25,.27,.30),vec3(.29,.31,.33),vec3(.23,.25,.27),vec3(.27,.28,.29),r); roof=wall; wf=0.; } ${'' /* slate spire */}
   if(tint==9){ wall=vec3(.84,.84,.82); roof=vec3(.80,.80,.78); }
   wall=mix(vec3(dot(wall,vec3(.333))),wall,.92); wall*=.92+.18*r3;
   float up=N.y, spec=0.; vec3 alb; vec3 emit=vec3(0.); float ao=1.;
   #ifdef DUTCH_BRICK
-  bool lowBrick=tint==0&&(st==1||st==2)&&H>4.5&&H<18.;
+  bool lowBrick=tint==0&&(st==1||st==2)&&H>4.5&&H<18.; bool plaster=false;
   if(lowBrick){
     // A soft street-scale bias plus the baked building seed: related colours next door without a repeating row.
     float district=noise(vW.xz*.011);
+    // Each building period has its own brick, as Dutch streets show it: dark red before the war, yellow in the rebuilding
+    // years, purple-brown in the seventies, orange-red and white render in the nineties, grey, buff and render since 2010.
+    // The year comes from the BAG (0 where it is unknown); a few houses of each period are plastered or painted.
+    float yr=vYr;
     vec3 brick=pick(vec3(.39,.205,.157),vec3(.50,.29,.206),vec3(.45,.27,.194),vec3(.62,.44,.29),r2);
-    wall=mix(brick,vec3(.468,.287,.209),.40)*mix(.92,1.08,district);
+    float render=0.;
+    if(yr>1000.){
+      if(yr<1920.){ brick=pick(vec3(.36,.19,.15),vec3(.44,.23,.17),vec3(.40,.24,.19),vec3(.49,.30,.22),r2); render=.14; }
+      else if(yr<1946.){ brick=pick(vec3(.47,.24,.16),vec3(.53,.30,.20),vec3(.42,.22,.16),vec3(.56,.36,.25),r2); render=.06; }
+      else if(yr<1971.){ brick=pick(vec3(.66,.55,.38),vec3(.60,.47,.32),vec3(.71,.62,.46),vec3(.52,.36,.26),r2); render=.08; }
+      else if(yr<1991.){ brick=pick(vec3(.34,.22,.18),vec3(.40,.26,.21),vec3(.31,.21,.19),vec3(.45,.31,.24),r2); render=.04; }
+      else if(yr<2011.){ brick=pick(vec3(.55,.30,.20),vec3(.62,.38,.25),vec3(.48,.28,.20),vec3(.68,.52,.38),r2); render=.22; }
+      else { brick=pick(vec3(.42,.41,.40),vec3(.66,.60,.50),vec3(.30,.30,.31),vec3(.58,.44,.33),r2); render=.30; }
+    }
+    wall=mix(brick,vec3(.468,.287,.209),yr>1000.?.12:.40)*mix(.92,1.08,district);
+    plaster=fract(r*53.7+.29)<render; if(plaster) wall=pick(vec3(.86,.85,.81),vec3(.80,.78,.72),vec3(.90,.89,.86),vec3(.74,.73,.70),r3);
     // Only on measured sloped faces. Real roof colours aren't supplied by the tiles.
     float red=(1.-smoothstep(.85,.96,up))*smoothstep(.57,.74,r3*.82+district*.18);
     roof=mix(roof*vec3(.86,.89,.94),mix(vec3(.39,.163,.098),vec3(.50,.239,.151),r2),red);
@@ -62,7 +77,7 @@ void main(){
     float th=floor(atan(N.x,-N.z)*162.97466+.5)/162.97466; vec2 tq=vec2(cos(th),sin(th)); float u=dot(vP.xz,tq); float v=vH; alb=wall;
     float win=0., lum=0., id=0.; float top=step(v,H-.5);
     #ifdef DUTCH_BRICK
-    if(lowBrick&&px<.10){
+    if(lowBrick&&!plaster&&px<.10){
       // A restrained running bond. Fade it before mortar joints become sub-pixel shimmer.
       float brickRow=v/.079, brickCol=u/.217+.5*mod(floor(brickRow),2.);
       float mortar=1.-smoothstep(.02,.13,min(fract(brickRow),fract(brickCol)));
@@ -116,6 +131,8 @@ void main(){
   if(tint==1&&H>40.&&up>.12&&up<.93&&vH>H*.72){ alb=vec3(.93,.66,.17); spec=.6; emit+=vec3(1.,.72,.28)*uLamps*.3; } ${'' /* only the curved dome is gilded */}
   if(tint==3&&vH>H*.6){ alb=vec3(.88,.87,.83); emit*=0.; spec=0.; }
   if(tint==5&&up<=.32) alb=mix(alb,vec3(.09,.23,.16),.85);
+  ${'' /* a glass lantern on a tower top (set by a city's bake.json "models"): it lights up at dusk */}
+  if(tint==7&&vH>H-6.5&&up<.93){ alb=vec3(.20,.25,.29); spec=.7; emit+=vec3(1.,.86,.62)*uLamps*.9*(.75+.25*noise(vP.xz*.3+uTime*.2)); }
   if(tint==6){ alb=vec3(.92,.92,.94); emit=mix(vec3(1.,.96,.92),vec3(1.,.12,.08),smoothstep(.22,.3,abs(vH/max(H,1.)-.55)))*uLamps*1.4; }
   if(st==8){ ao=.95; if(up>.93){ alb=mix(alb,vec3(.235,.235,.24),.72); emit+=vec3(1.,.72,.42)*uLamps*.12*(.6+.8*noise(vP.xz*.02)); } else emit+=vec3(1.,.8,.55)*uLamps*(tint==9?.09:.03); }
   if(uPlain>0.){ vec3 pc=up>.32?vec3(.80,.78,.73):vec3(.72,.70,.65); alb=mix(alb,pc,uPlain); spec*=1.-uPlain; }

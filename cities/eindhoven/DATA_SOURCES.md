@@ -18,6 +18,7 @@ De tegels bevatten OpenStreetMap- en Overture-gegevens en vallen daarom onder de
 | Maaiveld | [AHN](https://www.ahn.nl/) | CC0 1.0 |
 | Straten, pleinen en paden (wegdeel) | BGT, gemeenten en andere bronhouders, via PDOK | CC BY 4.0 |
 | Straatbomen en lantaarnpalen | BGT, via PDOK | CC BY 4.0 |
+| Bomen van de gemeente Eindhoven (plek, hoogteklasse, soort) | [data.eindhoven.nl, dataset "bomen"](https://data.eindhoven.nl/explore/dataset/bomen/) | Publiek domein |
 | Wijk- en buurtgrenzen | CBS Wijk- en Buurtkaart, via [PDOK](https://www.pdok.nl/) | CC BY 4.0 |
 | Wegen, spoor, water, landgebruik, plaatsnamen, vliegtuigstandplaatsen | © [OpenStreetMap-bijdragers](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
 | Gebouwen buiten de 3D BAG, kustlijn | [Overture Maps Foundation](https://overturemaps.org/) | ODbL 1.0 |
