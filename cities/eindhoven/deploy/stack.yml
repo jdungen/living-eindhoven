@@ -66,6 +66,8 @@ services:
       tiles: { condition: service_completed_successfully }
     environment:
       CITY: eindhoven
+      # heap limit and crash diagnostics, from the stack (.deploy.sh); without it, the 640 MB of the Dockerfile
+      NODE_OPTIONS: ${NODE_OPTIONS:---max-old-space-size=640}
       PORT: "8787"
       HOST: 0.0.0.0
       DATA_DIR: data
