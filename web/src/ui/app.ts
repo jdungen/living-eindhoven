@@ -21,6 +21,8 @@ import type { PastMaps } from '../live/pastmaps.ts';
 import type { Future } from '../live/future.ts';
 import type { Tours } from '../live/tours.ts';
 const TEXT = CITY.text ?? {};
+/** a word of the Layers panel in the city's own language (city.json text.ui), else as written */
+const T = (s: string) => TEXT.ui?.[s] ?? s;
 /** The signup belongs to the city's own address: a copy published somewhere else does not show it. */
 const AT_HOME = (() => { if (!CITY.home) return true; try { return [new URL(CITY.home).hostname, 'localhost', '127.0.0.1'].includes(location.hostname); } catch { return false; } })();
 
@@ -204,23 +206,23 @@ export class App {
   /** Layers, sorted under headings that fold away; a filter for a long list; a star pins a layer as a quick switch on the map. */
   private renderLayers() {
     const any = LAYERS.some((l) => l.on), list = h('div', { class: 'lgs' });
-    const filter = h('input', { type: 'search', class: 'lfind', placeholder: 'Find a layer', 'aria-label': 'Find a layer', value: this.lf, oninput: (e: Event) => { this.lf = (e.target as HTMLInputElement).value; this.renderLayerList(list); } });
-    this.drawer.replaceChildren(h('div', { class: 'dh' }, h('h2', {}, 'Layers'), h('button', { onclick: () => { for (const l of LAYERS) l.on = !any; this.layerChange(); } }, any ? 'Clear' : 'All')), filter, list,
-      h('fieldset', {}, h('legend', {}, 'View'), this.sw('Underground', !!this.fleet.xray, (v) => this.underground(v)), this.sw('Names', this.labelsOn(), (v) => this.setLabels(v)), this.sw('Trails', this.fleet.trails, (v) => (this.fleet.trails = v)), this.sw('Plain model', !!get('plain', false), (v) => { put('plain', v); this.hooks.plain(v); })));
+    const filter = h('input', { type: 'search', class: 'lfind', placeholder: T('Find a layer'), 'aria-label': T('Find a layer'), value: this.lf, oninput: (e: Event) => { this.lf = (e.target as HTMLInputElement).value; this.renderLayerList(list); } });
+    this.drawer.replaceChildren(h('div', { class: 'dh' }, h('h2', {}, T('Layers')), h('button', { onclick: () => { for (const l of LAYERS) l.on = !any; this.layerChange(); } }, any ? T('Clear') : T('All'))), filter, list,
+      h('fieldset', {}, h('legend', {}, T('View')), this.sw(T('Underground'), !!this.fleet.xray, (v) => this.underground(v)), this.sw(T('Names'), this.labelsOn(), (v) => this.setLabels(v)), this.sw(T('Trails'), this.fleet.trails, (v) => (this.fleet.trails = v)), this.sw(T('Plain model'), !!get('plain', false), (v) => { put('plain', v); this.hooks.plain(v); })));
     this.renderLayerList(list);
   }
   private renderLayerList(list: HTMLElement) {
     const cnt = this.layerCounts(), q = this.lf.trim().toLowerCase(), pins = quickIds(), open: Record<string, boolean> = get('lgroups', {}), gs = groups();
     const row = (l: Layer) => { const c = cnt.get(l.id) ?? 0, pinned = pins.includes(l.id);
-      return h('label', { class: 'ly' + (!c && !unfed(l) ? ' none' : '') }, h('input', { type: 'checkbox', checked: l.on, onchange: (e: Event) => { l.on = (e.target as HTMLInputElement).checked; this.layerChange(); if (l.on) this.spotLayer(l); } }), l.overlay ? h('i', { class: 'sw', style: `--c:${l.color}` }) : svg(iconPath(l.icon), 17), h('span', { class: unfed(l) || l.id === 'whatson' ? '' : 'spotme', title: unfed(l) || l.id === 'whatson' ? null : 'Show where they are', onclick: (e: Event) => { if (unfed(l) || l.id === 'whatson') return; e.preventDefault(); if (!l.on) { l.on = true; this.layerChange(); } this.spotLayer(l); } }, l.name, l.note ? h('em', {}, l.note) : null), h('b', {}, c ? c.toLocaleString() : ''),
-        h('button', { class: 'pin' + (pinned ? ' on' : ''), title: pinned ? 'Take off the map' : 'Pin to the map as a quick switch', 'aria-label': `${pinned ? 'Unpin' : 'Pin'} ${l.name}`, 'aria-pressed': String(pinned), onclick: (e: Event) => { e.preventDefault(); if (!pinQuick(l.id)) this.say('Six quick switches at most'); this.renderQuick(); this.renderLayerList(list); } }, svg(I.star, 13))); };
+      return h('label', { class: 'ly' + (!c && !unfed(l) ? ' none' : '') }, h('input', { type: 'checkbox', checked: l.on, onchange: (e: Event) => { l.on = (e.target as HTMLInputElement).checked; this.layerChange(); if (l.on) this.spotLayer(l); } }), l.overlay ? h('i', { class: 'sw', style: `--c:${l.color}` }) : svg(iconPath(l.icon), 17), h('span', { class: unfed(l) || l.id === 'whatson' ? '' : 'spotme', title: unfed(l) || l.id === 'whatson' ? null : T('Show where they are'), onclick: (e: Event) => { if (unfed(l) || l.id === 'whatson') return; e.preventDefault(); if (!l.on) { l.on = true; this.layerChange(); } this.spotLayer(l); } }, l.name, l.note ? h('em', {}, T(l.note)) : null), h('b', {}, c ? c.toLocaleString() : ''),
+        h('button', { class: 'pin' + (pinned ? ' on' : ''), title: pinned ? T('Take off the map') : T('Pin to the map as a quick switch'), 'aria-label': `${pinned ? 'Unpin' : 'Pin'} ${l.name}`, 'aria-pressed': String(pinned), onclick: (e: Event) => { e.preventDefault(); if (!pinQuick(l.id)) this.say(T('Six quick switches at most')); this.renderQuick(); this.renderLayerList(list); } }, svg(I.star, 13))); };
     list.replaceChildren(...gs.map((g, gi) => {
       const ls = LAYERS.filter((l) => l.group === g && listed(l, cnt.get(l.id) ?? 0) && (!q || l.name.toLowerCase().includes(q) || g.toLowerCase().includes(q))); if (!ls.length) return null;
-      const on = ls.filter((l) => l.on).length, all = h('input', { type: 'checkbox', class: 'gall', checked: on === ls.length, title: on === ls.length ? 'All off' : 'All on', 'aria-label': `All of ${g}`, onchange: (e: Event) => { const v = (e.target as HTMLInputElement).checked; for (const l of ls) l.on = v; this.layerChange(); } }); all.indeterminate = on > 0 && on < ls.length;
+      const on = ls.filter((l) => l.on).length, all = h('input', { type: 'checkbox', class: 'gall', checked: on === ls.length, title: on === ls.length ? T('All off') : T('All on'), 'aria-label': `All of ${g}`, onchange: (e: Event) => { const v = (e.target as HTMLInputElement).checked; for (const l of ls) l.on = v; this.layerChange(); } }); all.indeterminate = on > 0 && on < ls.length;
       const d = h('details', { class: 'lg', open: !!q || (open[g] ?? gi === 0) }, h('summary', {}, h('span', { class: 'gn' }, g), h('small', {}, on ? `${on} on` : ''), all), ...ls.map(row));
       if (!q) d.addEventListener('toggle', () => { const o = get('lgroups', {}); o[g] = d.open; put('lgroups', o); }); return d;
     }).filter(Boolean) as HTMLElement[]);
-    if (!list.childElementCount) list.append(h('p', { class: 'hint' }, 'No layer by that name.'));
+    if (!list.childElementCount) list.append(h('p', { class: 'hint' }, T('No layer by that name.')));
   }
   /** Lights up where a layer's things are now; false for a layer that has no places of its own to point at. */
   spotLayer(l: Layer): boolean {

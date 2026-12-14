@@ -269,17 +269,47 @@
   "text": {
     "bikeshare": "Shared bikes and scooters",
     "layers": {
-      "bikes": "Shared bikes and scooters",
-      "commuter": "Trains",
-      "bus": "Buses",
-      "sea": "Boats",
-      "ev": "Laden en parkeren",
-      "construction": "Road works",
-      "heritage": "Philips-erfgoed",
-      "community": "Markets & local events",
-      "air-sensors": "Air quality & weather stations",
+      "rail": "Metro en tram",
+      "commuter": "Treinen",
+      "bus": "Bussen",
+      "air": "Vliegtuigen",
+      "sea": "Boten",
+      "traffic": "Verkeer (gesimuleerd)",
+      "stations": "Stations",
+      "transitalerts": "Storingen openbaar vervoer",
       "groundwater": "Waterstanden · De Dommel",
-      "infra": "Satellites & radio"
+      "buoys": "Boeien en getijden",
+      "marine": "Berichten aan de scheepvaart",
+      "sky": "Hemel en satellieten",
+      "weatheralerts": "Weerwaarschuwingen",
+      "exercises": "Militaire oefeningen",
+      "drones": "Dronezones",
+      "clouds": "Wolken",
+      "radar": "Neerslagradar",
+      "cameras": "Webcams",
+      "roads": "Afsluitingen en storingen",
+      "speed": "Gemeten wegsnelheden",
+      "construction": "Wegwerkzaamheden",
+      "bikes": "Deelfietsen en -scooters",
+      "ev": "Laden en parkeren",
+      "crashes": "Eerdere ongevallen",
+      "counters": "Fiets- en verkeerstellers",
+      "sports": "Wedstrijden",
+      "stage": "Concerten, theater en film",
+      "culture": "Musea, lezingen en campus",
+      "community": "Markten en buurtevenementen",
+      "venues": "Locaties",
+      "art": "Kunst in de openbare ruimte",
+      "311": "Meldingen",
+      "dev": "Bouw en vergunningen",
+      "meetings": "Openbare vergaderingen",
+      "outages": "Storingen en waterleiding",
+      "safety": "Veiligheidsmeldingen",
+      "wildlife": "Dierwaarnemingen",
+      "air-sensors": "Lucht en weerstations",
+      "heritage": "Philips-erfgoed",
+      "infra": "Satellieten en radio",
+      "whatson": "Agenda"
     },
     "picture": "Eindhoven's centre and station as a 3D miniature, with the village of Oirschot to the north-west",
     "searchHint": "Try “Evoluon”, “Strijp”, “Oirschot”, “Helmond”, “401” or “Intercity”.",
@@ -390,7 +420,30 @@
       ],
       ". "
     ],
-    "standing": "A side hobby project by Jan van den Dungen: independent and non-commercial. Not affiliated with or endorsed by the municipalities, NS, Hermes, Arriva, Bravo or any data provider. Train positions are estimates unless marked as reported by NS. Not for navigation, safety or travel decisions."
+    "standing": "A side hobby project by Jan van den Dungen: independent and non-commercial. Not affiliated with or endorsed by the municipalities, NS, Hermes, Arriva, Bravo or any data provider. Train positions are estimates unless marked as reported by NS. Not for navigation, safety or travel decisions.",
+    "ui": {
+      "Layers": "Lagen",
+      "Clear": "Wissen",
+      "All": "Alles",
+      "Find a layer": "Zoek een laag",
+      "View": "Weergave",
+      "Underground": "Ondergronds",
+      "Names": "Namen",
+      "Trails": "Sporen",
+      "Plain model": "Eenvoudig model",
+      "No layer by that name.": "Geen laag met die naam.",
+      "Show where they are": "Laat zien waar ze zijn",
+      "Take off the map": "Van de kaart halen",
+      "Pin to the map as a quick switch": "Als snelknop op de kaart zetten",
+      "Six quick switches at most": "Maximaal zes snelknoppen",
+      "simulated": "gesimuleerd",
+      "announced": "aangekondigd",
+      "historical": "historisch",
+      "LVNL": "LVNL",
+      "next 30 days": "komende 30 dagen",
+      "All off": "Alles uit",
+      "All on": "Alles aan"
+    }
   },
   "roads": {
     "cars": [
@@ -408,7 +461,7 @@
   },
   "layers": {
     "groups": {
-      "Getting around": [
+      "Vervoer": [
         "bus",
         "commuter",
         "air",
@@ -416,13 +469,13 @@
         "sea",
         "traffic"
       ],
-      "Roads": [
+      "Wegen": [
         "roads",
         "construction",
         "ev",
         "crashes"
       ],
-      "Weather & sky": [
+      "Weer en lucht": [
         "radar",
         "clouds",
         "weatheralerts",
@@ -431,16 +484,20 @@
         "drones",
         "exercises"
       ],
-      "What's on": [
+      "Wat is er te doen": [
         "whatson",
         "stage",
         "sports",
         "community"
       ],
-      "Erfgoed": ["heritage"],
+      "Erfgoed": [
+        "heritage"
+      ],
       "Routes": [],
-      "Water": ["groundwater"],
-      "More": [
+      "Water": [
+        "groundwater"
+      ],
+      "Overig": [
         "infra"
       ]
     },
