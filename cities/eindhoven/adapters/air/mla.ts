@@ -42,7 +42,7 @@ export function areas(text: string): Area[] {
   const out: Area[] = [];
   let ring: P[] = [], name = '';
   const heading = (i: number) => {
-    const before = text.slice(0, text.lastIndexOf('\n', i - 1) + 1).split('\n').reverse().find((l) => /^\s*(TGB|Oefengebied|Laagvlieggebied|Gebied)\b/i.test(l) || /^[A-Z][\w’' -]{2,40}$/.test(l.trim()));
+    const end = text.lastIndexOf('\n', i - 1) + 1, before = text.slice(Math.max(0, end - 4000), end).split('\n').reverse().find((l) => /^\s*(TGB|Oefengebied|Laagvlieggebied|Gebied)\b/i.test(l) || /^[A-Z][\w’' -]{2,40}$/.test(l.trim()));
     return (before ?? '').trim().replace(/^TGB('s)?\s+/i, '');
   };
   for (const m of text.matchAll(DMS)) {
@@ -153,9 +153,17 @@ export const GLV5: CityEvent = {
   props: { polygon: areas('TGB GLV5\nVan 51°29\'33’N 005°18\'43’E, naar 51°29\'31’N 005°21\'15’E, naar 51°29\'30’N 005°21\'32’E, naar 51°29\'09’N 005°23\'08’E, naar 51°28\'58’N 005°23\'17’E, naar 51°28\'18’N 005°23\'25’E, naar 51°27\'49’N 005°22\'45’E, naar 51°28\'09’N 005°20\'42’E, naar 51°27\'56’N 005°18\'44’E, naar 51°29\'33’N 005°18\'43’E')[0].ring, standing: true },
 };
 
+/** The records of an SRU response, found with indexOf: a regular expression with a lazy [\s\S]*? over a response of
+ *  many megabytes keeps a backtracking entry per character and ran the server out of heap (14-12-2026). */
+function sruRecords(xml: string): string[] {
+  const out: string[] = []; let i = 0;
+  for (;;) { const a = xml.indexOf('<sru:record>', i); if (a < 0) break; const b = xml.indexOf('</sru:record>', a); if (b < 0) break; out.push(xml.slice(a + 12, b)); i = b + 13; }
+  return out;
+}
+
 /** Decisions from an SRU response: id, title, date and the address of the XML. */
 export function records(xml: string): (Decision & { xml: string })[] {
-  return [...xml.matchAll(/<sru:record>([\s\S]*?)<\/sru:record>/g)].map(([, r]) => ({
+  return sruRecords(xml).map((r) => ({
     id: /<dcterms:identifier>([^<]+)</.exec(r)?.[1] ?? '', title: plain(/<dcterms:title>([^<]+)</.exec(r)?.[1] ?? '', 300),
     available: /<dcterms:available>([^<]+)</.exec(r)?.[1], xml: /<gzd:itemUrl manifestation="xml">([^<]+)</.exec(r)?.[1] ?? '', text: '',
   })).filter((r) => /^stcrt-\d{4}-\d+$/.test(r.id));
@@ -166,7 +174,8 @@ export function decisionText(xml: string): string {
   const t = xml.replace(/<\/(al|li|p|regel|titel|kop|tussenkop|lid|artikel)>/g, '\n').replace(/<[^>]+>/g, ' ')
     .replace(/&#x27;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n\s+/g, '\n');
   const i = t.search(/\bTOELICHTING\b/);
-  return (i > 0 ? t.slice(0, i) : t).trimStart().replace(/Tegen (dit besluit|deze beschikking)[\s\S]*$/, '');
+  const u = (i > 0 ? t.slice(0, i) : t).trimStart(), end = /Tegen (dit besluit|deze beschikking)/.exec(u)?.index;
+  return end == null ? u : u.slice(0, end);
 }
 
 export default defineAdapter({

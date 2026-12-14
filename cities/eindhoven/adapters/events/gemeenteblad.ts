@@ -27,9 +27,17 @@ const MONTH = Object.keys(MONTHS).join('|');
 const pad = (n: number) => String(n).padStart(2, '0');
 const day = (y: number, m: number, d: number) => localTime(`${y}-${pad(m)}-${pad(d)} 00:00`)!;
 
+/** The records of an SRU response, found with indexOf: a regular expression with a lazy [\s\S]*? over a response of
+ *  many megabytes keeps a backtracking entry per character and ran the server out of heap (14-12-2026). */
+function sruRecords(xml: string): string[] {
+  const out: string[] = []; let i = 0;
+  for (;;) { const a = xml.indexOf('<sru:record>', i); if (a < 0) break; const b = xml.indexOf('</sru:record>', a); if (b < 0) break; out.push(xml.slice(a + 12, b)); i = b + 13; }
+  return out;
+}
+
 /** Records of an SRU response (gzd): id, title, summary, municipality and the place, as [lat, lon] points. */
 export function permitRecords(xml: string): Permit[] {
-  return [...xml.matchAll(/<sru:record>([\s\S]*?)<\/sru:record>/g)].map(([, r]) => {
+  return sruRecords(xml).map((r) => {
     const g = (t: string) => new RegExp(`<${t}(?: [^>]*)?>([^<]*)</${t}>`).exec(r)?.[1];
     const geo = [...r.matchAll(/<overheidwetgeving:(?:locatiepunt|locatiegebied)>([^<]*)</g)].map((a) => a[1]).join(' ');
     const nums = (geo.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number), pts: P[] = [];
@@ -46,7 +54,8 @@ export function permitRecords(xml: string): Permit[] {
 /** The publication's text, without the notice on objections and the contact details that follow it. */
 export function permitText(xml: string): string {
   const t = xml.replace(/<\/(al|li|p|titel|kop)>/g, '\n').replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ').replace(/\n\s+/g, '\n');
-  return t.replace(/\n(Bezwaar|Tegen (dit|deze)|Wilt u|Meer informatie|Heeft u vragen|Contact)[\s\S]*$/i, '').slice(0, 4000);
+  const end = /\n(Bezwaar|Tegen (dit|deze)|Wilt u|Meer informatie|Heeft u vragen|Contact)/i.exec(t)?.index;
+  return t.slice(0, Math.min(end ?? t.length, 4000));
 }
 
 /** The event's name: "Vergunning voor het organiseren van Groenbeurs Brabant op 13 en 14 januari 2027 aan ..." gives
