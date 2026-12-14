@@ -453,7 +453,10 @@
       "Ambient mode": "Rondkijkmodus",
       "Settings": "Instellingen",
       "About": "Over",
-      "What's on": "Agenda"
+      "What's on": "Agenda",
+      "Day": "Dag",
+      "Night": "Nacht",
+      "Night: the street lamps are lit": "Nacht: de lantaarnpalen branden"
     }
   },
   "roads": {
