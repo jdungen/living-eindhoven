@@ -106,7 +106,7 @@ export async function initStats(host: Host) {
   // ---------------------------------------------------------------- the panel
   const box = h('section', { class: 'statsbox', 'aria-label': 'Buurtcijfers', hidden: true });
   const btn = h('button', { class: 'ib', id: 'b-stats', title: 'Buurtcijfers', 'aria-label': 'Buurtcijfers', onclick: () => toggle(!st.on) }, svg(ICON));
-  rail.insertBefore(btn, document.getElementById('b-settings')); document.querySelector('.rail')!.parentElement!.append(box);
+  document.getElementById('b-settings')!.before(btn); document.querySelector('.rail')!.parentElement!.append(box);
   // ---------------------------------------------------------------- zoning: loaded beside the figures, offered once it is there
   const BS = { d: null as Best | null, ids: null as Uint16Array | null, sel: -1 };
   function paintBest() {

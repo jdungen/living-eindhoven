@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living Eindhoven · Brainport als 3D-maquette</title>
+<meta name="description" content="Eindhoven en omgeving als levende 3D-maquette: gebouwen uit de 3D BAG, bussen, treinen en vliegtuigen die echt rijden, weer en dag en nacht. Alles op open data.">
+<meta property="og:title" content="Living Eindhoven">
+<meta property="og:description" content="Brainport als levende 3D-maquette, gebouwd op open data.">
+<meta property="og:image" content="/etalage/dag.jpg">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0e161b;--panel:#142028;--ink:#e8eef2;--dim:#e8eef2a8;--faint:#e8eef255;--line:#e8eef21f;--acc:#7cc4ee;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--head:'Archivo Narrow','Arial Narrow','Helvetica Neue',Arial,sans-serif;--body:'IBM Plex Sans','Helvetica Neue',Arial,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--acc)}h1,h2,h3{font-family:var(--head);font-weight:800;letter-spacing:-.01em;line-height:1.05;margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+.note{font:12px/1.4 var(--mono);color:var(--faint);letter-spacing:.02em}
+.hero{position:relative;min-height:86vh;display:grid;align-items:end;background:#000 url(/etalage/dag.jpg) center/cover}
+.hero:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0e161b55 0,#0e161b00 30%,#0e161bf2 100%)}
+.hero .wrap{width:100%;position:relative;z-index:1;padding-bottom:64px}.hero h1{font-size:clamp(48px,9vw,104px);text-transform:uppercase}
+.hero p.lead{max-width:34em;font-size:clamp(18px,2.4vw,22px);color:#e8eef2d9;margin:16px 0 28px}
+.btn{display:inline-block;background:var(--acc);color:#0b1318;font-weight:600;text-decoration:none;padding:12px 22px;border-radius:6px}.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line);margin-left:8px}
+section{padding:76px 0;border-top:1px solid var(--line)}section>.wrap>h2{font-size:clamp(32px,5vw,52px);margin-bottom:12px}section p.intro{max-width:40em;color:var(--dim);margin:0 0 32px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:28px}.nums b{display:block;font:800 clamp(40px,6vw,64px)/1 var(--head);color:var(--acc)}.nums span{color:var(--dim);font-size:15px}
+.stage{position:relative;border-radius:8px;overflow:hidden;background:#000;aspect-ratio:16/9}.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.steps button{font:inherit;font-size:15px;color:var(--dim);background:none;border:1px solid var(--line);border-radius:999px;padding:7px 16px;cursor:pointer}.steps button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#0b1318;font-weight:600}
+.cap{margin-top:14px;min-height:3.4em;color:var(--dim)}
+.cmp{--p:50%}.cmp .top{clip-path:inset(0 calc(100% - var(--p)) 0 0)}.cmp .bar{position:absolute;top:0;bottom:0;left:var(--p);width:2px;background:#fff;transform:translateX(-1px);pointer-events:none}.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}.cmp .tag{position:absolute;top:14px;padding:3px 10px;background:#0e161bcc;border-radius:4px;font:12px var(--mono);z-index:1}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}td:last-child{white-space:nowrap;font:13px var(--mono);color:var(--dim)}
+.tablewrap{overflow-x:auto}footer{padding:48px 0 72px;border-top:1px solid var(--line);color:var(--dim);font-size:15px}
+@media(max-width:600px){section{padding:52px 0}.btn.ghost{margin:10px 0 0}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<p class="note">51.44° N · 5.47° E · BRAINPORT</p>
+<h1>Living<br>Eindhoven</h1>
+<p class="lead">De regio Eindhoven als levende 3D-maquette: elk gebouw uit de basisregistratie, met bussen, treinen en vliegtuigen die rijden waar ze nu echt zijn, het weer van het moment en de lantaarnpalen die ’s avonds aangaan.</p>
+<a class="btn" href="/">Open de kaart</a><a class="btn ghost" href="#bronnen">Waar komt het vandaan</a>
+</div></header>
+
+<section><div class="wrap">
+<div class="nums">
+<div><b>103</b><span>wijken en buurten met eigen cijfers</span></div>
+<div><b>LoD2.2</b><span>gebouwen met gemeten daken, uit AHN-laserscans</span></div>
+<div><b>Live</b><span>bussen, treinen, vliegtuigen, neerslag en afsluitingen</span></div>
+<div><b>Open</b><span>data: per bron staat de licentie erbij</span></div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<h2>Laag voor laag</h2>
+<p class="intro">Dezelfde plek, rond het station, in drie stappen. Eerst de kale vorm van de stad, dan licht en schaduw, dan de nacht.</p>
+<div class="steps" id="steps" role="group" aria-label="Kies een laag">
+<button aria-pressed="true" data-i="0">1 · De vorm</button><button aria-pressed="false" data-i="1">2 · Licht en schaduw</button><button aria-pressed="false" data-i="2">3 · Nacht</button>
+</div>
+<div class="stage"><img id="stepimg" src="/etalage/plain.jpg" alt="Eindhoven Centraal in 3D" width="1600" height="900"></div>
+<p class="cap" id="stepcap"></p>
+<p class="note">Eindhoven Centraal · 51.443° N · 5.481° E</p>
+</div></section>
+
+<section><div class="wrap">
+<h2>Dag en nacht</h2>
+<p class="intro">Schuif over het beeld. In de app kies je zelf het tijdstip; de zon staat dan echt waar hij op dat moment in Eindhoven zou staan.</p>
+<div class="stage cmp" id="cmp"><img src="/etalage/nacht.jpg" alt="Het station ’s nachts, met brandende lantaarnpalen" width="1600" height="900"><img class="top" src="/etalage/dag.jpg" alt="Het station overdag" width="1600" height="900"><span class="tag" style="left:14px">DAG</span><span class="tag" style="right:14px">NACHT</span><div class="bar"></div><input type="range" min="0" max="100" value="50" aria-label="Schuif tussen dag en nacht"></div>
+</div></section>
+
+<section id="bronnen"><div class="wrap">
+<h2>Bronnen</h2>
+<p class="intro">Living Eindhoven maakt niets zelf: alles komt uit open bronnen. De code is MIT, de gegevens houden elk hun eigen licentie. Het volledige overzicht staat in de app onder Over › Alle bronnen.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Wat</th><th>Bron</th><th>Licentie</th></tr></thead>
+<tbody>
+<tr><td>Gebouwvormen en dakhoogtes</td><td><a href="https://3dbag.nl/">3D BAG</a>, TU Delft en 3DGI</td><td>CC BY 4.0</td></tr>
+<tr><td>Adressen, bouwjaar, gebruik</td><td>BAG, Kadaster, via PDOK</td><td>CC0 1.0</td></tr>
+<tr><td>Maaiveld</td><td><a href="https://www.ahn.nl/">AHN</a></td><td>CC0 1.0</td></tr>
+<tr><td>Straten, pleinen, bomen, lantaarnpalen</td><td>BGT, via PDOK</td><td>CC BY 4.0</td></tr>
+<tr><td>Wijken en buurten</td><td>CBS Wijk- en Buurtkaart</td><td>CC BY 4.0</td></tr>
+<tr><td>Wegen, spoor, water, plaatsnamen</td><td>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a></td><td>ODbL 1.0</td></tr>
+<tr><td>Dienstregeling</td><td><a href="https://gtfs.ovapi.nl/">OVapi</a> (landelijke GTFS)</td><td>CC0 1.0</td></tr>
+</tbody></table></div>
+</div></section>
+
+<footer><div class="wrap">
+<p><a href="/">Open Living Eindhoven</a> · <a href="https://github.com/jdungen/living-eindhoven">broncode</a></p>
+<p>Een hobbyproject van <a href="https://vandendungen.com/">Jan van den Dungen</a>, gebouwd op <a href="https://github.com/RealMithrandir/living-boston">Living Boston</a> van Philip Anderson (MIT). De etalage is geïnspireerd op <a href="https://robau.github.io/utrecht-open-data/">Utrecht3D</a> van Rob Audenaerde.</p>
+</div></footer>
+<script src="/etalage.js"></script>
+</body>
+</html>

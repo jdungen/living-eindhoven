@@ -91,6 +91,8 @@ export interface City {
     standing?: string;
     /** the local name of the bike share, and of any layer in the Layers panel by its id */
     bikeshare?: string; layers?: Record<string, string>;
+    /** UI words of the Layers panel in this city's language: English text -> local text */
+    ui?: Record<string, string>;
     /** short paragraphs for About, on what else this city has to find */
     more?: string[];
   };
