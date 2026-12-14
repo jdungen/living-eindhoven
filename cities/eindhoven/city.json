@@ -442,7 +442,18 @@
       "LVNL": "LVNL",
       "next 30 days": "komende 30 dagen",
       "All off": "Alles uit",
-      "All on": "Alles aan"
+      "All on": "Alles aan",
+      "Drone": "Drone",
+      "Map": "Kaart",
+      "Street": "Straat",
+      "More": "Meer",
+      "Search": "Zoeken",
+      "Places & saved views": "Plekken en bewaarde beelden",
+      "Time of day & playback": "Tijd en terugspelen",
+      "Ambient mode": "Rondkijkmodus",
+      "Settings": "Instellingen",
+      "About": "Over",
+      "What's on": "Agenda"
     }
   },
   "roads": {
