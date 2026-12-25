@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const { bounds: B } = JSON.parse(readFileSync(new URL('../city.json', import.meta.url), 'utf8'));
 const rest = (ms) => new Promise((r) => setTimeout(r, ms)), id = (u) => u.split('/').pop();
 async function ask(query) {
-  for (let n = 1; n <= 5; n++) {
+  for (let n = 1; n <= 6; n++) {
     try {
       const r = await fetch('https://query.wikidata.org/sparql', { method: 'POST', signal: AbortSignal.timeout(65000), headers: { 'user-agent': 'open-data-client/1.0', accept: 'application/sparql-results+json', 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ query }) });
       if (r.ok) { const j = await r.json(); await rest(1500); return j.results.bindings; }
@@ -31,9 +31,9 @@ for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) {
 }
 // kinds of thing that are an "architectural structure" (b), and structures that are no longer there (x)
 const all = async (l, k, q) => { const out = new Set(); for (let i = 0; i < l.length; i += k) for (const b of await ask(q(l.slice(i, i + k).map((x) => 'wd:' + x).join(' ')))) out.add(id(b.o.value)); return out; };
-const built = await all([...new Set(Object.values(items).flatMap((v) => v.t))], 100, (v) => `SELECT ?o WHERE { VALUES ?o { ${v} } ?o wdt:P279* wd:Q811979 }`);
+const built = await all([...new Set(Object.values(items).flatMap((v) => v.t))], 25, (v) => `SELECT ?o WHERE { VALUES ?o { ${v} } ?o wdt:P279* wd:Q811979 }`);
 const out = Object.values(items).filter((v) => v.anl || v.aen || v.i).map((v) => ({ ...v, b: v.t.some((t) => built.has(t)) ? 1 : 0 }));
-const gone = await all(out.filter((v) => v.b).map((v) => v.q), 250, (v) => `SELECT DISTINCT ?o WHERE { VALUES ?o { ${v} } ?o wdt:P576 ?d }`);
+const gone = await all(out.filter((v) => v.b).map((v) => v.q), 250, (v) => `SELECT DISTINCT ?o WHERE { VALUES ?o { ${v} } { ?o wdt:P576 ?d } UNION { ?o wdt:P5816 wd:Q56556915 } }`);
 for (const v of out) if (gone.has(v.q)) v.x = 1;
 writeFileSync(process.argv[2], JSON.stringify(out));
 console.log(out.length, 'kept,', out.filter((v) => v.b).length, 'structures,', gone.size, 'of them gone');
