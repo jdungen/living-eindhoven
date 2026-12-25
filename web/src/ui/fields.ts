@@ -53,7 +53,7 @@ export async function loadFields(g: { w: number; h: number; ids: Uint16Array; na
           h('label', {}, 'Alleen tonen vanaf', h('input', { type: 'range', min: 0, max: 1, step: 0.02, value: String(from), 'aria-label': 'Alleen tonen vanaf', onchange: (e: Event) => { from = +(e.target as HTMLInputElement).value; again(); }, oninput: (e: Event) => { from = +(e.target as HTMLInputElement).value; lab.textContent = flt(); } })), lab,
           failed ? h('p', { class: 'hint' }, 'De kaart kon niet worden geladen.') : !q ? h('p', { class: 'hint' }, 'Kaart laden…')
             : at < 0 ? h('p', { class: 'hint' }, 'Klik op de kaart voor de waarde op die plek.')
-            : h('div', { class: 'zone' }, h('b', {}, v == null ? 'Geen waarde op deze plek' : fmt(v)), name ? h('span', {}, name) : null, avg != null ? h('p', {}, `Gemiddeld in deze buurt: ${fmt(avg)}`) : null, h('button', { class: 'clr', onclick: () => { at = -1; again(); } }, 'Selectie wissen')),
+            : h('div', { class: 'zone' }, h('b', {}, v == null ? 'Geen waarde op deze plek' : fmt(v) + (v === f.min && f.min > 0 ? ' of minder' : '')), name ? h('span', {}, name) : null, avg != null ? h('p', {}, `Gemiddeld in deze buurt: ${fmt(avg)}`) : null, h('button', { class: 'clr', onclick: () => { at = -1; again(); } }, 'Selectie wissen')),
           h('p', { class: 'hint' }, f.note), h('small', { class: 'src' }, f.src + '.'),
         ];
       },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { colorOf, meanOf, valueOf, type Field } from '../../../web/src/ui/fields.ts';
-import { order, partyColor, share, sum, type Votes } from '../../../web/src/ui/votes.ts';
+import { order, partyColors, share, sum, type Votes, winners } from '../../../web/src/ui/votes.ts';
 
 const at = (f: string) => new URL(`../static/stats/${f}`, import.meta.url), read = (f: string) => JSON.parse(readFileSync(at(f), 'utf8'));
 const grid = read('buurten.json') as { w: number; h: number; box: number[] };
@@ -36,5 +36,10 @@ describe('the council election of 2026', () => {
     expect(d.places.filter((p) => p.t === i).reduce((a, p) => a + sum(p.v), 0) + t.unplaced[1]).toBe(t.total);
   });
   it('lists the parties of Eindhoven first, by votes', () => { const o = order(d), e = d.towns.find((t) => t.name === 'Eindhoven')!; expect(o.slice(0, 3)).toEqual(e.votes.slice(0, 3).map(([p]) => p)); expect(new Set(o).size).toBe(o.length); });
-  it('gives a share of the votes at a place, and a party its colour', () => { expect(share([[2, 30], [5, 10]], 5)).toBe(0.25); expect(share([], 5)).toBe(0); expect(partyColor('D66', 3)).not.toBe(partyColor('VVD', 3)); expect(partyColor('Een lokale lijst', 3)).toMatch(/^#/); });
+  it('names the party that came first at most polling stations first', () => {
+    const p = (q: number) => ({ t: 0, n: '', x: 0, y: 0, s: [], v: [[q, 9], [1, 2]] as [number, number][] }); expect(winners({ ...d, places: [p(4), p(3), p(3), { ...p(5), v: [] }] })).toEqual([3, 4]);
+  });
+  it('gives a share of the votes at a place, and a party its colour', () => { expect(share([[2, 30], [5, 10]], 5)).toBe(0.25); expect(share([], 5)).toBe(0); const c = partyColors(d), of = (n: string) => c[d.parties.indexOf(n)]; expect(c.length).toBe(d.parties.length); expect(c.every(Boolean)).toBe(true); expect(of('D66')).not.toBe(of('VVD'));
+    // a local party that happens to be called PRO is not GroenLinks/PvdA, which goes by that name since
+    expect(of('PRO Eindhoven')).not.toBe(c[d.parties.findIndex((p) => p.startsWith('GroenLinks /'))]); });
 });

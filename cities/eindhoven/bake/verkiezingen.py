@@ -6,6 +6,8 @@ Every municipality of buurten.json is taken. Stations in one building become one
 against the municipality's own total in the same file. Stations without a place (a mobile one, or one missing in the list)
 are counted in 'unplaced', so the panel can say what is not on the map.
 
+A municipality without a place in the frame is left out.
+
 Writes stemmen.json beside buurten.json:
   {source, date, parties: [name], towns: [{name, total, unplaced, votes: [[party, n]]}],
    places: [{t: town, n: name, x, y, s: [station numbers], v: [[party, votes]]}]}      x east, y north, metres from the centre
@@ -67,6 +69,12 @@ def stations(xml):
     return units, total
 
 
+def tidy(name, town):
+    """One spelling for a party across municipalities; a list without a name is told apart by its municipality."""
+    m = re.fullmatch(r'Lijst (\d+)', name)
+    return f'Blanco lijst {m[1]} ({town})' if m else re.sub(r'\s*/\s*', ' / ', name).replace('GROENLINKS', 'GroenLinks')
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'static', 'stats')
     cache = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, '..', '..', '..', '.geo', 'verkiezingen'); os.makedirs(cache, exist_ok=True)
@@ -80,7 +88,7 @@ def main():
     pid = lambda n: parties.index(n) if n in parties else (parties.append(n) or len(parties) - 1)
     for t in towns:
         if t not in files: print('no count file for', t); continue
-        units, total = stations(files[t]); ti = len(tl); lost = 0; lostv = 0; by = {}; s = defaultdict(int)
+        units, total = stations(files[t]); units = [(a, b, [(tidy(p, t), n) for p, n in v]) for a, b, v in units]; total = [(tidy(p, t), n) for p, n in total]; ti = len(tl); lost = 0; lostv = 0; by = {}; s = defaultdict(int)
         for num, name, v in units:
             for a, n in v: s[a] += n
             r = where.get((key(t), num))
@@ -89,9 +97,10 @@ def main():
             if not (d['box'][0] <= x <= d['box'][2] and d['box'][1] <= y <= d['box'][3]): continue   # outside the map's frame
             q = by.setdefault((round(x / 25), round(y / 25)), {'t': ti, 'n': r['Naam stembureau'].strip(), 'x': round(x), 'y': round(y), 's': [], 'v': defaultdict(int)})
             q['s'].append(num)
-            for a, n in v: q['v'][pid(a)] += n
+            for a, n in v: q['v'][a] += n
         if dict(s) != dict(total): raise SystemExit(f'{t}: the stations do not add up to the total')
-        for q in by.values(): q['v'] = sorted(([a, n] for a, n in q['v'].items() if n), key=lambda b: -b[1]); places.append(q)
+        if not by: print('nothing on the map:', t); continue
+        for q in by.values(): q['v'] = sorted(([pid(a), n] for a, n in q['v'].items() if n), key=lambda b: -b[1]); places.append(q)
         tl.append({'name': t, 'total': sum(n for _, n in total), 'unplaced': [lost, lostv], 'votes': sorted(([pid(a), n] for a, n in total), key=lambda b: -b[1])})
         print(t, len(units), 'stations,', len(by), 'places on the map,', tl[-1]['total'], 'votes; largest', max(total, key=lambda b: b[1]))
     json.dump({'source': SOURCE, 'date': '2026-03-18', 'parties': parties, 'towns': tl, 'places': places}, open(os.path.join(out, 'stemmen.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
