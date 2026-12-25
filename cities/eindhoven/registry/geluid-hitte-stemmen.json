@@ -1,0 +1,98 @@
+[
+ {
+  "id": "bake-rivm-geluid",
+  "name": "RIVM Geluid in Nederland, Lden of all sources (noise in the data layer)",
+  "provider": "RIVM",
+  "category": "environment",
+  "docs": "https://data.overheid.nl/dataset/7133-geluid-in-nederland--lden-",
+  "endpoint": "https://data.rivm.nl/geo/alo/wcs",
+  "dataType": "WCS 2.0.1, text",
+  "coverage": "The bounds",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; fetched once per bake",
+  "updateFrequency": "when the RIVM publishes a new version",
+  "observedLatency": null,
+  "license": "Public domain",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-25",
+   "result": "WCS answers in whole decibels for Eindhoven"
+  },
+  "limitations": "Modelled yearly mean for an indication, not measured and not meant for a single house; the sources are from different years (2022 to 2025).",
+  "adapter": "cities/eindhoven/bake/velden.py"
+ },
+ {
+  "id": "bake-rivm-hitte",
+  "name": "RIVM Stedelijk hitte-eiland effect (heat in the data layer)",
+  "provider": "RIVM",
+  "category": "environment",
+  "docs": "https://data.overheid.nl/dataset/30398-stedelijk-hitte-eiland-effect--uhi--in-nederland",
+  "endpoint": "https://data.rivm.nl/geo/ank/wcs",
+  "dataType": "WCS 2.0.1, text",
+  "coverage": "The bounds",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; fetched once per bake",
+  "updateFrequency": "when the RIVM publishes a new version",
+  "observedLatency": null,
+  "license": "Public domain",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-25",
+   "result": "WCS answers for Eindhoven: 2.1 degrees in the centre"
+  },
+  "limitations": "Modelled mean difference in air temperature with the countryside around; not a temperature of today.",
+  "adapter": "cities/eindhoven/bake/velden.py"
+ },
+ {
+  "id": "bake-kiesraad-gr2026",
+  "name": "Kiesraad, council elections 18 March 2026 per polling station",
+  "provider": "Kiesraad",
+  "category": "civic",
+  "docs": "https://data.overheid.nl/dataset/verkiezingsuitslagen-gemeenteraad-2026",
+  "endpoint": "https://data.overheid.nl/dataset/verkiezingsuitslagen-gemeenteraad-2026",
+  "dataType": "EML 510b in a zip",
+  "coverage": "Municipalities in the bounds",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; fetched once per bake",
+  "updateFrequency": "per election",
+  "observedLatency": null,
+  "license": "CC0 1.0",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-25",
+   "result": "stations add up to the municipal totals"
+  },
+  "limitations": "A voter may vote at any station of the municipality, so a result is not that of the neighbourhood.",
+  "adapter": "cities/eindhoven/bake/verkiezingen.py"
+ },
+ {
+  "id": "bake-stemlokalen-2026",
+  "name": "Waar is mijn stemlokaal, polling stations of 18 March 2026",
+  "provider": "Open State Foundation and the municipalities",
+  "category": "civic",
+  "docs": "https://waarismijnstemlokaal.nl/data",
+  "endpoint": "https://data.waarismijnstemlokaal.nl/api/3/action/datastore_search",
+  "dataType": "CKAN JSON",
+  "coverage": "Municipalities in the bounds",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; fetched once per bake",
+  "updateFrequency": "per election; the next is 17 March 2027",
+  "observedLatency": null,
+  "license": "CC0 1.0",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-25",
+   "result": "118 stations of Eindhoven with coordinates"
+  },
+  "limitations": "Supplied by the municipalities; a station that is missing or has no place is left off the map and counted in the panel.",
+  "adapter": "cities/eindhoven/bake/verkiezingen.py"
+ }
+]

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { U } from '../engine/env.ts';
 import { h, svg } from './dom.ts';
+import { loadFields, type Extra } from './fields.ts';
+import { loadVotes } from './votes.ts';
 import { CITY } from '../../../shared/city.ts';
 import { toLat, toLon, toX, toZ } from '../../../shared/geo.ts';
 
@@ -12,7 +14,7 @@ interface Data { source: string; box: number[]; w: number; h: number; cell: numb
 /* Zoning (cities/<city>/static/stats/bestemming.*, made by bake/bestemming.py) on the same grid: one entry per bestemming of a plan */
 interface Best { source: string; note: string; w: number; h: number; cell: number; groups: [string, string, string][]; plans: [string, string, string, string][]; zones: [number, string, number][] }
 const BEST = '__bestemming';
-type Host = { canvas: HTMLCanvasElement; pick: (x: number, y: number) => { x: number; z: number } | null; plain: (on: boolean) => void; fly: (x: number, z: number) => void; scene: THREE.Scene; height: (x: number, z: number) => number; focus: () => { x: number; z: number; dist: number } };
+type Host = { canvas: HTMLCanvasElement; pick: (x: number, y: number) => { x: number; z: number } | null; ray: (x: number, y: number) => THREE.Ray; plain: (on: boolean) => void; fly: (x: number, z: number) => void; scene: THREE.Scene; height: (x: number, z: number) => number; focus: () => { x: number; z: number; dist: number } };
 
 const SEQ = ['#2b2f6b', '#3d5a9e', '#3f8fb0', '#55b9a3', '#a5d67f', '#f1e36c', '#fbb04a'];           // low to high
 const DIV = ['#3b6fb6', '#7da7d9', '#c9d8e6', '#e9e4da', '#f0c3a6', '#e0825f', '#c24a3a'];           // fall, none, rise
@@ -104,6 +106,7 @@ export async function initStats(host: Host) {
   }
 
   // ---------------------------------------------------------------- the panel
+  const want = new URLSearchParams(location.search).get('cijfer');
   const box = h('section', { class: 'statsbox', 'aria-label': 'Buurtcijfers', hidden: true });
   const btn = h('button', { class: 'ib', id: 'b-stats', title: 'Buurtcijfers', 'aria-label': 'Buurtcijfers', onclick: () => toggle(!st.on) }, svg(ICON));
   document.getElementById('b-settings')!.before(btn); document.querySelector('.rail')!.parentElement!.append(box);
@@ -129,6 +132,14 @@ export async function initStats(host: Host) {
       : h('p', { class: 'hint' }, 'Klik op de kaart om een bestemming te zien.');
     body.replaceChildren(...([legend, info, ...rest, h('p', { class: 'hint' }, b.note), h('small', { class: 'src' }, (CITY.parcels ? 'Kavels: Kadaster, kadastrale kaart (CC BY 4.0). ' : '') + b.source + '.')].filter(Boolean) as Node[]));
   }
+
+  // ---------------------------------------------------------------- figures that are not one number per neighbourhood: noise, heat, votes
+  const extras = new Map<string, Extra>();
+  function renderExtra(x: Extra) { x.paint(tex.image.data as Uint8Array); tex.needsUpdate = true; body.replaceChildren(...x.render(render).filter((n): n is Node => !!n)); }
+  void Promise.all([loadFields({ w: d.w, h: d.h, ids, name: (id) => (id ? `${d.zones[id - 1][1]}, ${d.zones[id - 1][2]}` : '') }), loadVotes(host)]).then(([f, v]) => {
+    for (const x of [...f, ...(v ? [v] : [])]) { extras.set(x.id, x); let og = [...sel.querySelectorAll('optgroup')].find((g) => g.label === x.group); if (!og) { og = h('optgroup', {}); og.label = x.group; sel.append(og); } og.append(h('option', { value: x.id }, x.label)); }
+    if (want && extras.has(want)) { st.ind = want; sel.value = want; toggle(true); }
+  });
 
   const groups = [...new Set(d.ind.map((i) => i.group))];
   const sel = h('select', { 'aria-label': 'Kenmerk', onchange: (e: Event) => { st.ind = (e.target as HTMLSelectElement).value; st.lo = 0; st.hi = 1; render(); } }, groups.map((g) => { const og = h('optgroup', {}); og.label = g; og.append(...d.ind.filter((i) => i.group === g).map((i) => h('option', { value: i.id }, i.label))); return og; }));
@@ -156,6 +167,8 @@ export async function initStats(host: Host) {
       PC.on ? (PC.sel ? h('div', { class: 'zone' }, h('b', {}, 'Kavel ' + PC.sel[0]), h('p', {}, `${PC.sel[1].toLocaleString('nl-NL')} m² volgens het Kadaster`)) : h('p', { class: 'hint' }, 'Zoom in tot onder 1,7 km en klik op een kavel.')) : null];
   }
   function render() {
+    for (const x of extras.values()) x.show?.(st.on && x.id === st.ind);
+    const ex = extras.get(st.ind); if (ex) { renderExtra(ex); return; }
     if (st.ind === BEST && BS.d) { renderBest(parcelRows().filter(Boolean) as Node[]); return; }
     const i = def(), unit = st.mode === 'change' ? '%' : i.unit;
     const cover = d.years.map((_, k) => d.v[st.ind][k].filter((v) => v != null).length), best = Math.max(...cover); /* a year the CBS has only begun to fill is left out */ const have = d.years.filter((_, k) => cover[k] > 0 && cover[k] >= best * 0.6);
@@ -187,10 +200,10 @@ export async function initStats(host: Host) {
   function toggle(on: boolean) {
     // on a phone the figures and an open drawer would sit on top of each other: close the drawer first
     if (on && matchMedia('(max-width: 640px)').matches) { const id = document.querySelector('.drawer:not([hidden])')?.className.match(/\bd-(\w+)/)?.[1]; if (id) document.getElementById('b-' + id)?.click(); }
-    st.on = on; box.hidden = !on; btn.classList.toggle('on', on); U.uZoneOn.value = on ? 1 : 0; host.plain(on); if (on) render(); }
+    st.on = on; box.hidden = !on; btn.classList.toggle('on', on); U.uZoneOn.value = on ? 1 : 0; host.plain(on); if (on) render(); else for (const x of extras.values()) x.show?.(false); }
   host.canvas.addEventListener('click', (e) => {
     if (!st.on) return; const p = host.pick(e.clientX, e.clientY); if (!p) return;
-    const x = Math.floor((p.x - d.box[0]) / d.cell), y = Math.floor((p.z + north) / d.cell); if (x < 0 || y < 0 || x >= d.w || y >= d.h) return;
+    const x = Math.floor((p.x - d.box[0]) / d.cell), y = Math.floor((p.z + north) / d.cell), ex = extras.get(st.ind); if (ex) { ex.click(e.clientX, e.clientY, x < 0 || y < 0 || x >= d.w || y >= d.h ? -1 : y * d.w + x); render(); return; } if (x < 0 || y < 0 || x >= d.w || y >= d.h) return;
     if (PC.on && PC.group.visible) { pickParcel(p.x, p.z); render(); return; }
     if (st.ind === BEST && BS.ids) { const q = BS.ids[y * d.w + x] - 1; BS.sel = q === BS.sel ? -1 : q; render(); return; }
     const z = ids[y * d.w + x] - 1; if (z < 0) return; const zz = st.level === 'wijk' ? WIJK.get(wijk(z))! : [z], add = st.multi || e.shiftKey || e.metaKey || e.ctrlKey;
@@ -199,7 +212,6 @@ export async function initStats(host: Host) {
     render();
   });
   // ?cijfer=woz (any figure's id) opens the panel on that figure, for a link to one map
-  const want = new URLSearchParams(location.search).get('cijfer');
   if (want && d.ind.some((i) => i.id === want)) { st.ind = want; sel.value = want; toggle(true); }
   return { toggle, state: st };
 }

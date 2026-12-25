@@ -26,6 +26,8 @@ A side hobby project by [Jan van den Dungen](https://vandendungen.com/). Built o
 - **Roads.** Closures, road works and incidents from NDW.
 - **Neighbourhood figures.** CBS key figures per district and neighbourhood, and a Health theme with RIVM's estimates per
   neighbourhood from the Gezondheidsmonitor (GGD'en, CBS and RIVM).
+- **Noise, heat and votes.** In the same panel: the RIVM's maps of yearly noise and of the urban heat island, and the council
+  election of 2026 as a column at every polling station.
 - **Also:** satellites, earthquakes, wildlife sightings, the years slider, search, playback and source health from the engine.
 - **In English, the Dutch way.** The interface is English, but metric: °C, km/h and metres, a 24-hour clock and day-month dates.
 
@@ -44,6 +46,8 @@ The full list, with the licence and terms of each source, is in
 | Map, roads, water | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Overture Maps](https://overturemaps.org/) | ODbL 1.0 |
 | Neighbourhood figures | CBS Kerncijfers wijken en buurten | CC BY 4.0 |
 | Health per neighbourhood | RIVM, Gezondheidsmonitor Volwassenen en Ouderen, GGD'en/CBS/RIVM | CC BY 4.0 |
+| Noise and heat | RIVM, Geluid in Nederland and Stedelijk hitte-eiland effect | Public domain |
+| Council election 2026 | [Kiesraad](https://www.kiesraad.nl/), places from [Waar is mijn stemlokaal](https://waarismijnstemlokaal.nl/data) | CC0 |
 | Buses, trains | [OVapi](https://gtfs.ovapi.nl/) (NDOV), optionally the NS API | CC0, NS terms |
 | Roads | [NDW](https://opendata.ndw.nu/) | CC0 |
 | Aircraft | [adsb.lol](https://adsb.lol/), the Eindhoven Airport board | ODbL 1.0 |
