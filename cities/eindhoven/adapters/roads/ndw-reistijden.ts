@@ -37,11 +37,18 @@ function* parts(b: Buffer) { for (let i = 0; i < b.length; i += 65536) yield b.s
 const len = (p: P[]) => p.slice(1).reduce((a, q, i) => a + distM(...p[i], ...q), 0);
 const text = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 
+/** Names the source glues together or cuts short in a way no rule can undo. */
+const NAMES = new Map(Object.entries({
+  'Franklin DRooseveltlaan': 'Franklin D Rooseveltlaan', THofke: "'t Hofke", Eindhovensewegzuid: 'Eindhovenseweg Zuid', Santheuvelwest: 'Santheuvel West',
+  'Afrit Helmondcentrum': 'Afrit Helmond Centrum', 'Toerit Helmondcentrum': 'Toerit Helmond Centrum', Sintoedenrodeseweg: 'Sint-Oedenrodeseweg',
+  'Burgemeester Van Hooffln': 'Burgemeester Van Hoofflaan', 'Kanaaldijk Nw': 'Kanaaldijk N.W.', 'Kanaaldijk Zw': 'Kanaaldijk Z.W.',
+}));
 /** A street name out of a section name: "N069AALS_Koningin..." is the N69, "PrinsBernhardlaan_..." Prins Bernhardlaan. */
 export function street(name: string): string {
   const s = name.split('_')[0].trim(), n = /^([AN])[0O]*(\d{1,3})(?:[A-Z]|$)/.exec(s);
   if (n) return n[1] + n[2];
-  return (s === 'RING' ? 'Ring' : s.replace('ItaliAlaan', 'Italiëlaan').replace(/([a-zà-ÿ])([A-Z])/g, '$1 $2').replace(/\s+/g, ' ')) || 'Road';
+  const t = s === 'RING' ? 'Ring' : s.replace('ItaliAlaan', 'Italiëlaan').replace(/([a-zà-ÿ])([A-Z])/g, '$1 $2').replace(/\s+/g, ' ');
+  return NAMES.get(t) ?? (t || 'Road');
 }
 
 export function sectionOf(x: string): Section | undefined {
@@ -80,9 +87,11 @@ export function dedupe(all: Section[]): Section[] {
   return out;
 }
 
-/** 1 for as fast as expected, less when slower. Up to 20 seconds on a street, or on a ramp (RWS08_.._a_..), is a traffic
- *  light and not a queue: on a quiet Friday night 79 of 4,891 sections were late by 10 seconds or more, nearly all short
- *  ones before a crossing. Set on that one night; not yet compared with a weekday rush hour. */
+/** The carriageways themselves (RWS08_.._HRL_.. and _HRR_..). The lettered sections (_a_ to _d_, _m_) look like ramps and
+ *  links: on a quiet Friday night the same ones were 10 seconds late in every reading, and no carriageway was. */
+export const isMotorway = (id: string) => /^RWS08_\d+_HR[LR]_/.test(id);
+/** 1 for as fast as expected, less when slower. Up to 20 seconds on a street or a ramp is a traffic light or a bend and
+ *  not a queue. Set on one quiet night; not yet compared with a weekday rush hour. */
 export function ratioOf(r: Reading, motorway: boolean): number {
   const late = r.s - r.ref;
   return late < (motorway ? 3 : 20) ? 1 : Math.max(0.05, r.ref / r.s);
@@ -139,7 +148,7 @@ export default defineAdapter({
     for await (const x of elements(await ctx.buffer(BASE + TIMES, { timeoutMs: 60e3, maxBytes: 12e6 }), 'roa:siteMeasurements')) {
       const q = readingOf(x), s = q && want.get(q[0]); if (!q || !s) continue;
       // the middle of the last three readings: one car behind a bus is not a traffic jam
-      const l = [...(last.get(s.id) ?? []), ratioOf(q[1], /^RWS08_\d+_(?!a_)/.test(s.id))].slice(-3); last.set(s.id, l);
+      const l = [...(last.get(s.id) ?? []), ratioOf(q[1], isMotorway(s.id))].slice(-3); last.set(s.id, l);
       now.set(s.id, { ratio: mid(l), r: q[1] });
     }
     for (const id of last.keys()) if (!now.has(id)) last.delete(id);
