@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ndw-reistijden",
+    "name": "Measured travel times on roads (NDW)",
+    "provider": "NDW, from Gemeente Eindhoven, Provincie Noord-Brabant and Rijkswaterstaat",
+    "category": "roads",
+    "docs": "https://docs.ndw.nu/",
+    "endpoint": "https://opendata.ndw.nu/reistijden_meetgegevens.xml.gz and https://opendata.ndw.nu/reistijden_configuratie_meetlocaties.xml.gz",
+    "dataType": "DATEX II v3 XML, gzipped",
+    "coverage": "The Netherlands; 6,719 sections touch the bounds, on motorways and main city streets",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "not published; times (1.9 MB) every 5 min, sections (11.5 MB) once a day",
+    "updateFrequency": "every minute",
+    "observedLatency": null,
+    "license": "CC0 1.0 (NDW open data terms, docs.ndw.nu/en/algemeen/data-gebruiksvoorwaarden, read 2026-12-09); attribution appreciated, not required",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-25",
+      "result": "Both files read in full: 6,443 of 6,719 sections in the area had a valid time, 6,021 of the 6,286 floating-car sections also an expected time. Friday 23:00, so hardly any queues."
+    },
+    "limitations": "Compared with NDW's normally expected travel time, whose exact meaning is not documented there. Small residential streets are not measured. A delay under 10 seconds in town or 3 seconds on a motorway section counts as normal, and the middle of the last three readings is shown. Where the city and the province measure the same street, the city's section is kept. Loop detectors and long routes are not used.",
+    "adapter": "cities/eindhoven/adapters/roads/ndw-reistijden.ts"
+  }
+]
