@@ -3,19 +3,20 @@ import type { Live } from '../live/store.ts';
 import type { Fleet } from '../live/fleet.ts';
 import type { World } from '../live/world.ts';
 import { hourIn } from './dom.ts';
+import { moment } from '../live/sun.ts';
 
 type Frame = { t: number; rows: [string, string, number, number, number, number, number, string, string][] };
 /** One notion of "now": live, a lighting preview, or playback of recorded frames. */
 export class Clock {
-  onChange: (() => void)[] = []; isLive = true; paused = false; speed = 10; private pt = 0; private frames: Frame[] = []; private loading = false; private loadedTo = 0; private idx = 0; range = { from: 0, to: 0, frames: 0 }; lightOffset: number | null = null; preview: null | 'spring' | 'summer' | 'autumn' | 'snow' | 'rain' | 'fog' = null; pastEnv = new Map<string, any>(); pastObs: Observation[] = []; private ctxT = 0; private fired = 0;
+  onChange: (() => void)[] = []; isLive = true; paused = false; speed = 10; private pt = 0; private frames: Frame[] = []; private loading = false; private loadedTo = 0; private idx = 0; range = { from: 0, to: 0, frames: 0 }; lightOffset: number | null = null; /** the day the light is of ("2027-06-21"), null for today */ lightDay: string | null = null; preview: null | 'clear' | 'spring' | 'summer' | 'autumn' | 'snow' | 'rain' | 'fog' = null; pastEnv = new Map<string, any>(); pastObs: Observation[] = []; private ctxT = 0; private fired = 0;
   constructor(private live: Live, private fleet: Fleet, private world: World) { void this.refreshRange(); }
   fire() { this.onChange.forEach((f) => f()); }
   now() { return this.isLive ? this.live.now() : this.pt; }
   env<T = any>(k: string): T | undefined { return this.isLive ? this.live.get(k) : (this.pastEnv.get(k) ?? undefined); }
   weather(): any { return this.env('weather'); }
-  lightTime() { const n = this.now(); return this.lightOffset == null ? n : n + (this.lightOffset - hourIn(n)) * 3600e3; }
+  lightTime() { const n = this.now(); if (this.lightDay && this.lightOffset != null) return moment(this.lightDay, this.lightOffset); return this.lightOffset == null ? n : n + (this.lightOffset - hourIn(n)) * 3600e3; }
   lightHour() { return this.lightOffset ?? hourIn(this.now()); }
-  setLight(h: number | null) { this.lightOffset = h; this.fire(); }
+  setLight(h: number | null, day: string | null = null) { this.lightOffset = h; this.lightDay = h == null ? null : day; this.fire(); }
   async refreshRange() { try { this.range = await (await fetch('/api/history/range')).json(); } catch { /* keep the last */ } }
   async seek(t: number) { if (this.isLive) { this.isLive = false; this.world.playback = true; await this.refreshRange(); } this.pt = Math.min(Math.max(t, this.range.from), this.range.to - 30e3); this.frames = []; this.idx = 0; this.loadedTo = this.pt - 40e3; this.ctxT = 0; this.fleet.clear(); this.fleet.playback = this.speed; await this.more(); if (this.loadedTo < this.pt + 60e3) await this.more(); this.fire(); }
   goLive() { this.isLive = true; this.paused = false; this.world.playback = false; this.fleet.playback = 1; this.frames = []; this.fleet.clear(); for (const e of this.live.entities.values()) this.fleet.set(e); this.world.invalidate(); this.fire(); }

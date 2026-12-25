@@ -104,3 +104,13 @@ input[type=search]{width:100%;padding:8px 0;border-bottom:1px solid var(--line);
 .vb{padding:7px 16px;border-radius:8px;color:var(--dim);font-size:13px;font-weight:500}.vb:hover{color:var(--ink)}.vb.on{background:#f2eee51a;color:var(--acc)}
 body:has(.tbar:not([hidden])) .viewbar{bottom:78px}body:has(.card) .viewbar,.ambient .viewbar,.bare .viewbar{display:none}
 @media(max-width:760px){.viewbar{bottom:calc(14px + env(safe-area-inset-bottom))}.status{bottom:calc(66px + env(safe-area-inset-bottom))}.feedbox{bottom:96px}body:has(.tbar:not([hidden])) .viewbar{bottom:calc(84px + env(safe-area-inset-bottom))}}
+
+/* the sun on a terrace (ui/sun.ts) */
+.sunbox{max-height:calc(100vh - 210px);max-height:calc(100dvh - 210px)}.sunbox .chips{align-items:center}.sun-date{padding:4px 8px;border-radius:7px;background:#f2eee514;color-scheme:dark;font-size:12px}.sun-found{margin-bottom:6px}
+.sun-answer{font:500 24px/1.15 var(--serif);margin:2px 0 12px;text-wrap:balance}.sunbox p+p{margin-top:5px}.sunbox .sun-answer+.sun-day{margin-bottom:2px}
+.sun-bar{display:flex;height:14px;border-radius:4px;overflow:hidden}.sun-bar i{display:block;height:100%}.sun-bar .s-sun{background:#f2c14e}.sun-bar .s-tree{background:repeating-linear-gradient(45deg,#f2c14e 0 2px,#5c7a4a 2px 6px)}.sun-bar .s-shade{background:#48525e}
+.sun-day input[type=range]{display:block;width:100%;margin:6px 0 2px}.sun-ends{display:flex;justify-content:space-between;gap:8px;color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}.sun-now{color:var(--ink)}.sun-now b{font-weight:600}.sun-now .s-sun{color:#f2c14e}.sun-now .s-tree{color:#a9c98f}.sun-now .s-shade{color:var(--dim)}.sun-play{margin:4px 0 8px}
+.sun-spot{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #15191e,0 1px 8px #000a}
+.sun-pin{position:absolute;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #15191e;pointer-events:auto;cursor:pointer;background:#8b949d;box-shadow:0 1px 5px #0008}.sun-pin.s-sun{background:#f2c14e}.sun-pin.s-tree{background:#8fae74}.sun-pin.s-shade{background:#48525e;border-color:#c9d0d6}.sun-pin.s-wait{opacity:.5}
+@media(max-width:640px){.sunbox{max-height:52vh;max-height:52dvh}.sun-pin{width:18px;height:18px;margin:-9px 0 0 -9px}}
+@media(max-width:640px){body:has(.sunbox:not([hidden])) :is(.tbar,.viewbar,.quick,.status,.feedbox){display:none}.sunbox{bottom:calc(12px + env(safe-area-inset-bottom))}}
