@@ -484,10 +484,14 @@
         "traffic"
       ],
       "Wegen": [
+        "speed",
         "roads",
         "construction",
         "ev",
         "crashes"
+      ],
+      "Bouwen": [
+        "dev"
       ],
       "Weer en lucht": [
         "radar",
