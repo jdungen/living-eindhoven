@@ -75,6 +75,12 @@ Visit Oirschot noemt geen voorwaarden (dus geldt het auteursrecht). De What's on
 staat kan met de hand worden ingevoerd. De evenementenkalender van de gemeente Helmond bevat aanmeldingen, geen
 vergunningen, en telt dus ook niet als bevestigd uitje. De laag is daarom nooit een volledige agenda.
 
+## Tour Van Gogh in Nuenen
+
+De acht schilderijen zijn rechtenvrij en worden door de server opgehaald bij Wikimedia Commons; de teksten zijn zelf geschreven, naar
+gegevens van het [Van Gogh Museum](https://www.vangoghmuseum.nl/) en [Van Gogh Village Nuenen](https://www.vangoghvillagenuenen.nl/).
+Zie [ERFGOED.md](ERFGOED.md).
+
 ## Commercieel of niet
 
 De site noemt zijn maker als persoon, zonder reclame of abonnementen, zodat het een persoonlijk, niet-commercieel project

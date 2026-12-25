@@ -175,6 +175,9 @@ six in the last steps of its bake; copy and adapt its scripts.
 | Tours | `tours/tours.json` | Lists them in the places panel; flies stop to stop with text, picture and narration | `cities/boston/bake/tours.py` (needs a free key) |
 | Years | `years/meta.json`, `years/<kind>/<tx>_<ty>.bin.gz` | A slider in the time panel shows the city as it stood in a year | `cities/boston/bake/years.ts` (needs the records) |
 
+A tour can also ship without baking tiles: put it in `cities/<id>/static/tours/tours.json` with `lat`/`lon` for each stop, and optionally
+a picture (`i`: address, description, credit, caption) and a camera view (`v`: `dist`, `az`, `tilt`). Eindhoven does both.
+
 The formats are described at the top of `web/src/live/records.ts`, `overlays.ts`, `pastmaps.ts`, `future.ts` and `tours.ts`. Each layer has its own
 version, so it can be rebuilt and deployed without touching the tiles; `deploy/push.sh` sends what changed. The letters
 `b f g l m t` are taken by the tiles themselves.

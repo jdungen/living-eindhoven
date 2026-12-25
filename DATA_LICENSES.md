@@ -38,6 +38,8 @@ What Wikipedia says about a building is fetched when its card is opened, and sho
 Tours are a list beside the tiles; their narration and pictures are relayed from their maker, not copied:
 
 - National Park Service: tours, stop text, narration and pictures. Generally in the public domain
+- Eindhoven's tour of Van Gogh's Nuenen: paintings by Vincent van Gogh (1853–1890), public domain, relayed from Wikimedia
+  Commons, with the collection that holds each one named beside it. The text is written for this project
 
 Maps of the past are not copied: the page shows tiles relayed from their makers, with credit beside the chooser:
 
