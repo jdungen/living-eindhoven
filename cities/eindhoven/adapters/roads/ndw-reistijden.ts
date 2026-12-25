@@ -37,6 +37,13 @@ function* parts(b: Buffer) { for (let i = 0; i < b.length; i += 65536) yield b.s
 const len = (p: P[]) => p.slice(1).reduce((a, q, i) => a + distM(...p[i], ...q), 0);
 const text = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 
+/** A street name out of a section name: "N069AALS_Koningin..." is the N69, "PrinsBernhardlaan_..." Prins Bernhardlaan. */
+export function street(name: string): string {
+  const s = name.split('_')[0].trim(), n = /^([AN])[0O]*(\d{1,3})(?:[A-Z]|$)/.exec(s);
+  if (n) return n[1] + n[2];
+  return (s === 'RING' ? 'Ring' : s.replace('ItaliAlaan', 'Italiëlaan').replace(/([a-zà-ÿ])([A-Z])/g, '$1 $2').replace(/\s+/g, ' ')) || 'Road';
+}
+
 export function sectionOf(x: string): Section | undefined {
   const id = /\bid="([^"]+)"/.exec(x)?.[1]; if (!id || !OWNERS.includes(id.slice(0, 5))) return;
   const v = /<loc:posList[^>]*>([^<]+)</.exec(x)?.[1].trim().split(/\s+/).map(Number) ?? [], path: P[] = [];
@@ -47,7 +54,7 @@ export function sectionOf(x: string): Section | undefined {
   if (m < 30 || m > 3000 || drawn < m * 0.7 || drawn > m * 1.4) return;
   const name = text(/<roa:measurementSiteName>[\s\S]*?<com:value(?: [^>]*)?>([^<]*)</.exec(x)?.[1] ?? '');
   const mw = /^RWS08_0*(\d+)_/.exec(id)?.[1];
-  return { id, name, road: mw ? `A${mw}` : name.split('_')[0].replace(/\s+/g, ' ').trim() || 'Road', path, m };
+  return { id, name, road: mw ? `A${mw}` : street(name), path, m };
 }
 
 export function readingOf(x: string): [string, Reading] | undefined {
@@ -73,10 +80,12 @@ export function dedupe(all: Section[]): Section[] {
   return out;
 }
 
-/** 1 for as fast as expected, less when slower. A few seconds on a short street are a traffic light, not a queue. */
+/** 1 for as fast as expected, less when slower. Up to 20 seconds on a street, or on a ramp (RWS08_.._a_..), is a traffic
+ *  light and not a queue: on a quiet Friday night 79 of 4,891 sections were late by 10 seconds or more, nearly all short
+ *  ones before a crossing. Set on that one night; not yet compared with a weekday rush hour. */
 export function ratioOf(r: Reading, motorway: boolean): number {
   const late = r.s - r.ref;
-  return late < (motorway ? 3 : 10) ? 1 : Math.max(0.05, r.ref / r.s);
+  return late < (motorway ? 3 : 20) ? 1 : Math.max(0.05, r.ref / r.s);
 }
 const BANDS: [number, string][] = [[0.85, 'As fast as normal'], [0.6, 'Slower than normal'], [0.35, 'Slow'], [0, 'Very slow']];
 const band = (r: number) => BANDS.findIndex(([min]) => r > min || min === 0);
@@ -130,7 +139,7 @@ export default defineAdapter({
     for await (const x of elements(await ctx.buffer(BASE + TIMES, { timeoutMs: 60e3, maxBytes: 12e6 }), 'roa:siteMeasurements')) {
       const q = readingOf(x), s = q && want.get(q[0]); if (!q || !s) continue;
       // the middle of the last three readings: one car behind a bus is not a traffic jam
-      const l = [...(last.get(s.id) ?? []), ratioOf(q[1], s.id.startsWith('RWS'))].slice(-3); last.set(s.id, l);
+      const l = [...(last.get(s.id) ?? []), ratioOf(q[1], /^RWS08_\d+_(?!a_)/.test(s.id))].slice(-3); last.set(s.id, l);
       now.set(s.id, { ratio: mid(l), r: q[1] });
     }
     for (const id of last.keys()) if (!now.has(id)) last.delete(id);

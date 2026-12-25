@@ -18,7 +18,7 @@
     "status": "integrated",
     "tested": {
       "at": "2026-12-25",
-      "result": "HTTP 200; a year of building and demolition applications is 2,240 rows for 1,142 cases, of which about 110 are larger works and shown. Read through a web fetcher, not yet by the running server."
+      "result": "HTTP 200; a year of building and demolition applications is 2,240 rows for 1,142 cases, of which about 110 are larger works and shown. The adapter, run on the home network, gave 110."
     },
     "limitations": "Only larger works are shown: new buildings, demolition, conversions and extensions. Small home improvements, room rental, splitting homes and shelter are left out, addresses are not requested, and a description that may name a person or a front door is not repeated. The municipality does not publish whether a permit was granted or refused; its decision date is filled in for newly opened cases and is not used. The kind of work is worked out from the free-text description and can be wrong.",
     "adapter": "cities/eindhoven/adapters/civic/vergunningen.ts"

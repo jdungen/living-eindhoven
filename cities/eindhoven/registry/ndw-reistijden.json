@@ -18,9 +18,9 @@
     "status": "integrated",
     "tested": {
       "at": "2026-12-25",
-      "result": "Both files read in full: 6,443 of 6,719 sections in the area had a valid time, 6,021 of the 6,286 floating-car sections also an expected time. Friday 23:00, so hardly any queues."
+      "result": "Both files read in full: 6,443 of 6,719 sections in the area had a valid time, 6,021 of the 6,286 floating-car sections also an expected time. Friday 23:00, so hardly any queues. The adapter itself, run on the home network: 5,151 sections without overlap, 4,891 with a time, drawn as 1,466 lines; 272 MB peak memory together with the permits."
     },
-    "limitations": "Compared with NDW's normally expected travel time, whose exact meaning is not documented there. Small residential streets are not measured. A delay under 10 seconds in town or 3 seconds on a motorway section counts as normal, and the middle of the last three readings is shown. Where the city and the province measure the same street, the city's section is kept. Loop detectors and long routes are not used.",
+    "limitations": "Compared with NDW's normally expected travel time, whose exact meaning is not documented there. Small residential streets are not measured. A delay under 20 seconds in town or 3 seconds on a motorway section counts as normal, set on one quiet night and not yet compared with a rush hour, and the middle of the last three readings is shown. Where the city and the province measure the same street, the city's section is kept. Loop detectors and long routes are not used.",
     "adapter": "cities/eindhoven/adapters/roads/ndw-reistijden.ts"
   }
 ]
