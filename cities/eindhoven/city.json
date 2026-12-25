@@ -275,7 +275,7 @@
       "air": "Vliegtuigen",
       "sea": "Boten",
       "traffic": "Verkeer (gesimuleerd)",
-      "stations": "Stations",
+      "stations": "Treinstations",
       "transitalerts": "Storingen openbaar vervoer",
       "groundwater": "Waterstanden · De Dommel",
       "buoys": "Boeien en getijden",
@@ -478,6 +478,7 @@
       "Vervoer": [
         "bus",
         "commuter",
+        "stations",
         "air",
         "bikes",
         "sea",

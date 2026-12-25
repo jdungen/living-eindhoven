@@ -48,6 +48,30 @@
   "adapter": "cities/eindhoven/adapters/transit/ns.ts"
  },
  {
+  "id": "stations-ns",
+  "name": "Train stations, with their next departures",
+  "provider": "OVapi (national timetable and realtime via NDOV)",
+  "category": "transit",
+  "docs": "https://gtfs.ovapi.nl/",
+  "endpoint": "none of its own: the timetable cut from the national GTFS at bake time, with the live delays transit-ns already holds",
+  "dataType": "Stations (name, place, kinds of train); a click asks /api/predictions for the next departures",
+  "coverage": "Train stations inside the bounds",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "no runtime requests",
+  "updateFrequency": "with each bake; departures every 30 s",
+  "observedLatency": null,
+  "license": "Static GTFS: CC0-1.0",
+  "class": "static",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-25",
+   "result": "Nine stations from the baked timetable: Best, Eindhoven Strijp-S, Eindhoven Centraal, Geldrop, Heeze, Helmond, Helmond Brandevoort, Helmond Brouwhuis and Helmond 't Hout."
+  },
+  "limitations": "Trains only: the open bus feed gives positions and no departures. No platform numbers.",
+  "adapter": "cities/eindhoven/adapters/transit/stations.ts"
+ },
+ {
   "id": "ndw-roads",
   "name": "Road closures, works and incidents, and planned road works (NDW)",
   "provider": "NDW (Nationale Databank Wegverkeersgegevens), from road authorities and municipalities",

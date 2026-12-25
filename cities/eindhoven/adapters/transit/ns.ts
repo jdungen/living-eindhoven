@@ -32,7 +32,7 @@ export interface Doc {
   trips: [id: string, route: string, service: string, num: string, headsign: string, shape: string, rt: string, stops: Stop[]][];
 }
 let doc: { at: number; d: Doc; days: Map<string, Set<string>> } | undefined;
-function load(): Doc | undefined {
+export function timetable(): Doc | undefined {
   const f = join(tilesDir(), 'nl/rail.json.gz');
   if (!existsSync(f)) return undefined;
   const m = statSync(f).mtimeMs;
@@ -79,7 +79,7 @@ function along(sh: [number, number, number][], d: number): [number, number, numb
 
 /** the live updates of the last poll, for the departure board between polls */
 let lastLive: { at: number; live: Live } | undefined;
-const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export interface Departure { route: string; name: string; color: string; headsign: string; minutes: number; t: number; status: string; vehicle: string; basis: 'estimated' | 'scheduled' }
 
@@ -123,7 +123,7 @@ export function departuresAt(d: Doc, days: Map<string, Set<string>>, live: Live,
 
 /** The departure board for one station now: the baked timetable with the live delays of the last poll (if fresh). */
 export function stationDepartures(stop: string, now = Date.now()): Departure[] {
-  const d = load(); if (!d || !doc) return [];
+  const d = timetable(); if (!d || !doc) return [];
   return departuresAt(d, doc.days, lastLive && now - lastLive.at < 180e3 ? lastLive.live : new Map(), stop, now);
 }
 
@@ -132,7 +132,7 @@ export default defineAdapter({
   intervalMs: 30e3,
   staleAfterMs: 240e3,
   async poll(ctx) {
-    const d = load(); if (!d) throw new Error('no train timetable: bake the city (nl/rail.json.gz is missing from the tiles)');
+    const d = timetable(); if (!d) throw new Error('no train timetable: bake the city (nl/rail.json.gz is missing from the tiles)');
     let live: Live = new Map(), liveOk = true;
     try { live = updates(await ctx.buffer(UPDATES, { timeoutMs: 20e3 })); lastLive = { at: Date.now(), live }; } catch (e) { liveOk = false; ctx.log(`train updates: ${(e as Error).message}; timetable only`); }
     const key = process.env.NS_API_KEY; let posNote = key ? '' : 'NS_API_KEY not set: timetable estimates only.';

@@ -180,12 +180,12 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
     case '/api/predictions': {
       const id = q.get('stop') ?? '';
       if (!/^[\w.-]{1,40}$/.test(id)) return send(req, res, { error: 'bad stop' }, 400);
-      const hit = memo.get('p:' + id);
-      if (!(hit && Date.now() - hit.at < 25000) && predictBudget <= 0) return send(req, res, { error: 'busy' }, 429);
       // a city that can answer for one stop says so in adapters/transit/_predictions.ts: which feed's context to use, and how
-      const p = await cityHelper<{ adapter: string; run(ctx: AdapterContext, stop: string): Promise<unknown> }>('adapters/transit/_predictions.ts', 'PREDICTIONS');
+      const p = await cityHelper<{ adapter: string; /** answered from what the feed already holds, with no request upstream */ local?: boolean; run(ctx: AdapterContext, stop: string): Promise<unknown> }>('adapters/transit/_predictions.ts', 'PREDICTIONS');
       const r = p && runners.find((x) => x.adapter.id === p.adapter); if (!p || !r) return send(req, res, []);
-      return send(req, res, await cached('p:' + id, 25000, () => { predictBudget--; return p.run(r.ctx, id); }));
+      const hit = memo.get('p:' + id);
+      if (!p.local && !(hit && Date.now() - hit.at < 25000) && predictBudget <= 0) return send(req, res, { error: 'busy' }, 429);
+      return send(req, res, await cached('p:' + id, 25000, () => { if (!p.local) predictBudget--; return p.run(r.ctx, id); }));
     }
     case '/api/dommel-reading': {
       const id = q.get('station') ?? '';
