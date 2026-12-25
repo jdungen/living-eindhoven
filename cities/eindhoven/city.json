@@ -266,6 +266,30 @@
       }
     ]
   ],
+  "film": {
+    "open": {"x": -1588, "z": -213, "r": 84, "az": 70, "tilt": 12, "at": [5, 9]},
+    "path": [
+      [6, -1580, -208, 330, 66, 34, 14],
+      [11, -1420, -190, 640, 80, 22, 18],
+      [19, -200, -20, 1050, 98, 18, 20],
+      [27, 360, 110, 900, 128, 15, 25],
+      [35, 640, 440, 820, 165, 14, 25],
+      [42, 640, 400, 1500, 205, 10, 60],
+      [48, 655, 480, 760, 175, 9, 50]
+    ],
+    "hour": [[0, 15.5], [6, 15.8], [11, 16.15], [19, 16.6], [31, 17.0], [43, 17.45], [100, 17.5]],
+    "snow": [14, 27],
+    "lights": [26, 38, 380, 105],
+    "sleigh": {"from": [1140, 640, 215], "to": [120, 160, 175], "at": [38, 48], "size": 6.5},
+    "globe": {"x": 662, "z": 512, "r": 118, "az": 128, "tilt": 11, "at": [47, 60]},
+    "say": [
+      [9, 14, "Kerst in Eindhoven."],
+      [15.5, 21, "Dan begint het te sneeuwen."],
+      [27.5, 33.5, "In de Lichtstad gaan de lampjes aan."],
+      [39.5, 45.5, "En iemand moet vanavond nog werken."]
+    ],
+    "end": "Fijne kerstdagen"
+  },
   "text": {
     "bikeshare": "Shared bikes and scooters",
     "layers": {
@@ -451,6 +475,10 @@
       "Places & saved views": "Plekken en bewaarde beelden",
       "Time of day & playback": "Tijd en terugspelen",
       "Ambient mode": "Rondkijkmodus",
+      "Christmas film": "Kerstfilm",
+      "Leave the film": "Film verlaten",
+      "Tap the globe to shake it.": "Tik op de bol om te schudden.",
+      "Click or press space to shake the globe. Escape leaves.": "Klik of druk op spatie om te schudden. Escape sluit de film.",
       "Settings": "Instellingen",
       "About": "Over",
       "What's on": "Agenda",

@@ -33,6 +33,10 @@ Then check what it guessed:
 - **`seasons`.** How leaves and grass follow the year. Left out, trees leaf in spring, turn in October and stand bare in winter, on
   a calendar tuned on Boston. `"south"` is the same calendar six months on, for a temperate city south of the equator.
   `"evergreen"` keeps trees in leaf and grass green all year, for a place without a leafless winter.
+- **`film`.** A one-minute Christmas film over the live city, started from the "…" menu, with X, or by opening the page with `?film`. It gives
+  the camera's `path`, when the snow and the tree lights come, the captions, and the piece of the city that ends up in the snow `globe`. It can
+  also begin inside a globe (`open`) and have a `sleigh` cross the sky. The fields are described in `shared/city.ts`; `cities/eindhoven/city.json`
+  has one. Left out, there is no button.
 - **`units`.** How numbers and times are written. Left out (`"us"`): °F, mph, feet, knots and a 12-hour clock with the month
   first. `"metric"`: °C, km/h, metres and a 24-hour clock with the day first ("Thursday 10 December, 10:31"). The words stay English.
 
