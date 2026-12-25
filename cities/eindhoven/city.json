@@ -299,7 +299,7 @@
       "culture": "Musea, lezingen en campus",
       "community": "Markten en buurtevenementen",
       "venues": "Locaties",
-      "art": "Kunst in de openbare ruimte",
+      "art": "Kunst uit de wederopbouw",
       "311": "Meldingen",
       "dev": "Bouw en vergunningen",
       "meetings": "Openbare vergaderingen",
@@ -307,7 +307,8 @@
       "safety": "Veiligheidsmeldingen",
       "wildlife": "Dierwaarnemingen",
       "air-sensors": "Lucht en weerstations",
-      "heritage": "Philips-erfgoed",
+      "heritage": "Monumenten",
+      "stones": "Struikelstenen",
       "infra": "Satellieten en radio",
       "whatson": "Agenda"
     },
@@ -413,7 +414,7 @@
         "Open Waters AIS",
         "https://openwaters.io/ais"
       ],
-      ". Sky: CelesTrak, NASA JPL. Earthquakes: USGS. Wildlife: ",
+      ". Monuments, post-war art, Stolpersteine and the growth of the city: municipality of Eindhoven (data.eindhoven.nl, public domain). Articles on buildings: Wikidata (CC0) and Wikipedia (CC BY-SA). Air photographs of earlier years: Beeldmateriaal Nederland through PDOK (CC BY 4.0). Sky: CelesTrak, NASA JPL. Earthquakes: USGS. Wildlife: ",
       [
         "iNaturalist",
         "https://www.inaturalist.org/"
@@ -506,7 +507,9 @@
         "community"
       ],
       "Erfgoed": [
-        "heritage"
+        "heritage",
+        "art",
+        "stones"
       ],
       "Routes": [],
       "Water": [

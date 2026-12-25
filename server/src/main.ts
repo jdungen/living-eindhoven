@@ -11,7 +11,7 @@ import { startWatchdog } from './core/watchdog.ts';
 import { Streams } from './core/stream.ts';
 import { Db } from './core/db.ts';
 import { loadEnv } from './core/env.ts';
-import { cityHelper, loadAdapters, loadRegistry, loadRules, ROOT, tilesCity, tilesDir } from './core/load.ts';
+import { CITY_DIR, cityHelper, loadAdapters, loadRegistry, loadRules, ROOT, tilesCity, tilesDir } from './core/load.ts';
 import type { AdapterContext } from './core/adapter.ts';
 import { CITY } from '../../shared/city.ts';
 import { Runner } from './core/runtime.ts';
@@ -100,7 +100,7 @@ function file(req: IncomingMessage, res: ServerResponse, u: URL) {
   for (const root of city ? [PUB] : [DIST]) for (const enc of ['gzip', ''] as const) {
     const f = join(root, rel), p = enc ? f + '.gz' : f; if (!p.startsWith(root)) continue; const st = stat(p); if (!st) continue;
     const tag = `"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`, versioned = rel.startsWith('assets/') || (city && u.searchParams.has('v'));
-    const head: Record<string, string> = { ...SECURITY, 'content-type': MIME[extname(f)] ?? 'application/octet-stream', etag: tag, 'accept-ranges': 'none', 'cache-control': versioned ? 'public, max-age=31536000, immutable' : rel === 'city/meta.json' || rel === 'city/r/meta.json' || rel === 'city/o/meta.json' || rel === 'overlays/meta.json' || rel === 'city/past/maps.json' || rel === 'city/future/meta.json' || rel === 'city/years/meta.json' || rel === 'city/tours/tours.json' ? 'public, max-age=60, must-revalidate' : 'public, max-age=3600' };
+    const head: Record<string, string> = { ...SECURITY, 'content-type': MIME[extname(f)] ?? 'application/octet-stream', etag: tag, 'accept-ranges': 'none', 'cache-control': versioned ? 'public, max-age=31536000, immutable' : rel === 'city/meta.json' || rel === 'city/r/meta.json' || rel === 'city/o/meta.json' || rel === 'overlays/meta.json' || rel === 'city/past/maps.json' || rel === 'past/maps.json' || rel === 'past/growth.json' || rel === 'stories/stories.json' || rel === 'city/future/meta.json' || rel === 'city/years/meta.json' || rel === 'city/tours/tours.json' ? 'public, max-age=60, must-revalidate' : 'public, max-age=3600' };
     if (req.headers['if-none-match'] === tag) { res.writeHead(304, head).end(); return; }
     if (!enc && /\.(js|css|svg|json|webmanifest)$/.test(f) && st.size < 3e6 && /\bbr\b/.test(String(req.headers['accept-encoding'] ?? ''))) { let b = brs.get(p); if (!b) brs.set(p, (b = brotliCompressSync(readFileSync(p), { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }))); res.writeHead(200, { ...head, 'content-encoding': 'br', vary: 'accept-encoding', 'content-length': String(b.length) }); res.end(req.method === 'HEAD' ? undefined : b); return; }
     // video needs ranges for Safari
@@ -226,7 +226,7 @@ const body = (res: ServerResponse, b: Buffer, cache: string) => { res.writeHead(
  */
 let pastMaps: Map<string, { url: string; z: [number, number] }> | undefined;
 async function past(res: ServerResponse, rel: string) {
-  if (!pastMaps) { pastMaps = new Map(); try { for (const m of JSON.parse(readFileSync(join(tilesDir(), 'past/maps.json'), 'utf8')).maps) if (/^https:\/\//.test(m.url)) pastMaps.set(m.id, { url: m.url, z: m.z }); } catch { /* this city has none */ } }
+  if (!pastMaps) { pastMaps = new Map(); for (const f of [join(CITY_DIR, 'static/past/maps.json'), join(tilesDir(), 'past/maps.json')]) try { for (const m of JSON.parse(readFileSync(f, 'utf8')).maps) if (/^https:\/\//.test(m.url)) pastMaps.set(m.id, { url: m.url, z: m.z }); } catch { /* this city has none */ } }
   // the address may end in .png or .jpg: a CDN decides what to keep by that ending, and keeps nothing without one
   const m = /^city\/past\/([a-z0-9-]{3,40})\/(\d{1,2})\/(\d{1,7})\/(\d{1,7})(?:\.(?:png|jpg))?$/.exec(rel), map = m && pastMaps.get(m[1]);
   if (!m || !map || +m[2] < map.z[0] || +m[2] > map.z[1] || +m[3] >= 2 ** +m[2] || +m[4] >= 2 ** +m[2]) { res.writeHead(404, { 'cache-control': 'public, max-age=3600' }).end(); return; }
@@ -265,12 +265,14 @@ async function tourMedia(res: ServerResponse, rel: string) {
  * and picture file); for one of those this fetches the article's opening words with the picture's maker and licence
  * (<id>.json), or the picture itself at a modest size (<id>.jpg). Each is asked for when a card is opened and kept a day.
  */
-let wikiList: Map<string, [string | null, string | null]> | undefined; const wikiKept = new Map<string, { t: number; v: any }>();
+let wikiList: Map<string, [string | null, string | null, (string | null)?]> | undefined; const wikiKept = new Map<string, { t: number; v: any }>();
 async function wiki(req: IncomingMessage, res: ServerResponse, rel: string) {
-  if (!wikiList) { try { wikiList = new Map(Object.entries(JSON.parse(readFileSync(join(tilesDir(), 'r/wiki.json'), 'utf8')))); } catch { wikiList = new Map(); } }
+  if (!wikiList) { wikiList = new Map(); // the list baked beside the tiles, and the city's own that ships with the app (static/stories)
+    for (const f of [join(CITY_DIR, 'static/stories/wiki.json'), join(tilesDir(), 'r/wiki.json')]) try { for (const [k, v] of Object.entries(JSON.parse(readFileSync(f, 'utf8')))) wikiList.set(k, v as any); } catch { /* this city has none */ } }
   const m = /^city\/wiki\/(Q\d{1,12})\.(json|jpg)$/.exec(rel), it = m && wikiList.get(m[1]);
   if (!m || !it) { res.writeHead(404, { 'cache-control': 'public, max-age=3600' }).end(); return; }
-  const [title, file] = it, get = (u: string) => fetch(u, { signal: AbortSignal.timeout(15000), headers: { 'user-agent': userAgent(), accept: 'application/json' }, redirect: 'follow' });
+  // an article in the visitor's language where there is one: a list may name a Dutch title after the English one
+  const nl = new URL(req.url ?? '', 'http://x').searchParams.get('lang') === 'nl' ? !!it[2] : !it[0] && !!it[2], lang = nl ? 'nl' : 'en', title = lang === 'nl' ? it[2] : it[0], file = it[1], kept = `${m[1]}.${lang}`, get = (u: string) => fetch(u, { signal: AbortSignal.timeout(15000), headers: { 'user-agent': userAgent(), accept: 'application/json' }, redirect: 'follow' });
   try {
     if (m[2] === 'jpg') {
       if (!file) { res.writeHead(404, { 'cache-control': 'public, max-age=86400' }).end(); return; }
@@ -278,16 +280,16 @@ async function wiki(req: IncomingMessage, res: ServerResponse, rel: string) {
       if (!out) { res.writeHead(404, { 'cache-control': 'public, max-age=3600' }).end(); return; }
       res.writeHead(200, { 'content-type': out.type, 'content-length': String(out.b.length), 'cache-control': 'public, max-age=2592000', 'x-content-type-options': 'nosniff' }).end(out.b); return;
     }
-    let k = wikiKept.get(m[1]);
+    let k = wikiKept.get(kept);
     if (!k || Date.now() - k.t > 864e5) {
-      const v: any = { name: title ?? null, text: null, about: null, url: null, picture: !!file, by: null, licence: null, page: file ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_')) : null };
+      const v: any = { lang, name: title ?? null, text: null, about: null, url: null, picture: !!file, by: null, licence: null, page: file ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_')) : null };
       const plain = (h: unknown) => String(h ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
       await relay.run(async () => {
-        if (title) { const r = await get('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_'))); if (r.ok) { const j: any = await r.json(); v.text = typeof j.extract === 'string' ? j.extract.slice(0, 1400) : null; v.about = typeof j.description === 'string' ? j.description.slice(0, 160) : null; v.url = j.content_urls?.desktop?.page ?? null; } }
+        if (title) { const r = await get(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/` + encodeURIComponent(title.replace(/ /g, '_'))); if (r.ok) { const j: any = await r.json(); v.text = typeof j.extract === 'string' ? j.extract.slice(0, 1400) : null; v.about = typeof j.description === 'string' ? j.description.slice(0, 160) : null; v.url = j.content_urls?.desktop?.page ?? null; } }
         if (file) { const r = await get('https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata&titles=' + encodeURIComponent('File:' + file)); if (r.ok) { const j: any = await r.json(), e = (Object.values(j.query?.pages ?? {})[0] as any)?.imageinfo?.[0]?.extmetadata; v.by = plain(e?.Artist?.value) || null; v.licence = plain(e?.LicenseShortName?.value) || null; } }
       });
       if (!v.text && !v.picture) { res.writeHead(404, { 'cache-control': 'public, max-age=3600' }).end(); return; }
-      if (wikiKept.size > 400) wikiKept.delete(wikiKept.keys().next().value!); wikiKept.set(m[1], (k = { t: Date.now(), v }));
+      if (wikiKept.size > 400) wikiKept.delete(wikiKept.keys().next().value!); wikiKept.set(kept, (k = { t: Date.now(), v }));
     }
     return send(req, res, k.v, 200, 'public, max-age=86400');
   } catch { res.writeHead(502, { 'cache-control': 'no-store' }).end(); }

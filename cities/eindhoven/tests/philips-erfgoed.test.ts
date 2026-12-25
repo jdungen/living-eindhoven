@@ -18,7 +18,7 @@ describe('Philips-erfgoed', () => {
     expect(pins.map((e) => e.label)).toEqual(['Lichttoren', 'De Witte Dame', 'Klokgebouw']);
     expect(pins.map((e) => e.id)).toEqual([518717, 518718, 518769].map((id) => `${heritage.id}:${id}`));
     for (const e of pins) {
-      expect(layerOfEntity(e)).toMatchObject({ id: 'heritage', name: 'Philips-erfgoed', on: false });
+      expect(layerOfEntity(e)).toMatchObject({ id: 'heritage', name: 'Monumenten', on: false });
       expect(inBounds(e.lat, e.lon)).toBe(true);
       expect(e.props.url).toMatch(/^https:\/\/monumentenregister\.cultureelerfgoed\.nl\/monumenten\/518\d{3}$/);
       expect(e.props.image).toBeUndefined();
