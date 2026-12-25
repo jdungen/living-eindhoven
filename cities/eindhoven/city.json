@@ -15,6 +15,10 @@
   ],
   "tz": "Europe/Amsterdam",
   "units": "metric",
+  "languages": [
+    "en",
+    "nl"
+  ],
   "buildingFinish": "dutch-brick",
   "departures": {
     "stop": "eindhoven-centraal",

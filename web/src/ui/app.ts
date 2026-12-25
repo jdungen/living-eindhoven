@@ -15,6 +15,8 @@ import type { Clock } from './clock.ts';
 import type { Pose } from '../engine/camera.ts';
 import { DisplayOptions } from './options.ts';
 import { buildingStories, storyCard } from './stories.ts';
+import { langButton, say as inWords } from './lang.ts';
+import { LANG } from '../../../shared/lang.ts';
 import { stories, type StoryBook } from '../live/stories.ts';
 import { Spotlight } from './spotlight.ts';
 import { CITY, ENGINE } from '../../../shared/city.ts';
@@ -44,7 +46,7 @@ export class App {
     this.opts = new DisplayOptions(en, this.panel); this.spot = new Spotlight(en); document.body.insertBefore(this.spot.el, this.root);
     const btn = (id: string, icon: string, label: string, fn?: () => void) => h('button', { class: 'ib', id: 'b-' + id, title: label, 'aria-label': label, onclick: fn ?? (() => this.toggle(id)) }, svg(icon));
     this.root.append(h('header', { class: 'mast' }, h('h1', {}, CITY.title), CITY.by ? h('p', { class: 'by' }, 'by ', CITY.by.url ? this.a(CITY.by.name, CITY.by.url) : CITY.by.name, ...(CITY.credit !== false && CITY.repo !== ENGINE.repo ? [h('br'), 'built on ', this.a(ENGINE.title, ENGINE.repo), ...(CITY.engineBy ? [' by ', this.a(...CITY.engineBy)] : [])] : [])) : null, h('p', {}, this.clockEl, this.dateEl), h('p', {}, this.wxEl)),
-      h('nav', { class: 'rail', 'aria-label': 'Tools' }, btn('search', I.search, T('Search') + '  /'), btn('layers', I.layers, T('Layers') + '  L'), btn('places', I.places, T('Places & saved views') + '  P'), btn('time', I.moon, T('Time of day & playback') + '  T'), this.moreMenu(btn('ambient', I.film, T('Ambient mode') + '  M', () => this.setAmbient(!this.ambient)), btn('settings', I.cog, T('Settings')), btn('about', I.info, T('About') + '  ?'))),
+      h('nav', { class: 'rail', 'aria-label': 'Tools' }, btn('search', I.search, T('Search') + '  /'), btn('layers', I.layers, T('Layers') + '  L'), btn('places', I.places, T('Places & saved views') + '  P'), btn('time', I.moon, T('Time of day & playback') + '  T'), langButton(), this.moreMenu(btn('ambient', I.film, T('Ambient mode') + '  M', () => this.setAmbient(!this.ambient)), btn('settings', I.cog, T('Settings')), btn('about', I.info, T('About') + '  ?'))),
       h('section', { class: 'feedbox', 'aria-label': 'City activity' }, h('button', { class: 'feedhead', 'aria-expanded': String(this.feedOpen), onclick: (e: Event) => { this.feedOpen = !this.feedOpen; put('feed', this.feedOpen); (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(this.feedOpen)); this.feedEl.hidden = !this.feedOpen; } }, 'City activity', h('i')), this.feedEl), this.drawer, this.panel, this.bar, this.quick, this.status, this.toast);
     this.feedEl.hidden = !this.feedOpen; live.onObs.push(() => this.renderFeed()); live.onEvents.push((a, snap) => { this.renderFeed(); if (!snap && this.notify) this.pushNotes(a); }); live.onState.push(() => this.renderStatus()); setInterval(() => { this.renderStatus(); this.renderFeed(); if (this.open === 'sources' || this.open === 'places') return; }, 15000); setInterval(() => this.renderMast(), 1000); clock.onChange.push(() => { this.renderMast(); this.renderBar(); if (this.open === 'time') this.renderTime(); }); live.onEnv.push(() => this.renderMast());
     en.rig.onFollowLost = () => this.refreshPanel(true); addEventListener('keydown', (e) => this.key(e)); let idle: any; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idle); if (this.ambient) idle = setTimeout(() => document.body.classList.add('idle'), 3500); }; addEventListener('pointermove', wake); addEventListener('keydown', wake); addEventListener('pointerdown', wake);
@@ -203,13 +205,13 @@ export class App {
   /** What Wikipedia says about the building on a card, with its picture, each credited as their licences ask. */
   private async wiki(w: NonNullable<BuildingRecord['wk']>, box: HTMLElement, still: () => boolean) {
     try {
-      const r = await fetch(`/city/wiki/${w[0]}.json`); if (!r.ok || !still() || !box.isConnected) return;
+      const r = await fetch(`/city/wiki/${w[0]}.json?lang=${LANG}`); if (!r.ok || !still() || !box.isConnected) return;
       const d = (await r.json()) as { lang?: string; name: string | null; text: string | null; about: string | null; url: string | null; picture: boolean; by: string | null; licence: string | null; page: string | null };
       const a = (text: string, href: string | null) => (href && safeUrl(href) ? h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text) : text);
       box.prepend(h('div', { class: 'wiki' }, h('h3', {}, d.text ? 'From Wikipedia' : 'On Wikimedia Commons'),
         d.picture ? h('figure', {}, h('img', { src: `/city/wiki/${w[0]}.jpg`, alt: d.name ?? w[1], loading: 'lazy', onerror: (e: Event) => (e.target as HTMLElement).closest('figure')?.remove() }), h('figcaption', {}, a(['Picture', d.by ? `: ${d.by}` : '', d.licence ? `, ${d.licence}` : ''].join(''), d.page))) : null,
-        d.text ? h('p', { class: 'stoptext' }, d.text) : null,
-        d.url ? h('p', { class: 'credits' }, a(`Read “${d.name ?? w[1]}” on Wikipedia`, d.url), d.lang === 'nl' ? ' (in Dutch)' : '', ' · text under CC BY-SA 4.0') : null));
+        d.text ? h('p', { class: 'stoptext', translate: 'no' }, d.text) : null,
+        d.url ? h('p', { class: 'credits' }, a(`Read “${d.name ?? w[1]}” on Wikipedia`, d.url), d.lang === 'nl' && LANG !== 'nl' ? ' (in Dutch)' : '', ' · text under CC BY-SA 4.0') : null));
     } catch { /* the card stands without it */ }
   }
   /** The station a clicked place or building is: one named as a station, with a station that has departures close by. */
@@ -270,7 +272,7 @@ export class App {
       return h('label', { class: 'ly' + (!c && !unfed(l) ? ' none' : '') }, h('input', { type: 'checkbox', checked: l.on, onchange: (e: Event) => { l.on = (e.target as HTMLInputElement).checked; this.layerChange(); if (l.on) this.spotLayer(l); } }), l.overlay ? h('i', { class: 'sw', style: `--c:${l.color}` }) : svg(iconPath(l.icon), 17), h('span', { class: unfed(l) || l.id === 'whatson' ? '' : 'spotme', title: unfed(l) || l.id === 'whatson' ? null : T('Show where they are'), onclick: (e: Event) => { if (unfed(l) || l.id === 'whatson') return; e.preventDefault(); if (!l.on) { l.on = true; this.layerChange(); } this.spotLayer(l); } }, l.name, l.note ? h('em', {}, T(l.note)) : null), h('b', {}, c ? c.toLocaleString() : ''),
         h('button', { class: 'pin' + (pinned ? ' on' : ''), title: pinned ? T('Take off the map') : T('Pin to the map as a quick switch'), 'aria-label': `${pinned ? 'Unpin' : 'Pin'} ${l.name}`, 'aria-pressed': String(pinned), onclick: (e: Event) => { e.preventDefault(); if (!pinQuick(l.id)) this.say(T('Six quick switches at most')); this.renderQuick(); this.renderLayerList(list); } }, svg(I.star, 13))); };
     list.replaceChildren(...gs.map((g, gi) => {
-      const ls = LAYERS.filter((l) => l.group === g && listed(l, cnt.get(l.id) ?? 0) && (!q || l.name.toLowerCase().includes(q) || g.toLowerCase().includes(q))); if (!ls.length) return null;
+      const ls = LAYERS.filter((l) => l.group === g && listed(l, cnt.get(l.id) ?? 0) && (!q || [l.name, g, inWords(l.name), inWords(g)].some((n) => n.toLowerCase().includes(q)))); if (!ls.length) return null;
       const on = ls.filter((l) => l.on).length, all = h('input', { type: 'checkbox', class: 'gall', checked: on === ls.length, title: on === ls.length ? T('All off') : T('All on'), 'aria-label': `All of ${g}`, onchange: (e: Event) => { const v = (e.target as HTMLInputElement).checked; for (const l of ls) l.on = v; this.layerChange(); } }); all.indeterminate = on > 0 && on < ls.length;
       const d = h('details', { class: 'lg', open: !!q || (open[g] ?? gi === 0) }, h('summary', {}, h('span', { class: 'gn' }, g), h('small', {}, on ? `${on} on` : ''), all), ...ls.map(row));
       if (!q) d.addEventListener('toggle', () => { const o = get('lgroups', {}); o[g] = d.open; put('lgroups', o); }); return d;
@@ -439,7 +441,7 @@ export class App {
     this.select({ t: 'entity', id: t.e.id }); this.ride();
   }
   private a(t: string, u: string) { return h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, t); }
-  private pushNotes(a: CityEvent[]) { if (!('Notification' in window) || Notification.permission !== 'granted') return; for (const e of a.filter((x) => x.severity >= 3 || (x.severity === 2 && ['weather-alert', 'emergency-alert', 'transit-alert', 'flood'].includes(x.kind))).slice(0, 3)) { const n = new Notification(e.title, { body: e.detail?.slice(0, 160), tag: e.id }); n.onclick = () => { focus(); this.select({ t: 'event', id: e.id }, true); }; } }
+  private pushNotes(a: CityEvent[]) { if (!('Notification' in window) || Notification.permission !== 'granted') return; for (const e of a.filter((x) => x.severity >= 3 || (x.severity === 2 && ['weather-alert', 'emergency-alert', 'transit-alert', 'flood'].includes(x.kind))).slice(0, 3)) { const n = new Notification(inWords(e.title), { body: e.detail?.slice(0, 160), tag: e.id }); n.onclick = () => { focus(); this.select({ t: 'event', id: e.id }, true); }; } }
   // ------------------------------------------------------------ ambient
   private cineNext = 0; private cineLast = '';
   setAmbient(on: boolean) { this.ambient = on; document.body.classList.toggle('ambient', on); document.body.classList.remove('idle'); this.close(); if (on) { this.select(null); document.documentElement.requestFullscreen?.().catch(() => {}); this.cineNext = 0; this.cineHold = 0; } else { this.en.rig.drift = 0; this.en.rig.follow = null; if (document.fullscreenElement) void document.exitFullscreen(); this.capt.classList.remove('on'); } }

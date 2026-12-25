@@ -5,7 +5,7 @@ import { h } from './dom.ts';
 export interface Place { n: string; x: number; z: number; rank: number; cls: string; lo: number; hi: number; pad?: number }
 /** Cartographic lettering: a small pool of DOM labels placed by priority with collision avoidance. */
 export class Labels {
-  el = h('div', { class: 'labels', 'aria-hidden': 'true' }); private pool: { e: HTMLDivElement; id: string; a: number }[] = []; private list: Place[] = []; on = true; private tick = 0; private cur = new Map<string, HTMLDivElement>(); private widths = new Map<string, number>();
+  el = h('div', { class: 'labels', translate: 'no', 'aria-hidden': 'true' }); private pool: { e: HTMLDivElement; id: string; a: number }[] = []; private list: Place[] = []; on = true; private tick = 0; private cur = new Map<string, HTMLDivElement>(); private widths = new Map<string, number>();
   constructor(private en: Engine) {}
   set(list: Place[]) { this.list = list.sort((a, b) => a.rank - b.rank); }
   update() {

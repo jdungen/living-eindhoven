@@ -24,6 +24,15 @@ De tegels bevatten OpenStreetMap- en Overture-gegevens en vallen daarom onder de
 | Gebouwen buiten de 3D BAG, kustlijn | [Overture Maps Foundation](https://overturemaps.org/) | ODbL 1.0 |
 | Dienstregeling | Landelijke GTFS van [OVapi](https://gtfs.ovapi.nl/) | CC0 1.0, lijnvormen ODbL 1.0 |
 
+## Meegeleverd met de app
+
+| Wat | Bron | Licentie |
+|---|---|---|
+| Monumenten en cultuurhistorisch waardevolle panden, kunst uit de wederopbouw, struikelstenen | data.eindhoven.nl, datasets [monumenten](https://data.eindhoven.nl/explore/dataset/monumenten/), [wederopbouwkunst](https://data.eindhoven.nl/explore/dataset/wederopbouwkunst/) en [struikelstenen-punt](https://data.eindhoven.nl/explore/dataset/struikelstenen-punt/) | Publiek domein |
+| Gebouwen met een artikel, foto of rijksmonumentnummer | [Wikidata](https://www.wikidata.org/); de tekst en de foto komen van Wikipedia en Wikimedia Commons als iemand een gebouw opent | CC0; tekst CC BY-SA 4.0, foto's per foto vermeld |
+| Bebouwd gebied per kaartjaar, 1560 tot 2012 | data.eindhoven.nl, [stadsontwikkeling in de Erfgoedkaart](https://data.eindhoven.nl/explore/dataset/stadsontwikkeling-in-erfgoedkaart-historisch-landschap/) | Publiek domein |
+| Luchtfoto's 2016 tot en met 2026, per tegel doorgegeven | Beeldmateriaal Nederland, via [PDOK](https://www.pdok.nl/) | CC BY 4.0 |
+
 ## Naast de tegels, op het moment opgehaald
 
 | Wat | Bron | Licentie en voorwaarden |

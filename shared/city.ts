@@ -64,6 +64,9 @@ export interface City {
   /** how numbers and times are written: "us" (the default) is °F, mph, feet and a 12-hour clock with the month first;
    * "metric" is °C, km/h, metres and a 24-hour clock with the day first. The words stay English either way. */
   units?: 'us' | 'metric';
+  /** languages the page is offered in, the one the engine is written in first: ['en', 'nl']. Each has its list of texts in
+   * static/lang/<language>.json (see web/src/ui/lang.ts), and a button changes between them. Left out, there is no button. */
+  languages?: string[];
   /** Optional regional building finish; changes procedural materials, not the measured geometry. */
   buildingFinish?: 'dutch-brick';
   /** the station whose next departures the film page shows when the 3D city cannot run: the id /api/predictions takes

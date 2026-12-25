@@ -258,3 +258,7 @@ removes the files that moved.
 - **English, and Boston's habits.** The interface is in English, temperatures in Fahrenheit, cars on the right.
 - **Replayed transit.** Playback draws past vehicles on their lines using Boston's route names.
 - **Some of Boston's vocabulary.** The model still has Silver Line and Amtrak as kinds of vehicle, and cards know the Green Line's branches.
+
+## More than one language
+
+List the languages in `city.json`, the one the engine is written in first (`"languages": ["en", "nl"]`), and add `static/lang/<language>.json` for each. A button then changes between them; until somebody chooses, the browser's language decides. The file holds whole texts (`text`), texts with something in them (`like`: a pattern and what to make of it), lists of known words (`swap`) and small things such as a decimal comma (`last`). What is in none of them stays as it is written. See `web/src/ui/lang.ts` and `cities/eindhoven/static/lang/`.

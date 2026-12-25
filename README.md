@@ -27,7 +27,7 @@ A side hobby project by [Jan van den Dungen](https://vandendungen.com/). Built o
 - **Neighbourhood figures.** CBS key figures per district and neighbourhood, and a Health theme with RIVM's estimates per
   neighbourhood from the Gezondheidsmonitor (GGD'en, CBS and RIVM).
 - **Also:** satellites, earthquakes, wildlife sightings, the years slider, search, playback and source health from the engine.
-- **In English, the Dutch way.** The interface is English, but metric: °C, km/h and metres, a 24-hour clock and day-month dates.
+- **In Dutch and English.** A button changes the language; until you choose, the browser's language decides. Either way it is metric: °C, km/h and metres, a 24-hour clock and day-month dates.
 
 Every item shows its source, its age, and whether it is *observed, estimated, scheduled, historical* or *simulated*.
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { U } from '../engine/env.ts';
 import { h, svg } from './dom.ts';
+import { LOCALE } from '../../../shared/units.ts';
 import { CITY } from '../../../shared/city.ts';
 import { toLat, toLon, toX, toZ } from '../../../shared/geo.ts';
 
@@ -39,7 +40,7 @@ export async function initStats(host: Host) {
   const SUM = new Set(['inwoners', 'bedrijven']), POP = d.v.inwoners;
   let oneWay = false; let val: (number | null)[] = [], lo = 0, hi = 1, dom: [number, number] = [0, 1];
   const def = () => d.ind.find((i) => i.id === st.ind)!;
-  const fmt = (v: number | null, signed = false) => v == null ? 'geen cijfer' : (signed && v > 0 ? '+' : '') + v.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: st.mode === 'change' ? 1 : def().digits });
+  const fmt = (v: number | null, signed = false) => v == null ? 'geen cijfer' : (signed && v > 0 ? '+' : '') + v.toLocaleString(LOCALE, { minimumFractionDigits: 0, maximumFractionDigits: st.mode === 'change' ? 1 : def().digits });
   /* a selection's figure: a total for counts, else a mean weighted by inhabitants */
   function agg(zs: number[], k: number, id = st.ind): number | null {
     if (zs.length === 1) return d.v[id][k][zs[0]];
@@ -153,7 +154,7 @@ export async function initStats(host: Host) {
   }
   function parcelRows(): (Node | null)[] {
     return [CITY.parcels ? h('label', {}, 'Kavels') : null, CITY.parcels ? h('div', { class: 'seg' }, h('button', { class: PC.on ? 'on' : '', onclick: () => { PC.on = !PC.on; if (!PC.on) { PC.sel = null; } render(); } }, PC.on ? 'Kavelgrenzen aan' : 'Kavelgrenzen tonen')) : null,
-      PC.on ? (PC.sel ? h('div', { class: 'zone' }, h('b', {}, 'Kavel ' + PC.sel[0]), h('p', {}, `${PC.sel[1].toLocaleString('nl-NL')} m² volgens het Kadaster`)) : h('p', { class: 'hint' }, 'Zoom in tot onder 1,7 km en klik op een kavel.')) : null];
+      PC.on ? (PC.sel ? h('div', { class: 'zone' }, h('b', {}, 'Kavel ' + PC.sel[0]), h('p', {}, `${PC.sel[1].toLocaleString(LOCALE)} m² volgens het Kadaster`)) : h('p', { class: 'hint' }, 'Zoom in tot onder 1,7 km en klik op een kavel.')) : null];
   }
   function render() {
     if (st.ind === BEST && BS.d) { renderBest(parcelRows().filter(Boolean) as Node[]); return; }
@@ -170,7 +171,7 @@ export async function initStats(host: Host) {
     const title = !zs.length ? '' : zs.length === 1 ? d.zones[zs[0]][1] : whole ? 'Wijk ' + d.zones[zs[0]][5] : `${zs.length} buurten`;
     const where = !zs.length ? '' : zs.length === 1 ? `${d.zones[zs[0]][5]}, ${d.zones[zs[0]][2]}` : whole ? `${d.zones[zs[0]][2]} · ${zs.length} buurten` : [...new Set(zs.map((z) => d.zones[z][5]))].slice(0, 3).join(', ');
     const pop = zs.length && POP ? agg(zs, yi, 'inwoners') : null;
-    const zr = zs.length ? h('div', { class: 'zone' }, h('b', {}, title), h('span', {}, where), h('p', {}, `${i.label}: ${fmt(shown, st.mode === 'change')} ${shown == null ? '' : unit}`), zs.length > 1 && !SUM.has(st.ind) ? h('small', {}, 'Gemiddelde, gewogen naar inwoners') : null, spark(zs), h('small', {}, `${have[0]} – ${have[have.length - 1]}${pop != null ? ' · ' + Math.round(pop).toLocaleString('nl-NL') + ' inwoners' : ''}`), h('button', { class: 'clr', onclick: () => { st.sel.clear(); render(); } }, 'Selectie wissen')) : h('p', { class: 'hint' }, st.level === 'wijk' ? 'Klik op de kaart om een wijk te kiezen.' : 'Klik op de kaart om een buurt te kiezen.');
+    const zr = zs.length ? h('div', { class: 'zone' }, h('b', {}, title), h('span', {}, where), h('p', {}, `${i.label}: ${fmt(shown, st.mode === 'change')} ${shown == null ? '' : unit}`), zs.length > 1 && !SUM.has(st.ind) ? h('small', {}, 'Gemiddelde, gewogen naar inwoners') : null, spark(zs), h('small', {}, `${have[0]} – ${have[have.length - 1]}${pop != null ? ' · ' + Math.round(pop).toLocaleString(LOCALE) + ' inwoners' : ''}`), h('button', { class: 'clr', onclick: () => { st.sel.clear(); render(); } }, 'Selectie wissen')) : h('p', { class: 'hint' }, st.level === 'wijk' ? 'Klik op de kaart om een wijk te kiezen.' : 'Klik op de kaart om een buurt te kiezen.');
     const munis = [...new Set(d.zones.map((z) => z[2]))].sort(), pick = h('select', { 'aria-label': 'Wijk kiezen', onchange: (e: Event) => { const k = (e.target as HTMLSelectElement).value; if (!k) return; const zz = WIJK.get(k)!; if (!st.multi) st.sel.clear(); zz.forEach((z) => st.sel.add(z)); const cx = zz.reduce((a, z) => a + d.zones[z][3], 0) / zz.length, cn = zz.reduce((a, z) => a + d.zones[z][4], 0) / zz.length; host.fly(cx, -cn); render(); } }, h('option', { value: '' }, 'Ga naar wijk…'), munis.map((m) => { const og = h('optgroup', {}); og.label = m; og.append(...[...WIJK.keys()].filter((k) => k.startsWith(m + '|')).sort().map((k) => h('option', { value: k }, k.split('|')[1] || m))); return og; }));
     const levels = h('div', { class: 'seg' }, h('button', { class: st.level === 'buurt' ? 'on' : '', onclick: () => { st.level = 'buurt'; render(); } }, 'Buurt'), h('button', { class: st.level === 'wijk' ? 'on' : '', onclick: () => { st.level = 'wijk'; render(); } }, 'Wijk'), h('button', { class: st.multi ? 'on' : '', title: 'Meerdere kiezen (of shift-klik)', onclick: () => { st.multi = !st.multi; render(); } }, 'Meerdere'));
     body.replaceChildren(...([
