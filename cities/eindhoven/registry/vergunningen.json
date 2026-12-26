@@ -7,7 +7,7 @@
     "docs": "https://data.eindhoven.nl/explore/dataset/aangevraagde-vergunningen/",
     "endpoint": "https://data.eindhoven.nl/api/explore/v2.1/catalog/datasets/aangevraagde-vergunningen/exports/json",
     "dataType": "JSON export (Opendatasoft), one row per address",
-    "coverage": "Gemeente Eindhoven only; Helmond, Oirschot and the other municipalities are not in it",
+    "coverage": "Gemeente Eindhoven only; the municipalities around it come from the Gemeenteblad (gemeenteblad-bouwen)",
     "auth": "none",
     "pricing": "free",
     "rateLimit": "not published; one request every 6 hours",
@@ -22,5 +22,29 @@
     },
     "limitations": "Only larger works are shown: new buildings, demolition, conversions and extensions. Small home improvements, room rental, splitting homes and shelter are left out, addresses are not requested, and a description that may name a person or a front door is not repeated. The municipality does not publish whether a permit was granted or refused; its decision date is filled in for newly opened cases and is not used. The kind of work is worked out from the free-text description and can be wrong.",
     "adapter": "cities/eindhoven/adapters/civic/vergunningen.ts"
+  },
+  {
+    "id": "gemeenteblad-bouwen",
+    "name": "Building permits in the Gemeenteblad (municipalities around Eindhoven)",
+    "provider": "The municipalities around Eindhoven, through overheid.nl (KOOP)",
+    "category": "civic",
+    "docs": "https://zoek.officielebekendmakingen.nl/",
+    "endpoint": "https://repository.overheid.nl/sru",
+    "dataType": "SRU search (gzd XML), and the XML of single notices",
+    "coverage": "20 municipalities on the map, without Eindhoven itself",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "not published; about 20 searches every 3 hours, and at most 600 notices, one at a time",
+    "updateFrequency": "every working day",
+    "observedLatency": null,
+    "license": "Government publications, no copyright (Auteurswet art. 11)",
+    "class": "scheduled",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-26",
+      "result": "TODO"
+    },
+    "limitations": "Only larger works are shown, and no single homes, room rental, shelter or housing for workers from abroad. No address and no text of a notice is shown: only the kind of work, the number of homes, the municipality and the decision; the link opens the notice itself. The kind of work and the decision are read from free text with rules and can be wrong. How completely the municipalities publish is not known: of the larger works in Eindhoven's own open data, 87% was found as an application in its notices.",
+    "adapter": "cities/eindhoven/adapters/civic/vergunningen-regio.ts"
   }
 ]
