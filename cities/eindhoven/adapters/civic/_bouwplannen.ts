@@ -34,5 +34,5 @@ export function onMap(s: Site, others: Known[], reach = 150): boolean {
     return d <= 50 ? alike(k.homes, s.homes, 0.25) || k.homes > s.homes : d <= 110 && s.homes >= 20 && alike(k.homes, s.homes, 0.1);
   })) return true;
   const parts = (far: number) => by.reduce((n, { k, d, apart }) => n + (d <= far && !apart && k.homes && k.homes < s.homes ? k.homes : 0), 0);
-  return parts(75) >= 0.6 * s.homes || (s.homes >= 10 && alike(parts(reach), s.homes, 0.1));
+  return parts(75) >= 0.6 * s.homes || (s.homes >= 10 && s.homes < 100 && alike(parts(reach), s.homes, 0.1));
 }

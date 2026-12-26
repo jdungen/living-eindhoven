@@ -15,7 +15,7 @@ import { DOC, NUM, noticeText, notices, PAGE, rest, TOWNS } from './vergunningen
 const ID = 'ruimtelijke-plannen', DAY = 86400e3, DAYS = 730, LEAST = 10, SRU = 'https://repository.overheid.nl/sru';
 export type Phase = 'announced' | 'draft' | 'adopted' | 'off';
 /** What is kept of a notice. `maps` are the maps that a plan's own text refers to, `text` the plan's text a notice links to. */
-export interface Plan { id: string; town: string; date: number; phase: Phase; name: string; imro?: string; at?: [number, number]; q: number; homes: number; maps?: string[]; text?: string; todo?: boolean; /** shelter is part of it */ shelter?: boolean; tries?: number }
+export interface Plan { id: string; town: string; date: number; phase: Phase; name: string; imro?: string; at?: [number, number]; q: number; homes: number; maps?: string[]; text?: string; todo?: boolean; /** shelter is part of it */ shelter?: boolean; tries?: number; /** the title does not say which stage it is */ unsaid?: boolean }
 
 // not about one place to build: visions and programmes, whole areas, cables, roads, and land the municipality wants to buy
 const NO_PLACE = /visie|programma|voorbereidingsbesluit|beleid|hoogspanning|fietspad|voorkeursrecht|verordening|buitengebied|doorstroming|verplaatsen|actieplan|structuur|windpark|zonnepark|zonneveld/i;
@@ -68,7 +68,7 @@ export function planNotices(xml: string): Plan[] {
   const imro = new Map([...xml.matchAll(/<sru:record>([\s\S]*?)<\/sru:record>/g)].map(([, r]) => [/<dcterms:identifier[^>]*>([^<]*)</.exec(r)?.[1], /<overheidwetgeving:bekendmakingBetreffendePlan[^>]*>([^<]*)</.exec(r)?.[1]]));
   return notices(xml).flatMap((n): Plan[] => {
     const phase = phaseOf(n.title); if (!phase || (n.at && !inBounds(...n.at)) || (n.town !== 'Eindhoven' && !TOWNS.includes(n.town))) return [];
-    return [{ id: n.id, town: n.town, date: n.date, phase, name: nameOf(n.title, n.town), imro: imro.get(n.id)?.replace(/-[a-z0-9]+$/i, ''), at: n.at, q: n.q, homes: 0, todo: true }];
+    return [{ id: n.id, town: n.town, date: n.date, phase, name: nameOf(n.title, n.town), imro: imro.get(n.id)?.replace(/-[a-z0-9]+$/i, ''), at: n.at, q: n.q, homes: 0, todo: true, unsaid: (phase === 'draft' && !/ontwerp/i.test(n.title)) || undefined }];
   });
 }
 export function readPlan(p: Plan, xml: string): Plan {
@@ -77,7 +77,10 @@ export function readPlan(p: Plan, xml: string): Plan {
   const text = noticeText(xml).slice(0, maps.length ? 60e3 : 200e3), to = [...xml.matchAll(/officielebekendmakingen\.nl\/(gmb-\d{4}-\d+)/g)].map((m) => m[1]).find((id) => id !== p.id);
   // shelter is not shown, whatever else a plan makes possible; a plan's own text names it in its general rules
   const shelter = (!maps.length && /asielzoek|vluchteling|statushouder|arbeidsmigrant/i.test(text)) || undefined;
-  return { ...p, shelter, homes: homesNamed(text), maps: maps.length ? maps.slice(0, 14) : undefined, text: to, todo: undefined };
+  // a decision says of itself whether it is a draft or final; a notice about it says that the council has adopted the plan
+  const kind = /proceduretype_(ontwerp|definitief)/.exec(xml)?.[1], done = kind ? kind === 'definitief' : /\b(?:heeft|hebben)\b[^.]{0,250}\b(?:vastgesteld|vast te stellen)|\bis vastgesteld(?: door|\. )|gewijzigd vastgesteld;/i.test(text.slice(0, 4000).replace(/\s+/g, ' '));
+  const phase: Phase = p.unsaid ? (done ? 'adopted' : 'draft') : p.phase;
+  return { ...p, phase, shelter, homes: homesNamed(text), maps: maps.length ? maps.slice(0, 14) : undefined, text: to, todo: undefined };
 }
 
 /** Rijksdriehoek to [lat, lon], within a metre (the usual polynomial approximation). */
@@ -106,7 +109,7 @@ export function spotOf(list: Area[], name: string): [number, number] | undefined
 export function projects(list: Plan[]): Plan[][] {
   let all: Plan[][] = [];
   for (const p of list.filter((q) => !q.todo).sort((a, b) => a.date - b.date || a.id.localeCompare(b.id, 'en', { numeric: true }))) {
-    const n = plainName(p.name), same = all.filter((l) => l.some((q) => q.town === p.town && ((p.imro && p.imro === q.imro) || (n.length >= 5 && plainName(q.name) === n) || (n.length >= 8 && p.at && q.at && distM(...p.at, ...q.at) < 500 && plainName(q.name).length >= 8 && (n.includes(plainName(q.name)) || plainName(q.name).includes(n))) || q.text === p.id || p.text === q.id || (p.text && p.text === q.text))));
+    const n = plainName(p.name), same = all.filter((l) => l.some((q) => q.town === p.town && ((p.imro && p.imro === q.imro) || (n.length >= 5 && plainName(q.name) === n) || (n.length >= 8 && !(p.imro && q.imro) && p.at && q.at && distM(...p.at, ...q.at) < 500 && plainName(q.name).length >= 8 && (n.includes(plainName(q.name)) || plainName(q.name).includes(n))) || q.text === p.id || p.text === q.id || (p.text && p.text === q.text))));
     if (same.length) all = [...all.filter((l) => !same.includes(l)), [...same.flat(), p].sort((a, b) => a.date - b.date)]; else all.push([p]);
   }
   return all;

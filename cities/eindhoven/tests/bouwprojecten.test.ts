@@ -113,6 +113,12 @@ describe('spatial plans', () => {
     expect(phaseOf('Niet vaststellen bestemmingsplan Voorbeeldhoef')).toBe('off');
   });
 
+  it('reads the stage from the notice when the title does not say it, and keeps numbered plans apart', () => {
+    const p = plan(1, { todo: true, phase: 'draft', unsaid: true });
+    expect(readPlan(p, '<Al>De gemeenteraad heeft op 1 juli het plan vastgesteld.</Al>').phase).toBe('adopted'); expect(readPlan(p, '<x>proceduretype_ontwerp</x><Al>De raad heeft eerder een plan vastgesteld.</Al>').phase).toBe('draft');
+    expect(projects([plan(1, { name: 'Voorbeeldvelden', imro: 'A' }), plan(2, { name: 'De Voorbeeldvelden', imro: 'B' })])).toHaveLength(2); expect(projects([plan(1, { name: 'Voorbeeldvelden' }), plan(2, { name: 'De Voorbeeldvelden', imro: 'B' })])).toHaveLength(1);
+  });
+
   it('uses the maps of the plan when the notices have no place', () => {
     const l = [plan(1, { at: undefined, text: 'gmb-2026-2' }), plan(2, { at: undefined, name: 'x', homes: 900, maps: ['/join/id/regdata/a'] })];
     expect(planMarks(l, {}, [], now)).toEqual([]); expect(planMarks(l, { 'gmb-2026-2': at(500) }, [], now)).toMatchObject([{ title: 'Planned: about 117 homes', lat: at(500)[0] }]);
