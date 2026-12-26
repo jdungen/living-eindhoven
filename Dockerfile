@@ -28,7 +28,8 @@ COPY --chown=node:node server server
 COPY --chown=node:node shared shared
 COPY --chown=node:node registry registry
 COPY --chown=node:node cities cities
-RUN mkdir -p data web/public/city && chown -R node:node data web
+# a checkout can come with modes that let nobody read it (Portainer on a NAS): the app only has to be readable
+RUN chmod -R u+rwX,go+rX package.json dist server shared registry cities && mkdir -p data web/public/city && chown -R node:node data web
 USER node
 EXPOSE 8787
 STOPSIGNAL SIGTERM
