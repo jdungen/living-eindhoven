@@ -1,4 +1,4 @@
-import { defineAdapter, distM, plain } from '../../../../server/src/core/adapter.ts';
+import { defineAdapter, distM, HttpError, plain } from '../../../../server/src/core/adapter.ts';
 import { inBounds, type CityEvent } from '../../../../shared/model.ts';
 import { homesOf, workOf, type Work } from './vergunningen.ts';
 
@@ -21,30 +21,34 @@ const DOC = (id: string) => `https://repository.overheid.nl/frbr/officielepublic
 export const TOWNS = ['Helmond', 'Oirschot', 'Veldhoven', 'Best', 'Son en Breugel', 'Nuenen, Gerwen en Nederwetten', 'Geldrop-Mierlo', 'Waalre', 'Valkenswaard', 'Laarbeek', 'Someren', 'Eersel', 'Heeze-Leende', 'Gemert-Bakel', 'Meierijstad', 'Asten', 'Bergeijk', 'Boxtel', 'Deurne', 'Cranendonck'];
 
 export type Stage = 'applied' | 'draft' | 'granted' | 'decided' | 'not needed' | 'off' | 'skip';
-export interface Notice { id: string; town: string; title: string; abstract: string; date: number; at?: [number, number]; acts: string[] }
+export interface Notice { id: string; town: string; title: string; abstract: string; date: number; at?: [number, number]; q: number; acts: string[] }
 export type Use = 'homes' | 'farm building' | 'business premises' | 'school' | 'hotel' | '';
 export interface Plan { work: Work; use: Use; homes: number }
 /** What is kept of a notice: no title, no text, no address. `todo` means that the notice itself still has to be read. */
-export interface Kept { id: string; town: string; date: number; at: [number, number]; stage: Stage; plan?: Plan; case?: string; todo?: boolean }
+export interface Kept { id: string; town: string; date: number; at: [number, number]; /** how exact the place is: 1 a street, 2 a point, 3 an address, 4 a plot */ q: number; stage: Stage; plan?: Plan; case?: string; todo?: boolean }
 
-/** Where a notice is about, as [lat, lon]: the middle of the first point, plot or street drawn; not a whole town. */
-function placeOf(r: string): [number, number] | undefined {
+/** Where a notice is about, as [lat, lon] and how exact that is: a plot rather than an address, a point or a stretch of
+ *  street, and never a whole town. Notices of one plan differ in this, and some carry a stray point beside the plot. */
+function placeOf(r: string): { at?: [number, number]; q: number } {
+  let best: { at?: [number, number]; q: number } = { q: 0 };
   for (const [, g] of r.matchAll(/<overheidwetgeving:gebiedsmarkering[^>]*>([\s\S]*?)<\/overheidwetgeving:gebiedsmarkering>/g)) {
     if (/<overheidwetgeving:Woonplaats[ >]/.test(g)) continue;
-    const n = (/<overheidwetgeving:locatie(?:punt|gebied)>([^<]*)</.exec(g)?.[1].match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number), la: number[] = [], lo: number[] = [];
+    const geo = /<overheidwetgeving:locatie(?:punt|gebied)>([^<]*)</.exec(g)?.[1] ?? '', q = /LINESTRING/.test(geo) ? 1 : /POLYGON/.test(geo) ? 4 : /<overheidwetgeving:Adres[ >]/.test(g) ? 3 : 2;
+    const n = (geo.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number), la: number[] = [], lo: number[] = [];
     // points come as "lat lon", outlines and lines as "lon lat": the latitude is the one near 51
     for (let i = 0; i + 1 < n.length; i += 2) { const flip = n[i] < 45; la.push(n[flip ? i + 1 : i]); lo.push(n[flip ? i : i + 1]); }
-    if (!la.length) continue;
+    if (!la.length || q <= best.q) continue;
     const s = Math.min(...la), e = Math.max(...la), w = Math.min(...lo), o = Math.max(...lo);
-    if (distM(s, w, e, o) < 3000) return [+((s + e) / 2).toFixed(5), +((w + o) / 2).toFixed(5)];
+    if (distM(s, w, e, o) < 3000) best = { at: [+((s + e) / 2).toFixed(5), +((w + o) / 2).toFixed(5)], q };
   }
+  return best;
 }
 export function notices(xml: string): Notice[] {
   return [...xml.matchAll(/<sru:record>([\s\S]*?)<\/sru:record>/g)].map(([, r]) => {
     const g = (t: string) => new RegExp(`<${t}(?: [^>]*)?>([^<]*)</${t}>`).exec(r)?.[1] ?? '';
     return {
       id: g('dcterms:identifier'), town: plain(g('dcterms:creator'), 80), title: plain(g('dcterms:title'), 500), abstract: plain(g('dcterms:abstract'), 500),
-      date: Date.parse(g('dcterms:available') || g('dcterms:date')), at: placeOf(r), acts: [...r.matchAll(/<overheidwetgeving:activiteit[^>]*>([^<]*)</g)].map((a) => a[1]),
+      date: Date.parse(g('dcterms:available') || g('dcterms:date')), ...placeOf(r), acts: [...r.matchAll(/<overheidwetgeving:activiteit[^>]*>([^<]*)</g)].map((a) => a[1]),
     };
   }).filter((n) => /^gmb-\d{4}-\d+$/.test(n.id) && Number.isFinite(n.date));
 }
@@ -68,7 +72,7 @@ const PERMIT = '(?:omgevings?-?\\s?vergunning(?:en|saanvraag|aanvraag)?)';
 function noAddress(s: string) {
   s = s.replace(/\s*[-–]?\s*\b(?:DSO|Zaak)\b.*$/, '');
   for (const m of s.matchAll(/(?:,\s*| aan (?:de |het )?| op (?:de |het )?| in | te | nabij | tussen )(?=[A-Z'’0-9])/g)) if (m.index > 8) return s.slice(0, m.index);
-  return s;
+  return s.replace(/(?<=.{8}) (?:[A-Z][\w'’.-]+ )+\d+\s?[a-zA-Z]{0,2}$/, '');
 }
 const VERB = /^(?:kap|plaats|bouw|realis|sloop|slopen|verbouw|uitbreid|wijzig|aanleg|vervang|opricht|verwijder|nieuwbouw|herbouw|splits|renov|legalis|verleng|vergrot|gebruik|verduurz|dak|inrit|uitrit|starten|tijdelijk|tweede|vernieuw|mantelzorg|reclame|gevel|isol|intern|doorbraak|aanpass|afwijk|vestig|huisvest|omgevingsplan|transform|gewijzigd|omzet|herontwikkel|herbestem|ombouw)/i;
 const PLACE = /^(?:nabij|ongenummerd|hoek|kavel|naast|tegenover|tussen|sectie|perceel|hoogte|achter|nummer|kadastraal)$/;
@@ -101,8 +105,10 @@ export function workIn(text: string): string {
   }
   return '';
 }
-export function caseIn(text: string): string | undefined {
-  return /\b(?:Z-?\d{4}-\d{6,}|ZOL-\d{4}-\d+|VHZ\d{4}-\d+|HZ-\d{4}-\d+|OW-\d{4}-\d+|Z\/\d+)/.exec(text)?.[0]
+export function caseIn(text: string, town = ''): string | undefined {
+  // two municipalities print a bare number: 079452896105 and 55198-2026
+  const own = town === 'Helmond' ? /\b0\d{11}\b/ : town === 'Gemert-Bakel' ? /\b\d{4,6}-20\d\d\b/ : undefined;
+  return own?.exec(text)?.[0] ?? /\b(?:Z-?\d{4}-\d{6,}|ZOL-\d{4}-\d+|VHZ\d{4}-\d+|HZ-\d{4}-\d+|OW-\d{4}-\d+|Z\/\d+)/.exec(text)?.[0]
     ?? /(?:zaaknummer|registratienummer|kenmerk|onder nummer|zaaknr)[^\d\n]{0,48}\n?\s*(\d[\d-]{5,})/i.exec(text)?.[1];
 }
 /** How a decision turned out. Only for decisions: an application often explains what happens once a permit "is verleend". */
@@ -119,13 +125,15 @@ export function homesIn(text: string): number {
   const pair = /\b(?:(twee|drie|vier|2|3|4) )?(?:twee|2)[- ]?onder[- ]?(?:een|één|1)[- ]?kap/i.exec(text);
   if (pair) return 2 * (NUM[pair[1]?.toLowerCase()] ?? +(pair[1] ?? 1));
   if (/\belk\b/i.test(text)) return 0;
+  const all = /in totaal (\d+) \S*(?:woning|appartement|eenhe)/i.exec(text); if (all) return +all[1];
+  text = text.replace(/\((\w+)\)(?=\w)/g, '$1').replace(/beneden-? ?\/ ?(?=boven)/gi, '').replace(/\S+ (?:woon|bouw)?lagen\b/gi, '');
   const to = /\b(?:transform|verbouw|ombouw|omzet|wijzig)[^]*\b(?:naar|tot)\b([^]*)$/i.exec(text)?.[1] ?? text;
   return homesOf(to.replace(/\b(?:na sloop|ter vervanging|i\.?p\.?v\.?|in plaats van)\b.*$/i, '').replace(/\b(twee|drie|vier|vijf|zes|zeven|acht|negen|tien)\b/gi, (w) => String(NUM[w.toLowerCase()])).replace(/\S*gebouw(?:en)?\b/gi, 'pand'));
 }
 
 // housing for workers from abroad is left out like other shelter; the rest is no building, or a small part of one
-const NEVER = /arbeidsmigrant|seizoen(?:s)?arbeid|onzelfstandig/i;
-const NO_PLAN = /faunatoren|speeltoren|koeltoren|bouwkeet|(?:verdeel|regel)\w*station|trafo|transformator|middenspanning|parkeergelegenheid|fietsenstalling|overkapping|zolder|werkterrein|stellingen|techniekruimte|woonunits|(?:t\.?b\.?v\.?|tijdens de) (?:de )?(?:renovatie|verbouwing)|energie-?opslag|batterij|karschop|veldschu|onderbouw|maaiveld|verdieping|dakophoging|recreatiewoning|zorgwoning$|van appartementen$|\bdaken\b|hoeveelheid|^wijzigen woning/i;
+const NEVER = /arbeidsmigrant|seizoen(?:s)?arbeid|onzelfstandig|huisvestingsvergunning|hogere waarde/i;
+const NO_PLAN = /faunatoren|speeltoren|koeltoren|bouwkeet|(?:verdeel|regel)\w*station|trafo|transformator|middenspanning|parkeergelegenheid|fietsenstalling|overkapping|zolder|werkterrein|stellingen|techniekruimte|woonunits|(?:t\.?b\.?v\.?|tijdens de) (?:de )?(?:renovatie|verbouwing)|energie-?opslag|batterij|karschop|veldschu|onderbouw|maaiveld|verdieping|dakophoging|recreatiewoning|zorgwoning$|van appartementen$|\bdaken\b|hoeveelheid|wijze van|pilates|tijdelijke unit\b|groenstrook|bestaand gebouw|^(?:het )?(?:plaatsen|realiseren|maken|aanbrengen) van \S* ?(?:nieuwe )?entresol|^wijzigen woning/i;
 const FARM = /\bstal(?:len)?\b|\w+stal(?:len)?\b|varken|pluimvee|kippen|veehouder|agrarisch|melkvee|landbouw|sleufsilo|\bkas(?:sen)?\b/i;
 const BUSINESS = /bedrijf|loods|\w*hal(?:len)?\b|magazijn|kantoor|distributie|fabriek|winkel|supermarkt|werkplaats|showroom|industrie|laborator|opslag|cleanroom|commerci/i;
 const HOME = /woning|appartement|wo(?:on|ning)(?:gebouw|complex|vorm|zorg|-zorg|eenhe|functie|bouw)|wonen\b|woonzorg|studio'?s/i;
@@ -141,10 +149,10 @@ export function planOf(text: string): Plan | undefined {
   const work = workOf(said); if (!work) return;
   const home = homes > 0 || HOME.test(text), many = homes >= 2 || (!homes && MANY.test(text.replace(/^[^]*\b(?:naar|tot)\b/i, '')));
   // one home, new or in another building, is somebody's own; so is "the main building" of a plot
-  if (home && !many && work !== 'Demolition' && !(BUSINESS.test(text) && !/bedrijfswoning/i.test(text) && work !== 'Conversion')) return;
+  if (home && !many && work !== 'Demolition') return;
   if (work === 'Extension' && !LARGE.test(text)) return;
   if (work === 'Demolition' && home && homes < 2) return;
-  const use: Use = /vakantie|rijhal(?!.*stal)(?<!stal.*)/i.test(text) ? '' : home && many ? 'homes' : /school|onderwijs/i.test(text) ? 'school' : /hotel/i.test(text) ? 'hotel' : FARM.test(text) && work !== 'Conversion' ? 'farm building' : BUSINESS.test(text) && work !== 'Conversion' ? 'business premises' : '';
+  const use: Use = /vakantie|rijhal(?!.*stal)(?<!stal.*)/i.test(text) ? '' : home && many ? 'homes' : /\b(?:basis|hoge)?school\b|onderwijs/i.test(text) ? 'school' : /hotel/i.test(text) ? 'hotel' : FARM.test(text) && work !== 'Conversion' ? 'farm building' : BUSINESS.test(text) && work !== 'Conversion' ? 'business premises' : '';
   return { work, use, homes: use === 'homes' && homes >= 2 ? homes : 0 };
 }
 
@@ -155,34 +163,58 @@ export function keep(n: Notice): Kept | undefined {
   if (stage === 'skip' || !n.at || !inBounds(...n.at) || !TOWNS.includes(n.town) || (n.town === 'Meierijstad' && !/omgevingsvergunning/i.test(n.title))) return;
   if (n.acts.length && n.acts.every((a) => TRIVIAL.has(a))) return;
   const words = wordsOf(n), plan = words ? planOf(words) : undefined;
-  return !words || plan ? { id: n.id, town: n.town, date: n.date, at: n.at, stage, plan, todo: true } : undefined;
+  return !words || plan ? { id: n.id, town: n.town, date: n.date, at: n.at, q: n.q, stage, plan, todo: true } : undefined;
 }
 /** Fills in what only the notice itself says; undefined when it turns out to be a small work. */
 export function readNotice(k: Kept, xml: string): Kept | undefined {
   const t = noticeText(xml), plan = k.plan ?? planOf(workIn(t)); if (!plan) return;
   const said = body(t).toLowerCase(), stage = k.stage === 'decided' || k.stage === 'granted' ? outcomeIn(t) : k.stage === 'applied' && /buiten behandeling (?:is |wordt |te )?(?:ge)?la|buiten behandeling (?:is )?gesteld/.test(said) ? 'off' : k.stage;
-  return { ...k, plan, case: caseIn(t), stage: k.stage === 'granted' && stage === 'decided' ? 'granted' : stage, todo: undefined };
+  return { ...k, plan, case: caseIn(t, k.town), stage: k.stage === 'granted' && stage === 'decided' ? 'granted' : stage, todo: undefined };
 }
 
 const STAGE: Partial<Record<Stage, string>> = { applied: 'Applied for', draft: 'Draft decision', granted: 'Granted', decided: 'Decision made', 'not needed': 'No permit needed' };
 const SAID: Partial<Record<Stage, string>> = { granted: 'The municipality granted a permit for this.', decided: 'The municipality has decided on this permit; its notice says how.', 'not needed': 'The municipality says that this needs no permit.', draft: 'The municipality has published a draft decision on this permit.' };
-/** One mark for each plan: its notices joined, as it stands after the last of them. */
+/** These towns give an application and its decision different numbers, or often none. */
+const LOOSE = new Set(['Boxtel', 'Asten', 'Meierijstad', 'Someren']);
+/** Whether two notices are about one plan: the same case, or the same work at the same place. */
+function together(a: Kept, b: Kept): boolean {
+  if (a.town !== b.town) return false;
+  if (a.case && a.case === b.case) return true;
+  const p = a.plan!, q = b.plan!; if (p.work !== q.work || p.use !== q.use || p.homes !== q.homes) return false;
+  const d = distM(...a.at, ...b.at), street = a.q === 1 || b.q === 1;
+  // a school, a hotel or so many homes is seldom there twice, whatever the number of the case (a technical part has its own)
+  if (p.homes >= 4 || p.use === 'hotel' || p.use === 'school') return d < (street && p.homes >= 50 ? 3000 : 150);
+  return d < 60 && (!a.case || !b.case || LOOSE.has(a.town));
+}
+const ORDER: Stage[] = ['applied', 'draft', 'not needed', 'decided', 'granted'];
+/** How a plan stands after its notices, oldest first: as far as any of its cases got, or 'off' when all of them ended.
+ *  A later application, for another part of the work, does not undo a permit. */
+export function standOf(l: Kept[]): Stage {
+  const by = new Map<string, Stage>();
+  for (const k of l) {
+    const key = k.case ?? '', open = [...by].filter(([, s]) => s === 'applied' || s === 'draft');
+    // a decision under a number not seen before belongs to the one application still open
+    if (!by.has(key) && k.stage !== 'applied' && open.length === 1) by.delete(open[0][0]);
+    const had = by.get(key); if (k.stage === 'applied' && had && had !== 'off') continue;
+    by.set(key, k.stage);
+  }
+  return [...by.values()].filter((s) => s !== 'off').sort((a, b) => ORDER.indexOf(b) - ORDER.indexOf(a))[0] ?? 'off';
+}
+/** One mark for each plan: its notices joined, at the most exact place any of them gives. */
 export function plans(list: Kept[], now = Date.now()): CityEvent[] {
-  const all: Kept[][] = [];
+  let all: Kept[][] = [];
   for (const k of list.filter((q) => q.plan && !q.todo && q.date > now - (DAYS + 1) * DAY && q.date < now + DAY).sort((a, b) => a.date - b.date || a.id.localeCompare(b.id, 'en', { numeric: true }))) {
-    const p = k.plan!, same = all.find((l) => l[0].town === k.town && l.some((q) => {
-      const d = distM(...q.at, ...k.at), r = q.plan!;
-      return (k.case && q.case === k.case && d < 1000) || (r.work === p.work && r.use === p.use && r.homes === p.homes && d < (p.homes ? 150 : 60));
-    }));
-    if (same) same.push(k); else all.push([k]);
+    // a notice can tie two plans together that looked apart until then
+    const same = all.filter((l) => l.some((q) => together(q, k)));
+    if (same.length) all = [...all.filter((l) => !same.includes(l)), [...same.flat(), k].sort((a, b) => a.date - b.date)]; else all.push([k]);
   }
   return all.flatMap((l): CityEvent[] => {
-    const k = l.at(-1)!, { work, use } = k.plan!, homes = k.plan!.homes || l.find((q) => q.plan!.homes)?.plan!.homes || 0;
-    if (k.stage === 'off' || !STAGE[k.stage]) return [];
+    const stage = standOf(l), said = STAGE[stage]; if (!said) return [];
+    const k = l.filter((q) => q.stage === stage).at(-1) ?? l.at(-1)!, at = l.reduce((a, b) => (b.q >= a.q ? b : a)).at, big = l.reduce((a, b) => (b.plan!.homes > a.plan!.homes ? b : a), k), { work, use, homes } = big.plan!;
     return [{
-      id: `${ID}:${l[0].id}`, kind: 'permit', source: ID, basis: 'scheduled', title: use ? `${work}: ${use === 'homes' && homes ? `${homes} homes` : use}` : work,
-      detail: SAID[k.stage] ?? 'A permit was applied for.', place: k.town.replace(/, .*/, ''), lat: k.at[0], lon: k.at[1], t: k.date, url: PAGE(k.id), severity: 0, expires: now + 3 * DAY,
-      props: { stage: STAGE[k.stage], homes: homes || undefined },
+      id: `${ID}:${l[0].id}`, kind: 'permit', source: ID, basis: 'scheduled', title: use ? `${work}: ${homes ? `${homes} homes` : use}` : work,
+      detail: SAID[stage] ?? 'A permit was applied for.', place: k.town.replace(/, .*/, ''), lat: at[0], lon: at[1], t: k.date, url: PAGE(k.id), severity: 0, expires: now + 3 * DAY,
+      props: { stage: said, homes: homes || undefined },
     }];
   }).sort((a, b) => b.t - a.t);
 }
@@ -207,18 +239,23 @@ export default defineAdapter({
         if (!xml.includes('searchRetrieveResponse')) throw new Error('unexpected answer from overheid.nl');
         for (const n of notices(xml)) if (!known.has(n.id) && !gone.has(n.id)) { const k = keep(n); if (k) known.set(k.id, k); }
         if ((xml.match(/<sru:record>/g)?.length ?? 0) < PAGE_SIZE) break;
-        await rest(150, ctx.signal);
+        await rest(400, ctx.signal);
       }
       if (ctx.signal.aborted) return;
       st.since[town] = now; save();
     }
     // the notices themselves, newest first; a full year is spread over a few rounds
-    const todo = [...known.values()].filter((k) => k.todo).sort((a, b) => b.date - a.date); let failed = 0, read = 0;
+    const todo = [...known.values()].filter((k) => k.todo).sort((a, b) => b.date - a.date); let failed = 0, read = 0, busy = 0;
     for (const k of todo.slice(0, TEXTS)) {
       if (ctx.signal.aborted) return;
       try { const r = readNotice(k, await ctx.text(DOC(k.id), { timeoutMs: 30e3, maxBytes: 2e6 })); if (r) known.set(k.id, r); else { known.delete(k.id); gone.add(k.id); } read++; failed = 0; }
-      catch (e) { if (++failed >= 5) { ctx.log(`notices: ${(e as Error).message}`); break; } }
-      await rest(100, ctx.signal);
+      catch (e) {
+        // overheid.nl answers 429 above about three requests a second: wait, and leave the rest for the next round if it stays busy
+        const full = e instanceof HttpError && e.status === 429; if (full) busy++;
+        if (++failed >= 5 || busy >= 10) { ctx.log(`notices: ${(e as Error).message}`); break; }
+        if (full) await rest(Math.min(e.retryAfterMs ?? 15e3, 60e3), ctx.signal);
+      }
+      await rest(400, ctx.signal);
     }
     save(); ctx.cacheSet('small', [...gone].slice(-5000), 60 * DAY);
     if (todo.length > read) ctx.log(`${read} notices read, ${todo.length - read} to go`);

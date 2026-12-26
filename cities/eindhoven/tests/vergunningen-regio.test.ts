@@ -17,6 +17,8 @@ describe('building permits in the Gemeenteblad', () => {
     expect(one('Aanvraag vergunning voor het oprichten van 48 appartementen aan Voorbeeldstraat 1 te Helmond')).toMatchObject({ id: 'gmb-2026-1', town: 'Helmond', at: [51.48, 5.65], acts: ['bouwen'], date: Date.parse('2026-06-18') });
     expect(one('x', { at: marking('Vlak', '<overheidwetgeving:locatiegebied>POLYGON((5.30 51.50,5.302 51.50,5.302 51.502,5.30 51.50))</overheidwetgeving:locatiegebied>') }).at).toEqual([51.501, 5.301]);
     expect(one('x', { at: marking('Woonplaats', '<overheidwetgeving:locatiegebied>POLYGON((5.30 51.50,5.302 51.50,5.302 51.502,5.30 51.50))</overheidwetgeving:locatiegebied>') }).at).toBeUndefined();
+    const plot = marking('Vlak', '<overheidwetgeving:locatiegebied>POLYGON((5.30 51.50,5.302 51.50,5.302 51.502,5.30 51.50))</overheidwetgeving:locatiegebied>');
+    expect(one('x', { at: point + plot })).toMatchObject({ at: [51.501, 5.301], q: 4 });
   });
 
   it('tells from the title where a permit stands', () => {
@@ -32,10 +34,11 @@ describe('building permits in the Gemeenteblad', () => {
     expect(wordsOf(one('Gemeente Meierijstad - omgevingsvergunning - bouwen van een loods - X 1', { town: 'Meierijstad' }))).toBe('bouwen van een loods');
     expect(wordsOf(one('Ontvangen aanvraag voor een omgevingsvergunning, Voorbeeldstraat 1 in Best', { town: 'Best', abstract: 'Voorbeeldstraat 1 in Best' }))).toBe('');
     expect(wordsOf(one('Ingediende aanvraag omgevingsvergunning X 1', { town: 'Veldhoven', abstract: 'bouwen van 88 appartementen' }))).toBe('bouwen van 88 appartementen');
+    expect(wordsOf(one('Aanvraag omgevingsvergunning X 1', { town: 'Someren', abstract: 'Oprichten bedrijfshal en kantoor Schoolstraat 17' }))).toBe('Oprichten bedrijfshal en kantoor');
   });
 
   it('counts the homes there will be', () => {
-    for (const [t, n] of [['het bouwen van 53 woningen na sloop van 29 woningen', 53], ['het transformeren van twee woningen tot 9 appartementen', 9], ['3 appartementengebouwen met in totaal 47 appartementen', 47], ['bouwen van een 2 onder 1 kapwoning', 2], ['het bouwen van twee twee-onder-één-kapwoningen', 4], ['bouwen van 4 woningen en 16 appartementen', 20], ['bouwen van een loods', 0]] as const) expect(homesIn(t), t).toBe(n);
+    for (const [t, n] of [['het bouwen van 53 woningen na sloop van 29 woningen', 53], ['het transformeren van twee woningen tot 9 appartementen', 9], ['3 appartementengebouwen met in totaal 47 appartementen', 47], ['bouwen van een 2 onder 1 kapwoning', 2], ['het bouwen van twee twee-onder-één-kapwoningen', 4], ['bouwen van 4 woningen en 16 appartementen', 20], ['3 groepswoningen, in totaal 25 wooneenheden', 25], ['20 appartementen en 20 beneden-/bovenwoningen', 40], ['oprichten van 70 (zorg)appartementen', 70], ['bouwblok met drie woonlagen met koopappartementen', 0], ['bouwen van een loods', 0]] as const) expect(homesIn(t), t).toBe(n);
   });
 
   it('keeps larger works, and leaves out one home, small works and how people live', () => {
@@ -44,7 +47,7 @@ describe('building permits in the Gemeenteblad', () => {
     expect(planOf('bouwen van een bedrijfsruimte en het aanleggen van een inrit')).toEqual({ work: 'New building', use: 'business premises', homes: 0 });
     expect(planOf('het herbestemmen van het kasteel tot hotel met wellness')).toEqual({ work: 'Conversion', use: 'hotel', homes: 0 });
     for (const t of ['het bouwen van een vrijstaande woning', 'oprichten agrarische bedrijfswoning', 'het ombouwen van kantoor naar woning', 'plaatsen van een dakkapel', 'het uitbreiden van het hoofdgebouw', 'bouwen van een faunatoren', 'het bouwen van een transportverdeelstation',
-      'oprichten gebouw tbv huisvesten arbeidsmigranten', 'plaatsen van 10 tijdelijke woonunits tijdens de renovatie van 53 woningen', 'uitbreiden van de zolder']) expect(planOf(t), t).toBeUndefined();
+      'oprichten gebouw tbv huisvesten arbeidsmigranten', 'plaatsen van 10 tijdelijke woonunits tijdens de renovatie van 53 woningen', 'uitbreiden van de zolder', 'huisvestingsvergunning nieuwbouwproject', 'realiseren woning in bestaande kantoorruimte van bedrijfshal', 'wijzigen van de functie voor een pilatesstudio']) expect(planOf(t), t).toBeUndefined();
   });
 
   it('keeps no title, text or address, and nothing off the map or without building in it', () => {
@@ -58,7 +61,7 @@ describe('building permits in the Gemeenteblad', () => {
   });
 
   it('reads the notice for the work, the case and the decision', () => {
-    const k: Kept = { id: 'gmb-2026-2', town: 'Laarbeek', date: now, at: [51.5, 5.6], stage: 'applied', todo: true };
+    const k: Kept = { id: 'gmb-2026-2', town: 'Laarbeek', date: now, at: [51.5, 5.6], q: 4, stage: 'applied', todo: true };
     expect(readNotice(k, LAARBEEK('Het college heeft de volgende aanvraag ontvangen:', 'het bouwen van 12 appartementen'))).toMatchObject({ stage: 'applied', case: 'ZOL-2026-001234', plan: { homes: 12 }, todo: undefined });
     expect(readNotice(k, LAARBEEK('Een aanvraag om een omgevingsvergunning die buiten behandeling is gelaten:', 'het bouwen van 12 appartementen'))?.stage).toBe('off');
     expect(readNotice({ ...k, stage: 'decided' }, LAARBEEK('Het college maakt bekend dat het een omgevingsvergunning verleent.', 'het bouwen van 12 appartementen'))?.stage).toBe('granted');
@@ -66,16 +69,29 @@ describe('building permits in the Gemeenteblad', () => {
     expect(readNotice(k, LAARBEEK('Het college heeft de volgende aanvraag ontvangen:', 'het plaatsen van een dakkapel'))).toBeUndefined();
     expect(workIn(noticeText('<al>x</al><al>Op 2 juli 2026 ontving de gemeente Best een vergunningaanvraag voor bouwen van 15 woningen.</al>'))).toBe('bouwen van 15 woningen.');
     expect(workIn(noticeText('<al>Aangevraagd op 26-10-2026:</al><li><li.nr>•</li.nr><al>Voorbeeldstraat 1 in Liempde: het uitbreiden van ligboxenstal</al></li>'))).toBe('het uitbreiden van ligboxenstal');
-    expect(caseIn('Dossiernummer:\nZ2026-00001234')).toBe('Z2026-00001234'); expect(outcomeIn('Registratienummer 1234567\nVerleend en verzonden op 07-05-2026')).toBe('granted');
+    expect(caseIn('Dossiernummer:\nZ2026-00001234')).toBe('Z2026-00001234'); expect(caseIn('Zaaknummer 079452896105', 'Helmond')).toBe('079452896105'); expect(caseIn('zaak 55198-2026', 'Gemert-Bakel')).toBe('55198-2026'); expect(outcomeIn('Registratienummer 1234567\nVerleend en verzonden op 07-05-2026')).toBe('granted');
   });
 
   it('makes one mark of an application and its decision, and none of a plan that is off', () => {
-    const k = (id: number, o: Partial<Kept> = {}): Kept => ({ id: `gmb-2026-${id}`, town: 'Helmond', date: now - (100 - id) * DAY, at: [51.48, 5.65], stage: 'applied', plan: { work: 'New building', use: 'homes', homes: 48 }, case: `Z${id}`, ...o });
+    const k = (id: number, o: Partial<Kept> = {}): Kept => ({ id: `gmb-2026-${id}`, town: 'Helmond', date: now - (100 - id) * DAY, at: [51.48, 5.65], q: 3, stage: 'applied', plan: { work: 'New building', use: 'homes', homes: 48 }, case: `Z${id}`, ...o });
     const ev = plans([k(2, { stage: 'granted', at: [51.4805, 5.65] }), k(1)], now);
     expect(ev).toHaveLength(1);
     expect(ev[0]).toMatchObject({ id: 'gemeenteblad-bouwen:gmb-2026-1', kind: 'permit', title: 'New building: 48 homes', place: 'Helmond', url: 'https://zoek.officielebekendmakingen.nl/gmb-2026-2.html', props: { stage: 'Granted', homes: 48 } });
     expect(plans([k(1), k(2, { stage: 'off', case: 'Z1', plan: { work: 'New building', use: '', homes: 0 } })], now)).toEqual([]);
     expect(plans([k(1), k(2, { at: [51.49, 5.65] }), k(3, { town: 'Laarbeek' }), k(4, { todo: true, at: [51.5, 5.6] }), k(5, { date: now - 400 * DAY, at: [51.4, 5.6] })], now)).toHaveLength(3);
+  });
+
+  it('joins by case or by place, and keeps apart what only looks alike', () => {
+    const k = (id: number, o: Partial<Kept> = {}): Kept => ({ id: `gmb-2026-${id}`, town: 'Helmond', date: now - (100 - id) * DAY, at: [51.48, 5.65], q: 3, stage: 'applied', plan: { work: 'New building', use: 'business premises', homes: 0 }, case: `Z${id}`, ...o });
+    const homes = (n: number) => ({ work: 'New building' as const, use: 'homes' as const, homes: n });
+    expect(plans([k(1), k(2, { at: [51.4801, 5.65] })], now)).toHaveLength(2);
+    // the decision gives only a street, far away: the plan stays at the address
+    expect(plans([k(1), k(2, { case: 'Z1', stage: 'granted', q: 1, at: [51.5, 5.65] })], now)).toMatchObject([{ lat: 51.48, props: { stage: 'Granted' } }]);
+    // the technical part of the same building, and a decision on one part of it
+    expect(plans([k(1, { plan: homes(48), stage: 'granted' }), k(2, { plan: homes(48) })], now)).toMatchObject([{ props: { stage: 'Granted' } }]);
+    expect(plans([k(1, { plan: homes(26) }), k(2, { case: 'Z1', plan: homes(18), stage: 'granted' })], now)).toMatchObject([{ title: 'New building: 26 homes' }]);
+    expect(plans([k(1, { plan: homes(48) }), k(2, { plan: homes(48) }), k(3, { case: 'Z2', plan: homes(48), stage: 'off' })], now)).toMatchObject([{ props: { stage: 'Applied for' } }]);
+    expect(plans([k(1, { town: 'Someren', case: undefined }), k(2, { town: 'Someren', stage: 'off' })], now)).toEqual([]);
   });
 
   it('is said in Dutch too', () => {
