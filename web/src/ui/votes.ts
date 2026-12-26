@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { h } from './dom.ts';
+import { LOCALE } from '../../../shared/units.ts';
 import type { Extra } from './fields.ts';
 
 /** An election by polling station (stats/stemmen.json, made by the city's bake): a column at every place where people voted,
@@ -28,7 +29,7 @@ function ramp(t: number) { const x = Math.min(0.9999, Math.max(0, t)) * (SHARE.l
 
 export async function loadVotes(host: { scene: THREE.Scene; height: (x: number, z: number) => number; ray: (x: number, y: number) => THREE.Ray; focus: () => { dist: number } }): Promise<Extra | null> {
   let d: Votes; try { const r = await fetch('/stats/stemmen.json'); if (!r.ok) return null; d = await r.json(); if (!d.places?.length) return null; } catch { return null; }
-  const color = partyColors(d), list = order(d), st = { party: -1, at: -1 }, nl = (n: number) => n.toLocaleString('nl-NL'), pc = (x: number) => (x * 100).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+  const color = partyColors(d), list = order(d), st = { party: -1, at: -1 }, nl = (n: number) => n.toLocaleString(LOCALE), pc = (x: number) => (x * 100).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
   const year = d.date.slice(0, 4), most = Math.max(...d.places.map((p) => sum(p.v)));
   let mesh: THREE.InstancedMesh | null = null, wide = 0;
   function build() {

@@ -4,6 +4,7 @@ import { lightAt, SEAT, type Light, type View } from '../live/skyline.ts';
 import { course, nextDay, spanAt, sunny, type Course } from '../live/sun.ts';
 import { sunMoon } from '../engine/sky.ts';
 import { CITY } from '../../../shared/city.ts';
+import { LANG, LANGS } from '../../../shared/lang.ts';
 import { dayKey, fDay, fTime, h, hourIn, safeUrl, svg } from './dom.ts';
 
 /**
@@ -12,7 +13,8 @@ import { dayKey, fDay, fTime, h, hourIn, safeUrl, svg } from './dom.ts';
  * terraces by name; those near the view then show as dots, lit or in the shade at the hour chosen. Without the file any spot
  * can still be pointed at.
  */
-const UI = CITY.text?.ui ?? {};
+// ui/lang.ts leaves this panel alone, so it goes by the language chosen itself
+const UI = LANGS.length > 1 && LANG === LANGS[0] ? {} : CITY.text?.ui ?? {};
 /** a text of this panel in the city's own language (city.json text.ui), with {0}, {1} filled in */
 const T = (s: string, ...v: (string | number)[]) => (UI[s] ?? s).replace(/\{(\d)\}/g, (_m, i) => String(v[+i] ?? ''));
 export const SUN_ICON = 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M5.600 18.400l1.400-1.400M17 7l1.400-1.400';

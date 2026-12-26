@@ -1,4 +1,5 @@
 import { h } from './dom.ts';
+import { LOCALE } from '../../../shared/units.ts';
 
 /** A figure of the data layer that is not one number per neighbourhood: a raster (fields.ts) or votes by place (votes.ts). */
 export interface Extra {
@@ -25,7 +26,7 @@ export async function loadFields(g: { w: number; h: number; ids: Uint16Array; na
   let fields: Field[]; try { const r = await fetch('/stats/velden.json'); if (!r.ok) return []; fields = ((await r.json()) as { fields: Field[] }).fields; } catch { return []; }
   return fields.map((f): Extra => {
     let q: Uint8Array | null = null, busy = false, failed = false, from = 0, at = -1, avg: number | null = null;
-    const fmt = (v: number) => v.toLocaleString('nl-NL', { maximumFractionDigits: f.digits }) + ' ' + f.unit;
+    const fmt = (v: number) => v.toLocaleString(LOCALE, { maximumFractionDigits: f.digits }) + ' ' + f.unit;
     // the picture is fetched when the map is first asked for
     async function need(again: () => void) {
       if (q || busy) return; busy = true;

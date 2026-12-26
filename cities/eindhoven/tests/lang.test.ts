@@ -33,4 +33,15 @@ describe('Dutch and English', () => {
     const stats = (await import('../static/stats/buurten.json')).default as any, same = new Set(['Webcams', 'Routes', 'Water', 'Sport']);
     for (const s of [...Object.values(CITY.text!.layers!), ...Object.keys(CITY.layers!.groups!), ...stats.ind.flatMap((i: any) => [i.label, i.group])]) if (!same.has(s)) expect(EN(s), s).not.toBe(s);
   });
+  it('has English for the tours the city ships and for the noise, heat and votes maps', async () => {
+    const { tours } = (await import('../static/tours/tours.json')).default as any, { fields } = (await import('../static/stats/velden.json')).default as any, votes = (await import('../static/stats/stemmen.json')).default as any;
+    for (const t of tours.filter((q: any) => q.id === 'van-gogh-nuenen')) for (const s of [t.about, t.credit, ...t.stops.flatMap((q: any) => [q.n, ...q.t.split(/\n\n+/), q.d, ...q.i.slice(1)])]) if (s) expect(EN(s), s).not.toBe(s);
+    for (const s of fields.flatMap((f: any) => [f.label, f.note, f.src + '.'])) expect(EN(s), s).not.toBe(s); expect(EN(votes.source + '.')).toMatch(/^Result: /);
+    expect(EN('Eindhoven · stembureau 12, 13')).toBe('Eindhoven · polling station 12, 13'); expect(EN('1,234 geldige stemmen')).toBe('1,234 valid votes'); expect(EN('45 dB of minder')).toBe('45 dB or less'); expect(EN('Gemeenteraad 2026 per stembureau')).toBe('City council 2026 per polling station');
+    expect(EN('Je mag in je gemeente bij elk stembureau stemmen. De uitslag van een stembureau is dus niet precies die van de buurt eromheen. Niet op de kaart: 3 stembureaus zonder vaste of bekende plek, samen 1,234 stemmen.')).toMatch(/Not on the map: 3 without/);
+  });
+  it('has Dutch for the measured roads and the permits', () => {
+    for (const s of ['Slower than normal', 'Very slow', 'Average Speed', 'Stage', 'Checked against the rules']) expect(NL(s), s).not.toBe(s);
+    expect(NL('New building: nieuwbouw van school')).toBe('Nieuwbouw: nieuwbouw van school');
+  });
 });
