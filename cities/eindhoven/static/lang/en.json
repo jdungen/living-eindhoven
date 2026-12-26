@@ -1,5 +1,14 @@
 {
  "text": {
+  "RoadOrCarriagewayOrLaneManagement": "Road or lane management",
+  "MaintenanceWorks": "Maintenance",
+  "ConstructionWorks": "Construction",
+  "Roadworks": "Road works",
+  "PublicEvent": "Event",
+  "VehicleObstruction": "Vehicle on the road",
+  "SpeedManagement": "Speed limit",
+  "AbnormalTraffic": "Heavy traffic",
+  "ReroutingManagement": "Diversion",
   "Vervoer": "Getting around",
   "Wegen": "Roads",
   "Weer en lucht": "Weather and air",

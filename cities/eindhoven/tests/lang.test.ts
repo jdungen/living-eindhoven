@@ -44,4 +44,12 @@ describe('Dutch and English', () => {
     for (const s of ['Slower than normal', 'Very slow', 'Average Speed', 'Stage', 'Checked against the rules']) expect(NL(s), s).not.toBe(s);
     expect(NL('New building: nieuwbouw van school')).toBe('Nieuwbouw: nieuwbouw van school');
   });
+  it('has Dutch for what the road, shared bike and aircraft feeds send', () => {
+    for (const [a, b] of [
+      ['Road closed (construction)', 'Weg dicht (bouwwerkzaamheden)'], ['A58: Lane closed (road works)', 'A58: Rijstrook dicht (wegwerkzaamheden)'], ['Road closed (market)', 'Weg dicht (markt)'], ['Event on the road: fair', 'Evenement op de weg: kermis'], ['Event on the road: Glow', 'Evenement op de weg: Glow'],
+      ['Op de A58 is een rijstrook dicht. Reported by RWS.', 'Op de A58 is een rijstrook dicht. Gemeld door RWS.'], ['Afsluiting Markt! Reported by Gemeente Oirschot.', 'Afsluiting Markt! Gemeld door Gemeente Oirschot.'],
+      ['Shared 2 bikes, 1 scooter', 'Deelvervoer: 2 fietsen, 1 scooter'], ['Shared 1 bike', 'Deelvervoer: 1 fiets'], ['MaintenanceWorks', 'Onderhoud'], ['Nature', 'Natuur'],
+      ['Altitude is compressed in the scene above 250 m. Routes are community schedules and can be wrong.', "Boven 250 m is de hoogte in beeld samengedrukt. Routes komen uit schema's van vrijwilligers en kunnen fout zijn."],
+    ]) expect(NL(a)).toBe(b);
+  });
 });
