@@ -44,6 +44,14 @@ export function skyline(x: number, y: number, z: number, tiles: Mesh[]): Float32
   }
   for (let k = 0; k < BINS; k++) s[k] = Math.atan(s[k]) / R; return s;
 }
+/** Only the triangles that come within `r` metres of a point: for asking many questions about one place. */
+export function nearby(x: number, z: number, r: number, tiles: Mesh[]): Mesh[] {
+  return tiles.map(({ cx, cz, p, i }) => {
+    const x0 = (x - r - cx) * 16, x1 = (x + r - cx) * 16, z0 = (z - r - cz) * 16, z1 = (z + r - cz) * 16, l: number[] = [];
+    for (let n = 0; n + 2 < i.length; n += 3) { const a = i[n] * 4, b = i[n + 1] * 4, c = i[n + 2] * 4; if (Math.max(p[a], p[b], p[c]) >= x0 && Math.min(p[a], p[b], p[c]) <= x1 && Math.max(p[a + 2], p[b + 2], p[c + 2]) >= z0 && Math.min(p[a + 2], p[b + 2], p[c + 2]) <= z1) l.push(i[n], i[n + 1], i[n + 2]); }
+    return { cx, cz, p, i: new Uint32Array(l) };
+  });
+}
 /** The height of the roof over a point, or null in the open. */
 export function roof(x: number, z: number, above: number, tiles: Mesh[]): number | null {
   let top: number | null = null;
