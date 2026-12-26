@@ -21,6 +21,11 @@ describe('building permits in the Gemeenteblad', () => {
     expect(one('x', { at: point + plot })).toMatchObject({ at: [51.501, 5.301], q: 4 });
   });
 
+  it('puts a plan on two streets where these come closest', () => {
+    const street = (name: string, pts: string) => marking('Weg', `<overheidwetgeving:locatiegebied>LINESTRING(${pts})</overheidwetgeving:locatiegebied><overheidwetgeving:geometrielabel>${name}, Helmond</overheidwetgeving:geometrielabel>`);
+    expect(one('x', { at: street('A', '5.72 51.47,5.71 51.47') + street('A', '5.68 51.476,5.67 51.476') + street('B', '5.68 51.476,5.68 51.48') })).toMatchObject({ at: [51.476, 5.68], q: 1 });
+  });
+
   it('tells from the title where a permit stands', () => {
     for (const [t, s, town] of [
       ['Aanvraag vergunning voor het wijzigen van de gevel', 'applied'], ['Toestemming voor het vergroten van een woning', 'granted'], ['Vergunning voor het bouwen van een woning', 'granted'], ['Besluit op een aanvraag voor een omgevingsvergunning, X 1', 'decided'],
@@ -46,7 +51,8 @@ describe('building permits in the Gemeenteblad', () => {
     expect(planOf('herbouwen van een kippenstal')).toEqual({ work: 'New building', use: 'farm building', homes: 0 });
     expect(planOf('bouwen van een bedrijfsruimte en het aanleggen van een inrit')).toEqual({ work: 'New building', use: 'business premises', homes: 0 });
     expect(planOf('het herbestemmen van het kasteel tot hotel met wellness')).toEqual({ work: 'Conversion', use: 'hotel', homes: 0 });
-    for (const t of ['het bouwen van een vrijstaande woning', 'oprichten agrarische bedrijfswoning', 'het ombouwen van kantoor naar woning', 'plaatsen van een dakkapel', 'het uitbreiden van het hoofdgebouw', 'bouwen van een faunatoren', 'het bouwen van een transportverdeelstation',
+    expect(planOf('het bouwen van een nieuw schoolgebouw')?.use).toBe('school');
+    for (const t of ['het bouwen van een vrijstaande woning', 'het bouwen entresolvloeren', 'oprichten agrarische bedrijfswoning', 'het ombouwen van kantoor naar woning', 'plaatsen van een dakkapel', 'het uitbreiden van het hoofdgebouw', 'bouwen van een faunatoren', 'het bouwen van een transportverdeelstation',
       'oprichten gebouw tbv huisvesten arbeidsmigranten', 'plaatsen van 10 tijdelijke woonunits tijdens de renovatie van 53 woningen', 'uitbreiden van de zolder', 'huisvestingsvergunning nieuwbouwproject', 'realiseren woning in bestaande kantoorruimte van bedrijfshal', 'wijzigen van de functie voor een pilatesstudio']) expect(planOf(t), t).toBeUndefined();
   });
 
@@ -84,7 +90,9 @@ describe('building permits in the Gemeenteblad', () => {
   it('joins by case or by place, and keeps apart what only looks alike', () => {
     const k = (id: number, o: Partial<Kept> = {}): Kept => ({ id: `gmb-2026-${id}`, town: 'Helmond', date: now - (100 - id) * DAY, at: [51.48, 5.65], q: 3, stage: 'applied', plan: { work: 'New building', use: 'business premises', homes: 0 }, case: `Z${id}`, ...o });
     const homes = (n: number) => ({ work: 'New building' as const, use: 'homes' as const, homes: n });
-    expect(plans([k(1), k(2, { at: [51.4801, 5.65] })], now)).toHaveLength(2);
+    expect(plans([k(1), k(2, { at: [51.4803, 5.65] })], now)).toHaveLength(2);
+    expect(plans([k(1), k(2)], now)).toHaveLength(1);
+    expect(plans([k(1, { plan: homes(67) }), k(2, { case: 'Z1', plan: homes(65), stage: 'granted' })], now)).toMatchObject([{ title: 'New building: 65 homes' }]);
     // the decision gives only a street, far away: the plan stays at the address
     expect(plans([k(1), k(2, { case: 'Z1', stage: 'granted', q: 1, at: [51.5, 5.65] })], now)).toMatchObject([{ lat: 51.48, props: { stage: 'Granted' } }]);
     // the technical part of the same building, and a decision on one part of it

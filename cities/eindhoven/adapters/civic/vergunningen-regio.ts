@@ -30,16 +30,22 @@ export interface Kept { id: string; town: string; date: number; at: [number, num
 /** Where a notice is about, as [lat, lon] and how exact that is: a plot rather than an address, a point or a stretch of
  *  street, and never a whole town. Notices of one plan differ in this, and some carry a stray point beside the plot. */
 function placeOf(r: string): { at?: [number, number]; q: number } {
-  let best: { at?: [number, number]; q: number } = { q: 0 };
+  let best: { at?: [number, number]; q: number } = { q: 0 }; const streets = new Map<string, [number, number][]>();
   for (const [, g] of r.matchAll(/<overheidwetgeving:gebiedsmarkering[^>]*>([\s\S]*?)<\/overheidwetgeving:gebiedsmarkering>/g)) {
     if (/<overheidwetgeving:Woonplaats[ >]/.test(g)) continue;
     const geo = /<overheidwetgeving:locatie(?:punt|gebied)>([^<]*)</.exec(g)?.[1] ?? '', q = /LINESTRING/.test(geo) ? 1 : /POLYGON/.test(geo) ? 4 : /<overheidwetgeving:Adres[ >]/.test(g) ? 3 : 2;
     const n = (geo.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number), la: number[] = [], lo: number[] = [];
     // points come as "lat lon", outlines and lines as "lon lat": the latitude is the one near 51
     for (let i = 0; i + 1 < n.length; i += 2) { const flip = n[i] < 45; la.push(n[flip ? i + 1 : i]); lo.push(n[flip ? i : i + 1]); }
+    if (q === 1) { const k = /<overheidwetgeving:geometrielabel>([^<]*)</.exec(g)?.[1] ?? ''; streets.set(k, [...(streets.get(k) ?? []), ...la.map((a, i): [number, number] => [a, lo[i]])]); }
     if (!la.length || q <= best.q) continue;
     const s = Math.min(...la), e = Math.max(...la), w = Math.min(...lo), o = Math.max(...lo);
     if (distM(s, w, e, o) < 3000) best = { at: [+((s + e) / 2).toFixed(5), +((w + o) / 2).toFixed(5)], q };
+  }
+  // two streets and nothing better: where they come closest, not the middle of a stretch that may be far off
+  if (best.q === 1 && streets.size > 1) {
+    const [a, b] = [...streets.values()]; let d = Infinity;
+    for (const p of a.slice(0, 500)) for (const q of b.slice(0, 500)) { const m = distM(...p, ...q); if (m < d) { d = m; best.at = [+((p[0] + q[0]) / 2).toFixed(5), +((p[1] + q[1]) / 2).toFixed(5)]; } }
   }
   return best;
 }
@@ -133,7 +139,7 @@ export function homesIn(text: string): number {
 
 // housing for workers from abroad is left out like other shelter; the rest is no building, or a small part of one
 const NEVER = /arbeidsmigrant|seizoen(?:s)?arbeid|onzelfstandig|huisvestingsvergunning|hogere waarde/i;
-const NO_PLAN = /faunatoren|speeltoren|koeltoren|bouwkeet|(?:verdeel|regel)\w*station|trafo|transformator|middenspanning|parkeergelegenheid|fietsenstalling|overkapping|zolder|werkterrein|stellingen|techniekruimte|woonunits|(?:t\.?b\.?v\.?|tijdens de) (?:de )?(?:renovatie|verbouwing)|energie-?opslag|batterij|karschop|veldschu|onderbouw|maaiveld|verdieping|dakophoging|recreatiewoning|zorgwoning$|van appartementen$|\bdaken\b|hoeveelheid|wijze van|pilates|tijdelijke unit\b|groenstrook|bestaand gebouw|^(?:het )?(?:plaatsen|realiseren|maken|aanbrengen) van \S* ?(?:nieuwe )?entresol|^wijzigen woning/i;
+const NO_PLAN = /faunatoren|speeltoren|koeltoren|bouwkeet|(?:verdeel|regel)\w*station|trafo|transformator|middenspanning|parkeergelegenheid|fietsenstalling|overkapping|zolder|werkterrein|stellingen|techniekruimte|woonunits|(?:t\.?b\.?v\.?|tijdens de) (?:de )?(?:renovatie|verbouwing)|energie-?opslag|batterij|karschop|veldschu|onderbouw|maaiveld|verdieping|dakophoging|recreatiewoning|zorgwoning$|van appartementen$|\bdaken\b|hoeveelheid|wijze van|pilates|tijdelijke unit\b|groenstrook|bestaand gebouw|^(?:het )?(?:plaatsen|realiseren|maken|aanbrengen) van \S* ?(?:nieuwe )?entresol|^(?:het )?bouwen (?:van )?(?:een )?entresol|^wijzigen woning/i;
 const FARM = /\bstal(?:len)?\b|\w+stal(?:len)?\b|varken|pluimvee|kippen|veehouder|agrarisch|melkvee|landbouw|sleufsilo|\bkas(?:sen)?\b/i;
 const BUSINESS = /bedrijf|loods|\w*hal(?:len)?\b|magazijn|kantoor|distributie|fabriek|winkel|supermarkt|werkplaats|showroom|industrie|laborator|opslag|cleanroom|commerci/i;
 const HOME = /woning|appartement|wo(?:on|ning)(?:gebouw|complex|vorm|zorg|-zorg|eenhe|functie|bouw)|wonen\b|woonzorg|studio'?s/i;
@@ -152,7 +158,7 @@ export function planOf(text: string): Plan | undefined {
   if (home && !many && work !== 'Demolition') return;
   if (work === 'Extension' && !LARGE.test(text)) return;
   if (work === 'Demolition' && home && homes < 2) return;
-  const use: Use = /vakantie|rijhal(?!.*stal)(?<!stal.*)/i.test(text) ? '' : home && many ? 'homes' : /\b(?:basis|hoge)?school\b|onderwijs/i.test(text) ? 'school' : /hotel/i.test(text) ? 'hotel' : FARM.test(text) && work !== 'Conversion' ? 'farm building' : BUSINESS.test(text) && work !== 'Conversion' ? 'business premises' : '';
+  const use: Use = /vakantie|rijhal(?!.*stal)(?<!stal.*)/i.test(text) ? '' : home && many ? 'homes' : /\b(?:basis|hoge)?school(?:gebouw(?:en)?)?\b|onderwijs/i.test(text) ? 'school' : /hotel/i.test(text) ? 'hotel' : FARM.test(text) && work !== 'Conversion' ? 'farm building' : BUSINESS.test(text) && work !== 'Conversion' ? 'business premises' : '';
   return { work, use, homes: use === 'homes' && homes >= 2 ? homes : 0 };
 }
 
@@ -180,11 +186,12 @@ const LOOSE = new Set(['Boxtel', 'Asten', 'Meierijstad', 'Someren']);
 function together(a: Kept, b: Kept): boolean {
   if (a.town !== b.town) return false;
   if (a.case && a.case === b.case) return true;
-  const p = a.plan!, q = b.plan!; if (p.work !== q.work || p.use !== q.use || p.homes !== q.homes) return false;
+  const p = a.plan!, q = b.plan!; if (p.work !== q.work || p.use !== q.use || (p.homes !== q.homes && p.homes && q.homes)) return false;
   const d = distM(...a.at, ...b.at), street = a.q === 1 || b.q === 1;
   // a school, a hotel or so many homes is seldom there twice, whatever the number of the case (a technical part has its own)
-  if (p.homes >= 4 || p.use === 'hotel' || p.use === 'school') return d < (street && p.homes >= 50 ? 3000 : 150);
-  return d < 60 && (!a.case || !b.case || LOOSE.has(a.town));
+  if ((p.homes >= 4 && p.homes === q.homes) || p.use === 'hotel' || p.use === 'school') return d < (street && p.homes >= 50 ? 3000 : 150);
+  // the technical part of a work has a number of its own as well, at the same spot
+  return d < (!a.case || !b.case || LOOSE.has(a.town) ? 60 : 10);
 }
 const ORDER: Stage[] = ['applied', 'draft', 'not needed', 'decided', 'granted'];
 /** How a plan stands after its notices, oldest first: as far as any of its cases got, or 'off' when all of them ended.
@@ -210,7 +217,9 @@ export function plans(list: Kept[], now = Date.now()): CityEvent[] {
   }
   return all.flatMap((l): CityEvent[] => {
     const stage = standOf(l), said = STAGE[stage]; if (!said) return [];
-    const k = l.filter((q) => q.stage === stage).at(-1) ?? l.at(-1)!, at = l.reduce((a, b) => (b.q >= a.q ? b : a)).at, big = l.reduce((a, b) => (b.plan!.homes > a.plan!.homes ? b : a), k), { work, use, homes } = big.plan!;
+    const k = l.filter((q) => q.stage === stage).at(-1) ?? l.at(-1)!, at = l.reduce((a, b) => (b.q >= a.q ? b : a)).at, big = l.reduce((a, b) => (b.plan!.homes > a.plan!.homes ? b : a), k), { work, use } = big.plan!;
+    // the decision has the last word on the number, unless it is so much lower that it covers only a part
+    const homes = k.plan!.homes >= big.plan!.homes * 0.8 ? k.plan!.homes : big.plan!.homes;
     return [{
       id: `${ID}:${l[0].id}`, kind: 'permit', source: ID, basis: 'scheduled', title: use ? `${work}: ${homes ? `${homes} homes` : use}` : work,
       detail: SAID[stage] ?? 'A permit was applied for.', place: k.town.replace(/, .*/, ''), lat: at[0], lon: at[1], t: k.date, url: PAGE(k.id), severity: 0, expires: now + 3 * DAY,
