@@ -82,7 +82,7 @@ and several GB of disk.
 ## Using it
 
 Drag to pan, right-drag to turn and tilt, scroll to zoom. On touch, pinch and twist. Click anything; double-click a vehicle to ride along.
-`/` search · `L` layers · `P` places · `T` time and playback · `U` underground · `M` ambient · `H` hide interface · `?` about
+`/` search · `L` layers · `P` places · `T` time and playback · `U` underground · `M` ambient · `X` Christmas film (or open the page with `?film`) · `H` hide interface · `?` about
 
 The address bar is a link to what you see: the camera, the thing you clicked (a road closure, a bus, a building)
 and any layer you switched on. Whoever opens it lands on the same view with the same card open. A thing that has
@@ -117,6 +117,9 @@ Changes that are useful to every city, not only Eindhoven, are offered back to L
 The engine, the rendering and most of what you see come from his work; this fork adds the city of Eindhoven. The original
 README, about Boston and about forking, is kept in [LIVING_BOSTON.md](LIVING_BOSTON.md). The About panel in the app shows
 "Built on Living Boston" and "Part of Living World", as Living Boston asks of every fork.
+
+The Christmas film with its snow globe, sleigh and tree lights was made for
+[Living Paris](https://github.com/CousinCombey/living-paris) by John Kouto (MIT); this fork gives it a route through Eindhoven.
 
 Code is [MIT](LICENSE), © Living Boston contributors. Data keeps its own licences. Not affiliated with or endorsed by the
 municipalities, Eindhoven Airport, NS, Hermes, Arriva, Bravo or any data provider. Not for navigation or safety decisions.

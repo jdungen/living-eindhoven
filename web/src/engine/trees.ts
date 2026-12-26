@@ -18,6 +18,8 @@ void main(){
 const FRAG = COMMON_FRAG + /* glsl */ `
 uniform float uA2C; varying vec3 vW; varying vec3 vN; varying float vR; varying float vY; varying vec3 vLp;
 void main(){
+  ${'' /* lights strung through the branches, switched on outward from one point */}
+  float xd=distance(vW.xz,uXmas.xy), xm=uXmas.z>0.?smoothstep(uXmas.z,uXmas.z-60.,xd+vR*90.)*uLamps:0.;
   bool con=vR>.86; float r2=fract(vR*13.7), r3=fract(vR*31.3); vec3 N=normalize(vN); float bare=con?0.:1.-uLeaf;
   float alpha=1.;
   if(bare>.02){
@@ -25,7 +27,7 @@ void main(){
     float px=length(dFdx(vW)), ang=atan(vLp.x,vLp.z), crown=smoothstep(.14,.36,vLp.y);
     float l1=abs(fract(ang*3.5+vR*9.)-.5), reach=.62+.6*h11(floor(ang*3.5+vR*9.)+vR*31.);
     float limb=smoothstep(.17,.06,l1)*step(vLp.y,reach), l2=abs(fract(ang*9.3+vR*3.+vLp.y*1.7)-.5), twig=smoothstep(.22,.08,l2)*.55*smoothstep(.3,.62,vLp.y);
-    float a=mix(max(limb,twig)*.9+.05,.2,smoothstep(.05,.28,px)); alpha=mix(1.,a,bare*crown);
+    float a=mix(max(limb,twig)*.9+.05,.2,smoothstep(.05,.28,px)); alpha=mix(1.,max(a,xm*.40*smoothstep(.05,.28,px)),bare*crown);
     if(alpha<.1||(uA2C<.5&&alpha<fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))) discard;
   }
   vec3 g=mix(vec3(.115,.170,.070),vec3(.185,.225,.095),r2); if(con) g=mix(vec3(.060,.112,.072),vec3(.092,.140,.084),r2);
@@ -34,6 +36,9 @@ void main(){
   float ao=mix(.42,1.,smoothstep(.05,.85,vY)); vec3 alb=mix(g,vec3(.86,.89,.93),uSnow*smoothstep(.1,.8,N.y)*(con?.75:.5)); alb*=.9+.2*h21(floor(vLp.xy*9.)+vR*77.);
   vec3 c=lit(alb,N,vW,ao); float back=pow(max(dot(normalize(vW-cameraPosition),uSunDir),0.),3.); c+=g*uSunCol*back*.35*(1.-bare);
   c+=vec3(1.,.72,.42)*alb*uLamps*.10*(1.-vY);
+  if(xm>.01){ float px=length(dFdx(vW)), an=atan(vLp.x,vLp.z); vec2 g=vec2(an*mix(7.,3.5,smoothstep(.08,.3,px)),vLp.y*mix(17.,8.,smoothstep(.08,.3,px))+an*2.), id=floor(g); float on=h21(id+floor(vR*97.)), tw=.55+.45*sin(uTime*(1.5+3.*on)+on*60.);
+    float bulb=smoothstep(.34,.05,length(fract(g)-.5-(on-.5)*.4))*tw*5.2, haze=.30+.16*sin(uTime*1.7+vR*50.); vec3 lc=con?(on<.4?vec3(1.,.16,.08):on<.7?vec3(.30,1.,.35):vec3(1.,.74,.36)):vec3(1.,.62,.26);
+    alpha=max(alpha,min(1.,bulb*xm)); c*=1.-.45*xm; c+=lc*xm*mix(bulb+.035,haze*smoothstep(.05,.5,vY),smoothstep(.7,1.6,px))*(1.+2.2*smoothstep(130.,0.,uXmas.z-xd)); }
   if(uXray>.01) c=mix(c,c*.25,uXray);
   gl_FragColor=vec4(fog(c,vW,cameraPosition),alpha);
 }`;

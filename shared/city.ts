@@ -5,6 +5,30 @@
  */
 export interface Pose { x: number; z: number; dist: number; az: number; tilt: number }
 export type RunwayPair = [a: string, alat: number, alon: number, b: string, blat: number, blon: number];
+/**
+ * A short film over the live city that ends with it in a snow globe. Times are seconds from the start, positions metres in the local frame.
+ * The camera follows `path`, then pulls back to the globe on its own, by as much as the window needs.
+ */
+export interface Film {
+  /** [time, x, z, dist, az, tilt, metres above the ground it looks at] */
+  path: [number, number, number, number, number, number, number][];
+  /** [time, hour of the day] */
+  hour: [number, number][];
+  /** when snow starts to fall, and when it has settled */
+  snow: [number, number];
+  /** when lights in the trees start to come on, when they have reached everywhere, and the x and z they spread from */
+  lights: [number, number, number, number];
+  /** optional: a sleigh from one point to another, [x, z, height], and how much larger than life it is */
+  sleigh?: { from: [number, number, number]; to: [number, number, number]; at: [number, number]; size: number };
+  /** what the globe holds, the bearing and tilt it is seen at, and when the camera starts to pull back and arrives */
+  globe: { x: number; z: number; r: number; az: number; tilt: number; at: [number, number] };
+  /** optional: the globe the film begins on, and when the glass starts to fade and has gone. The path's rows start after 0 then. */
+  open?: { x: number; z: number; r: number; az: number; tilt: number; at: [number, number] };
+  /** captions: [from, to, words] */
+  say: [number, number, string][];
+  /** the greeting over the globe; the city's own title is on its plate */
+  end: string;
+}
 export interface City {
   /** format of this file; the engine refuses one it does not know */
   v: 1;
@@ -73,6 +97,8 @@ export interface City {
    * ("eindhoven-centraal") and its name as shown. Left out, that page shows weather and road closures only. */
   departures?: { stop: string; name: string };
   view: { open: Pose; openPhone?: Pose };
+  /** the Christmas film (X), see web/src/ui/film.ts; left out, there is no button */
+  film?: Film;
   /** saved views offered under Places */
   places?: [string, Partial<Pose>][];
   labels?: {
@@ -176,6 +202,17 @@ export function check(c: any, id: string): City {
   if (n !== undefined && (!web(n?.action) || typeof n.label !== 'string' || !n.label || (n.tag !== undefined && !/^[a-z0-9-]+$/.test(n.tag)) || (n.credit !== undefined && !(Array.isArray(n.credit) && typeof n.credit[0] === 'string' && web(n.credit[1]))))) bad('"newsletter" needs an https "action" and a "label"; "tag" is lowercase letters, digits and hyphens; "credit" is [text, https address]');
   if (c.credit !== undefined && typeof c.credit !== 'boolean') bad('"credit" is true or false');
   if (c.seasons !== undefined && !['north', 'south', 'evergreen'].includes(c.seasons)) bad('"seasons" is "north", "south" or "evergreen"');
+  if (c.film !== undefined) {
+    const f = c.film ?? {}, nums = (v: unknown, n: number) => Array.isArray(v) && v.length === n && v.every((q) => typeof q === 'number' && Number.isFinite(q)), rows = (v: unknown, n: number) => Array.isArray(v) && v.length > 0 && v.every((q) => nums(q, n)) && v.every((q, i) => !i || q[0] > v[i - 1][0]);
+    if (!rows(f.path, 7) || !rows(f.hour, 2)) bad('"film.path" is rows of [time, x, z, dist, az, tilt, height] and "film.hour" rows of [time, hour], each later than the one before');
+    if (!f.path.every((k: number[]) => k[3] > 0)) bad('"film.path" needs a distance above 0 in every row');
+    const g = f.globe ?? {}, sl = f.sleigh ?? {}, later = (v: unknown) => nums(v, 2) && (v as number[])[1] > (v as number[])[0];
+    if (!nums([g.x, g.z, g.r, g.az, g.tilt], 5) || g.r <= 0 || !later(g.at) || g.at[1] <= f.path[f.path.length - 1][0]) bad('"film.globe" needs x, z, r, az, tilt and "at": [start, end], ending after the last row of the path');
+    if (!later(f.snow) || !nums(f.lights, 4) || f.lights[1] <= f.lights[0]) bad('"film.snow" is [start, settled] and "film.lights" [start, end, x, z]');
+    if (f.sleigh !== undefined && (!nums(sl.from, 3) || !nums(sl.to, 3) || !later(sl.at) || !(sl.size > 0))) bad('"film.sleigh" needs from, to, at and size');
+    if (f.open !== undefined) { const o = f.open ?? {}; if (!nums([o.x, o.z, o.r, o.az, o.tilt], 5) || o.r <= 0 || !later(o.at) || o.at[1] >= g.at[0] || !(f.path?.[0]?.[0] > 0)) bad('"film.open" needs x, z, r, az, tilt and "at": [start, end] before the last globe, and a path that starts after 0'); }
+    if (!Array.isArray(f.say) || !f.say.every((q: any) => Array.isArray(q) && q.length === 3 && later(q.slice(0, 2)) && typeof q[2] === 'string') || typeof f.end !== 'string') bad('"film.say" is rows of [from, to, words] and "film.end" the greeting');
+  }
   return c as City;
 }
 

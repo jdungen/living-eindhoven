@@ -11,6 +11,7 @@ export const U = {
   uNoise: { value: null as THREE.Texture | null }, uHeight: { value: null as THREE.Texture | null }, uHeightBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   uCloudOff: { value: new THREE.Vector2() }, uCloud: f(0.2), uWind: { value: new THREE.Vector2(1, 0) }, uTide: f(0), uWave: f(0.4),
   uRefl: f(0), uReflOn: f(0), uReflTex: { value: null as THREE.Texture | null }, uRes: { value: new THREE.Vector2(1, 1) }, uTraffic: f(0.5), uTrafficK: v3(1, 1, 1), uZoneOn: f(0), uZoneBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uZoneTex: { value: null as THREE.Texture | null }, uCentre: v3(0.86, 0.66, 0.2), uTrafficOn: f(1), uXray: f(0), uPx: f(0.001), uMoonDir: v3(-0.4, 0.5, 0.2), uMoon: f(0), uFlash: f(0), uPlain: f(0),
+  /** lights in the trees: centre x and z, and how far from it they are lit, metres */ uXmas: v3(),
   // rain per place from a radar grid: R = mm/h ×10 per texel, box = x0,z0 (north-west) and x1,z1 (south-east) in metres
   uRainTex: { value: null as THREE.Texture | null }, uRainBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uRainOn: f(0),
 };
@@ -19,7 +20,7 @@ export const COMMON_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D; precision highp sampler2DShadow;
 uniform vec3 uSunDir,uSunCol,uSkyCol,uGndCol,uHorizon,uZenith,uFogCol,uMoonDir;
 uniform float uFogDen,uHaze,uFocusDist,uNight,uLamps,uTime,uHour,uWet,uSnow,uLeaf,uAutumn,uSpring,uGrass,uShadowOn,uShadowTexel,uShadowWorld,uCloud,uXray,uPx,uMoon,uFlash,uPlain,uTraffic,uTrafficOn,uTide,uWave,uRefl,uReflOn;
-uniform vec2 uCloudOff,uWind; uniform vec3 uTrafficK,uCentre; uniform vec4 uHeightBox;
+uniform vec2 uCloudOff,uWind; uniform vec3 uTrafficK,uCentre,uXmas; uniform vec4 uHeightBox;
 uniform sampler2DShadow uShadowMap; uniform sampler2D uNoise,uHeight,uRainTex; uniform mat4 uShadowMat; uniform vec4 uRainBox; uniform float uRainOn;
 // radar rain at a place, mm/h (0 outside the grid or without one)
 float rainAt(vec2 xz){ if(uRainOn<.5) return 0.; vec2 uv=(xz-uRainBox.xy)/(uRainBox.zw-uRainBox.xy); if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) return 0.; return texture(uRainTex,uv).r*25.5; }
