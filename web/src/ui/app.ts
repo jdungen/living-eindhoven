@@ -14,10 +14,15 @@ import { ago, dayKey, fDay, fTime, fWhen, h, safeUrl, svg } from './dom.ts';
 import type { Clock } from './clock.ts';
 import type { Pose } from '../engine/camera.ts';
 import { DisplayOptions } from './options.ts';
+import { buildingStories, storyCard } from './stories.ts';
+import { langButton, say as inWords } from './lang.ts';
+import { LANG } from '../../../shared/lang.ts';
+import { stories, type StoryBook } from '../live/stories.ts';
 import { Spotlight } from './spotlight.ts';
 import { CITY, ENGINE } from '../../../shared/city.ts';
 import { recordOf, type BuildingRecord, type RecordsMeta } from '../live/records.ts';
 import type { PastMaps } from '../live/pastmaps.ts';
+import type { Growth } from '../live/growth.ts';
 import type { Future } from '../live/future.ts';
 import type { Tours } from '../live/tours.ts';
 const TEXT = CITY.text ?? {};
@@ -37,11 +42,11 @@ const get = (k: string, d: any) => { try { return JSON.parse(localStorage.getIte
 
 export class App {
   root = document.getElementById('ui')!; sel: Sel | null = null; private panel = h('aside', { class: 'panel', hidden: true, 'aria-label': 'Details' }); private drawer = h('section', { class: 'drawer', hidden: true }); private open = ''; private feedEl = h('ol', { class: 'feed' }); private clockEl = h('span', { class: 'clock' }); private dateEl = h('span', { class: 'date' }); private wxEl = h('span', { class: 'wx' }); private status = h('button', { class: 'status', title: 'Data sources', onclick: () => this.toggle('sources') }); private bar = h('div', { class: 'tbar' }); private toast = h('div', { class: 'toast', role: 'status' }); private quick = h('div', { class: 'quick', role: 'toolbar', 'aria-label': 'Quick layers' }); private lf = ''; poi: Poi[] = []; streets: [string, number, number][] = []; hoods: { n: string; x: number; y: number; a: number; r: [number, number][] }[] = []; ambient = false; private feedOpen: boolean = get('feed', innerWidth > 760 && innerHeight > 520); private panelT = 0; private lastPanel = ''; notify: boolean = get('notify', false); hood: string | null = null;
-  constructor(private en: Engine, private live: Live, private fleet: Fleet, private world: World, private clock: Clock, private hooks: { radar: () => void; drawHood: (r: [number, number][] | null) => void; plain: (on: boolean) => void; overlays?: () => void; past?: PastMaps; future?: Future; tours?: Tours }) {
+  constructor(private en: Engine, private live: Live, private fleet: Fleet, private world: World, private clock: Clock, private hooks: { radar: () => void; drawHood: (r: [number, number][] | null) => void; plain: (on: boolean) => void; overlays?: () => void; past?: PastMaps; growth?: Growth; future?: Future; tours?: Tours }) {
     this.opts = new DisplayOptions(en, this.panel); this.spot = new Spotlight(en); document.body.insertBefore(this.spot.el, this.root);
     const btn = (id: string, icon: string, label: string, fn?: () => void) => h('button', { class: 'ib', id: 'b-' + id, title: label, 'aria-label': label, onclick: fn ?? (() => this.toggle(id)) }, svg(icon));
     this.root.append(h('header', { class: 'mast' }, h('h1', {}, CITY.title), CITY.by ? h('p', { class: 'by' }, 'by ', CITY.by.url ? this.a(CITY.by.name, CITY.by.url) : CITY.by.name, ...(CITY.credit !== false && CITY.repo !== ENGINE.repo ? [h('br'), 'built on ', this.a(ENGINE.title, ENGINE.repo), ...(CITY.engineBy ? [' by ', this.a(...CITY.engineBy)] : [])] : [])) : null, h('p', {}, this.clockEl, this.dateEl), h('p', {}, this.wxEl)),
-      h('nav', { class: 'rail', 'aria-label': 'Tools' }, btn('search', I.search, T('Search') + '  /'), btn('layers', I.layers, T('Layers') + '  L'), btn('places', I.places, T('Places & saved views') + '  P'), btn('time', I.moon, T('Time of day & playback') + '  T'), this.moreMenu(btn('ambient', I.film, T('Ambient mode') + '  M', () => this.setAmbient(!this.ambient)), btn('settings', I.cog, T('Settings')), btn('about', I.info, T('About') + '  ?'))),
+      h('nav', { class: 'rail', 'aria-label': 'Tools' }, btn('search', I.search, T('Search') + '  /'), btn('layers', I.layers, T('Layers') + '  L'), btn('places', I.places, T('Places & saved views') + '  P'), btn('time', I.moon, T('Time of day & playback') + '  T'), langButton(), this.moreMenu(btn('ambient', I.film, T('Ambient mode') + '  M', () => this.setAmbient(!this.ambient)), btn('settings', I.cog, T('Settings')), btn('about', I.info, T('About') + '  ?'))),
       h('section', { class: 'feedbox', 'aria-label': 'City activity' }, h('button', { class: 'feedhead', 'aria-expanded': String(this.feedOpen), onclick: (e: Event) => { this.feedOpen = !this.feedOpen; put('feed', this.feedOpen); (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(this.feedOpen)); this.feedEl.hidden = !this.feedOpen; } }, 'City activity', h('i')), this.feedEl), this.drawer, this.panel, this.bar, this.quick, this.status, this.toast);
     this.feedEl.hidden = !this.feedOpen; live.onObs.push(() => this.renderFeed()); live.onEvents.push((a, snap) => { this.renderFeed(); if (!snap && this.notify) this.pushNotes(a); }); live.onState.push(() => this.renderStatus()); setInterval(() => { this.renderStatus(); this.renderFeed(); if (this.open === 'sources' || this.open === 'places') return; }, 15000); setInterval(() => this.renderMast(), 1000); clock.onChange.push(() => { this.renderMast(); this.renderBar(); if (this.open === 'time') this.renderTime(); }); live.onEnv.push(() => this.renderMast());
     en.rig.onFollowLost = () => this.refreshPanel(true); addEventListener('keydown', (e) => this.key(e)); let idle: any; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idle); if (this.ambient) idle = setTimeout(() => document.body.classList.add('idle'), 3500); }; addEventListener('pointermove', wake); addEventListener('keydown', wake); addEventListener('pointerdown', wake);
@@ -138,6 +143,11 @@ export class App {
     else if (e.kind === 'station') { kick = 'Station'; rows.push(h('div', { class: 'lines' }, ...(p.names ?? p.lines ?? []).map((n: string, i: number) => h('span', { style: `--c:${/^#[0-9a-f]{3,8}$/i.test(p.colors?.[i] ?? '') ? p.colors[i] : '#777'}` }, n))), this.row('Accessible', p.accessible == null ? null : p.accessible ? 'Yes' : 'No')); }
     else { for (const r of (p.readings ?? []).slice(0, 10)) rows.push(this.row(r.name, `${r.value}${r.unit ? ' ' + r.unit : ''}`)); for (const [k, v] of Object.entries(p)) if (!['readings', 'color', 'image', 'url', 'layer', 'venue', 'colors', 'lines', 'names', 'modes', 'stopId', 'path', 'attribution', 'lat', 'lon'].includes(k) && (typeof v === 'string' || typeof v === 'number') && rows.length < 10) rows.push(this.row(k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()), String(v))); if (e.kind === 'venue') kick = 'Venue'; }
     const img = safeUrl(p.image), url = safeUrl(p.url);
+    if (p.story) { // a monument, a work of art or a Stolperstein: its number is live data, its text ships with the app
+      if (!this.book) void stories().then((b) => { if (b && !this.book) { this.book = b; this.refreshPanel(true); } });
+      const card = this.book && storyCard(this.book, e.source, String(p.story));
+      return [h('p', { class: 'kick' }, kick), h('h2', {}, title), ...(card ?? []), h('div', { class: 'acts' }, h('button', { onclick: () => this.fly(e.lon, e.lat, 600) }, 'Go there'))];
+    }
     if (isDommel(e)) return [h('p', { class: 'kick' }, e.id.startsWith('groundwater-dommel:ground:') ? 'Grondwater · ongevalideerd' : 'Oppervlaktewater'),
       h('h2', {}, title),
       h('p', { class: 'credits' }, 'Waterschap De Dommel', url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, ' · Brongrafiek') : null)];
@@ -195,20 +205,50 @@ export class App {
   /** What Wikipedia says about the building on a card, with its picture, each credited as their licences ask. */
   private async wiki(w: NonNullable<BuildingRecord['wk']>, box: HTMLElement, still: () => boolean) {
     try {
-      const r = await fetch(`/city/wiki/${w[0]}.json`); if (!r.ok || !still() || !box.isConnected) return;
-      const d = (await r.json()) as { name: string | null; text: string | null; about: string | null; url: string | null; picture: boolean; by: string | null; licence: string | null; page: string | null };
+      const r = await fetch(`/city/wiki/${w[0]}.json?lang=${LANG}`); if (!r.ok || !still() || !box.isConnected) return;
+      const d = (await r.json()) as { lang?: string; name: string | null; text: string | null; about: string | null; url: string | null; picture: boolean; by: string | null; licence: string | null; page: string | null };
       const a = (text: string, href: string | null) => (href && safeUrl(href) ? h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text) : text);
       box.prepend(h('div', { class: 'wiki' }, h('h3', {}, d.text ? 'From Wikipedia' : 'On Wikimedia Commons'),
         d.picture ? h('figure', {}, h('img', { src: `/city/wiki/${w[0]}.jpg`, alt: d.name ?? w[1], loading: 'lazy', onerror: (e: Event) => (e.target as HTMLElement).closest('figure')?.remove() }), h('figcaption', {}, a(['Picture', d.by ? `: ${d.by}` : '', d.licence ? `, ${d.licence}` : ''].join(''), d.page))) : null,
-        d.text ? h('p', { class: 'stoptext' }, d.text) : null,
-        d.url ? h('p', { class: 'credits' }, a(`Read “${d.name ?? w[1]}” on Wikipedia`, d.url), ' · text under CC BY-SA 4.0') : null));
+        d.text ? h('p', { class: 'stoptext', translate: 'no' }, d.text) : null,
+        d.url ? h('p', { class: 'credits' }, a(`Read “${d.name ?? w[1]}” on Wikipedia`, d.url), d.lang === 'nl' && LANG !== 'nl' ? ' (in Dutch)' : '', ' · text under CC BY-SA 4.0') : null));
     } catch { /* the card stands without it */ }
   }
+  /** The station a clicked place or building is: one named as a station, with a station that has departures close by. */
+  private stationAt(s: Extract<Sel, { t: 'building' | 'place' }>, p: [number, number]): Entity | null {
+    if (!(s.t === 'place' ? s.kind === 'Station' : /\b(station|centraal)\b/i.test(s.name))) return null;
+    let best: Entity | null = null, bd = 250;
+    for (const e of this.live.entities.values()) if (e.kind === 'station' && e.props.stopId) { const d = Math.hypot(toX(e.lon) - p[0], toZ(e.lat) - p[1]); if (d < bd) { bd = d; best = e; } }
+    return best;
+  }
+  /** The next departures from one stop, asked again every half minute for as long as the card is open. */
+  private board(stopId: string, box: HTMLElement, name = '') {
+    const draw = async () => {
+      if (!box.isConnected) return; let next = 30000;
+      try {
+        const r = await fetch('/api/predictions?stop=' + encodeURIComponent(stopId));
+        if (r.ok) {
+          const l = (await r.json()) as any[];
+          box.replaceChildren(h('h3', {}, name ? `Departures · ${name}` : 'Departures'), ...(l.length ? l.slice(0, 9).map((x) => h('div', { class: 'dep' }, h('i', { style: `--c:${/^#[0-9a-f]{3,8}$/i.test(x.color ?? '') ? x.color : '#888'}` }), h('span', {}, x.headsign ?? x.route), h('b', { class: x.basis === 'scheduled' ? 'sch' : '', title: x.basis === 'scheduled' ? 'Timetable only' : 'Predicted' }, x.status ? h('em', {}, x.status) : null, x.minutes == null ? '' : x.minutes <= 0 ? 'now' : x.minutes < 60 ? `${x.minutes} min` : fTime(x.t ?? Date.now() + x.minutes * 60000)))) : [h('p', { class: 'quiet' }, 'No departures predicted.')]));
+        } else next = 6000;
+      } catch { next = 6000; }
+      setTimeout(draw, next);
+    };
+    void draw();
+  }
+  private book: StoryBook | null = null;
   private async extra(s: Sel) {
     const p = this.where(s); if (!p || s.t === 'obs') return; const box = h('div', { class: 'async' }); this.panel.append(box);
+    // the city's own stories go under the record; an article they name is only asked for when the record has none
+    if (s.t === 'building' && s.id) void stories().then(async (b) => {
+      const l = b?.at(s.x, s.z); if (!b || !l?.length || this.sel !== s || !box.isConnected) return;
+      const { parts, wiki } = buildingStories(b, l); box.prepend(h('div', { class: 'stories' }, ...parts)); if (!wiki || (await recordOf(s.id!))?.rec.wk) return;
+      const w = b.s.wiki[wiki]; if (this.sel === s) void this.wiki([wiki, w[0], w[2] || w[3], w[4]], box, () => this.sel === s);
+    });
     if (s.t === 'building' && s.id && !s.rec) void recordOf(s.id).then((r) => { if (r && this.sel === s) { s.rec = r.rec; s.recMeta = r.meta; this.refreshPanel(false); if (r.rec.wk) void this.wiki(r.rec.wk, box, () => this.sel === s); } }); const e = s.t === 'entity' ? this.live.entities.get(s.id) : null;
     if (isDommel(e)) { void dommelDetail(box, e.id, this.clock.isLive, () => this.sel === s); return; }
-    if (e?.kind === 'station' && e.props.stopId) { const draw = async () => { if (!box.isConnected) return; try { const r = await fetch('/api/predictions?stop=' + encodeURIComponent(String(e.props.stopId))); if (r.ok) { const l = (await r.json()) as any[]; box.replaceChildren(h('h3', {}, 'Departures'), ...(l.length ? l.slice(0, 9).map((x) => h('div', { class: 'dep' }, h('i', { style: `--c:${/^#[0-9a-f]{3,8}$/i.test(x.color ?? '') ? x.color : '#888'}` }), h('span', {}, x.headsign ?? x.route), h('b', { class: x.basis === 'scheduled' ? 'sch' : '', title: x.basis === 'scheduled' ? 'Timetable only' : 'Predicted' }, x.status ? h('em', {}, x.status) : null, x.minutes == null ? '' : x.minutes <= 0 ? 'now' : x.minutes < 60 ? `${x.minutes} min` : fTime(x.t ?? Date.now() + x.minutes * 60000)))) : [h('p', { class: 'quiet' }, 'No departures predicted.')])); } } catch { /* shown on next refresh */ } setTimeout(draw, 30000); }; void draw(); return; }
+    const stop = e?.kind === 'station' ? e : s.t === 'place' || s.t === 'building' ? this.stationAt(s, p) : null;
+    if (stop?.props.stopId) { const out = h('div'); box.append(out); this.board(String(stop.props.stopId), out, stop === e ? '' : stop.label); if (stop === e) return; }
     if (e && MOVING.has(e.kind)) return; const vk = e?.kind === 'venue' ? String(e.props.venue) : null, now = this.clock.now(), evs = [...this.live.events.values()].filter((x) => (vk ? x.props.venue === vk : false)).sort((a, b) => (a.start ?? a.t) - (b.start ?? b.t)).slice(0, 8); if (evs.length) box.append(h('h3', {}, 'On here'), ...evs.map((x) => h('button', { class: 'near', onclick: () => this.select({ t: 'event', id: x.id }) }, h('span', {}, x.title), h('em', {}, x.start ? (x.props.allDay ? fDay(x.start) : fWhen(x.start, now)) : ''))));
     if (!vk && this.clock.isLive) { try { const r = await (await fetch(`/api/near?lat=${toLat(p[1]).toFixed(5)}&lon=${toLon(p[0]).toFixed(5)}&r=320`)).json(), self = 'id' in s ? s.id : ''; const l = [...r.entities.filter((x: Entity) => !MOVING.has(x.kind) && x.id !== self && ['station', 'venue', 'camera', 'gauge', 'bikeshare', 'art'].includes(x.kind)).slice(0, 4), ...r.events.filter((x: CityEvent) => x.id !== self && !['311', 'permit', 'construction', 'crash'].includes(x.kind) && (!x.end || x.end > now)).slice(0, 5)]; if (l.length && box.isConnected) box.append(h('h3', {}, 'Nearby'), ...l.map((x: any) => h('button', { class: 'near', onclick: () => this.select({ t: x.title ? 'event' : 'entity', id: x.id }, true) }, h('span', {}, x.title ?? x.label), h('em', {}, `${x.d} m`)))); } catch { /* optional */ } }
   }
@@ -232,7 +272,7 @@ export class App {
       return h('label', { class: 'ly' + (!c && !unfed(l) ? ' none' : '') }, h('input', { type: 'checkbox', checked: l.on, onchange: (e: Event) => { l.on = (e.target as HTMLInputElement).checked; this.layerChange(); if (l.on) this.spotLayer(l); } }), l.overlay ? h('i', { class: 'sw', style: `--c:${l.color}` }) : svg(iconPath(l.icon), 17), h('span', { class: unfed(l) || l.id === 'whatson' ? '' : 'spotme', title: unfed(l) || l.id === 'whatson' ? null : T('Show where they are'), onclick: (e: Event) => { if (unfed(l) || l.id === 'whatson') return; e.preventDefault(); if (!l.on) { l.on = true; this.layerChange(); } this.spotLayer(l); } }, l.name, l.note ? h('em', {}, T(l.note)) : null), h('b', {}, c ? c.toLocaleString() : ''),
         h('button', { class: 'pin' + (pinned ? ' on' : ''), title: pinned ? T('Take off the map') : T('Pin to the map as a quick switch'), 'aria-label': `${pinned ? 'Unpin' : 'Pin'} ${l.name}`, 'aria-pressed': String(pinned), onclick: (e: Event) => { e.preventDefault(); if (!pinQuick(l.id)) this.say(T('Six quick switches at most')); this.renderQuick(); this.renderLayerList(list); } }, svg(I.star, 13))); };
     list.replaceChildren(...gs.map((g, gi) => {
-      const ls = LAYERS.filter((l) => l.group === g && listed(l, cnt.get(l.id) ?? 0) && (!q || l.name.toLowerCase().includes(q) || g.toLowerCase().includes(q))); if (!ls.length) return null;
+      const ls = LAYERS.filter((l) => l.group === g && listed(l, cnt.get(l.id) ?? 0) && (!q || [l.name, g, inWords(l.name), inWords(g)].some((n) => n.toLowerCase().includes(q)))); if (!ls.length) return null;
       const on = ls.filter((l) => l.on).length, all = h('input', { type: 'checkbox', class: 'gall', checked: on === ls.length, title: on === ls.length ? T('All off') : T('All on'), 'aria-label': `All of ${g}`, onchange: (e: Event) => { const v = (e.target as HTMLInputElement).checked; for (const l of ls) l.on = v; this.layerChange(); } }); all.indeterminate = on > 0 && on < ls.length;
       const d = h('details', { class: 'lg', open: !!q || (open[g] ?? gi === 0) }, h('summary', {}, h('span', { class: 'gn' }, g), h('small', {}, on ? `${on} on` : ''), all), ...ls.map(row));
       if (!q) d.addEventListener('toggle', () => { const o = get('lgroups', {}); o[g] = d.open; put('lgroups', o); }); return d;
@@ -313,7 +353,9 @@ export class App {
   private setYear(v: number, settle: boolean) {
     const s = this.span; if (!s) return; this.year = v > s.to ? Infinity : v >= s.to ? null : v; const y = this.year, past = y != null && y !== Infinity;
     void this.en.city.showYear(past ? y : null); if (this.yearEls?.label.isConnected) { this.yearEls.label.textContent = this.yearText(y); if (+this.yearEls.inp.value !== v) this.yearEls.inp.value = String(v); }
-    if (!settle) return;
+    // before the first map or photograph there is what was built up at the time, where the city knows that
+    const first = this.hooks.past?.maps[0]?.year ?? Infinity; this.hooks.growth?.show(past && (y as number) < first ? (y as number) : null);
+    if (!settle) { if (this.hooks.growth?.step != null) this.pastNote(); return; }
     const p = this.hooks.past; if (p && !past) p.show(null); else if (p) void p.best(this.en.rig.pose.x, this.en.rig.pose.z, y as number).then((m) => { if (this.year === y) { p.show(m?.id ?? null); this.pastNote(); } });
     void this.hooks.future?.show(y === Infinity || (y == null && this.wantsFuture())); this.pastNote();
   }
@@ -331,13 +373,14 @@ export class App {
       this.sw('Show buildings that are approved or rising', f.on, (v) => { put('future', v); void f.show(v); }),
       h('p', { class: 'quiet' }, `${f.models.length} buildings: ${f.models.length - rising} approved in blue, ${rising} under construction in amber. They stand among today's buildings, including any they will replace. ${f.credit}.`));
   }
+  private growthText() { const g = this.hooks.growth!, [a, b] = g.span(g.step!); return ` Built up by ${a}${b ? ` (next map ${b + 1})` : ''}, newest in orange · ${g.credit}`; }
   /** While a map of the past is on the ground, say which and whose it is, with a way back. */
   private pastNote() {
     const p = this.hooks.past, m = p?.current, y = this.year, old = document.getElementById('pastnote');
     if (!m && y == null) { if (old) document.body.removeChild(old); return; }
     const el = old ?? h('div', { id: 'pastnote', role: 'status' }); if (!old) document.body.append(el);
-    const text = y === Infinity ? ` Buildings approved or rising · ${this.hooks.future?.credit ?? ''}` : m ? ` ${m.photo ? 'Air photograph' : m.name.replace(/\s*\([^)]*\)\s*$/, '')}${y != null && m.year !== y ? ` (${m.year})` : ''} · ${m.credit}` : ' No map of that time for the place in view';
-    const today = () => { if (this.playing) { clearInterval(this.playing); this.playing = null; } this.year = null; void this.en.city.showYear(null); p?.show(null); void this.hooks.future?.show(this.wantsFuture()); this.pastNote(); if (this.open === 'time') this.renderTime(); };
+    const text = y === Infinity ? ` Buildings approved or rising · ${this.hooks.future?.credit ?? ''}` : m ? ` ${m.photo ? 'Air photograph' : m.name.replace(/\s*\([^)]*\)\s*$/, '')}${y != null && m.year !== y ? ` (${m.year})` : ''} · ${m.credit}` : this.hooks.growth?.step != null ? this.growthText() : ' No map of that time for the place in view';
+    const today = () => { if (this.playing) { clearInterval(this.playing); this.playing = null; } this.year = null; void this.en.city.showYear(null); p?.show(null); this.hooks.growth?.show(null); void this.hooks.future?.show(this.wantsFuture()); this.pastNote(); if (this.open === 'time') this.renderTime(); };
     el.replaceChildren(h('b', {}, y != null ? this.yearText(y) : String(m!.year)), h('span', {}, text), h('button', { title: 'Back to today', 'aria-label': 'Back to today', onclick: today }, 'Today'));
   }
 
@@ -398,7 +441,7 @@ export class App {
     this.select({ t: 'entity', id: t.e.id }); this.ride();
   }
   private a(t: string, u: string) { return h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, t); }
-  private pushNotes(a: CityEvent[]) { if (!('Notification' in window) || Notification.permission !== 'granted') return; for (const e of a.filter((x) => x.severity >= 3 || (x.severity === 2 && ['weather-alert', 'emergency-alert', 'transit-alert', 'flood'].includes(x.kind))).slice(0, 3)) { const n = new Notification(e.title, { body: e.detail?.slice(0, 160), tag: e.id }); n.onclick = () => { focus(); this.select({ t: 'event', id: e.id }, true); }; } }
+  private pushNotes(a: CityEvent[]) { if (!('Notification' in window) || Notification.permission !== 'granted') return; for (const e of a.filter((x) => x.severity >= 3 || (x.severity === 2 && ['weather-alert', 'emergency-alert', 'transit-alert', 'flood'].includes(x.kind))).slice(0, 3)) { const n = new Notification(inWords(e.title), { body: e.detail?.slice(0, 160), tag: e.id }); n.onclick = () => { focus(); this.select({ t: 'event', id: e.id }, true); }; } }
   // ------------------------------------------------------------ ambient
   private cineNext = 0; private cineLast = '';
   setAmbient(on: boolean) { this.ambient = on; document.body.classList.toggle('ambient', on); document.body.classList.remove('idle'); this.close(); if (on) { this.select(null); document.documentElement.requestFullscreen?.().catch(() => {}); this.cineNext = 0; this.cineHold = 0; } else { this.en.rig.drift = 0; this.en.rig.follow = null; if (document.fullscreenElement) void document.exitFullscreen(); this.capt.classList.remove('on'); } }

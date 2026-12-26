@@ -1,11 +1,12 @@
 import type { Entity } from '../../../shared/model.ts';
+import { LOCALE } from '../../../shared/units.ts';
 import { h } from './dom.ts';
 
 type Sample = { sourceTime: string; value: number };
 type Reading = { status: 'unavailable' } | { status: 'current' | 'stale'; latest: Sample; comparison?: Sample };
-const date = new Intl.DateTimeFormat('nl-NL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
-const level = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 2 });
-const change = new Intl.NumberFormat('nl-NL', { signDisplay: 'always', maximumFractionDigits: 0 });
+const date = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+const level = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
+const change = new Intl.NumberFormat(LOCALE, { signDisplay: 'always', maximumFractionDigits: 0 });
 const formatSourceTime = (s: string) => date.format(new Date(s + 'Z')); // presentation only: retain the source's wall time
 export const isDommel = (e?: Entity | null): e is Entity & { kind: 'gauge'; source: 'groundwater-dommel' } => e?.kind === 'gauge' && e.source === 'groundwater-dommel';
 
