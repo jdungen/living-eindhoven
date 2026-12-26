@@ -7,7 +7,7 @@
     "docs": "https://data.eindhoven.nl/explore/dataset/aangevraagde-vergunningen/",
     "endpoint": "https://data.eindhoven.nl/api/explore/v2.1/catalog/datasets/aangevraagde-vergunningen/exports/json",
     "dataType": "JSON export (Opendatasoft), one row per address",
-    "coverage": "Gemeente Eindhoven only; Helmond, Oirschot and the other municipalities are not in it",
+    "coverage": "Gemeente Eindhoven only; the municipalities around it come from the Gemeenteblad (gemeenteblad-bouwen)",
     "auth": "none",
     "pricing": "free",
     "rateLimit": "not published; one request every 6 hours",
@@ -17,10 +17,82 @@
     "class": "scheduled",
     "status": "integrated",
     "tested": {
-      "at": "2026-12-25",
-      "result": "HTTP 200; a year of building and demolition applications is 2,240 rows for 1,142 cases, of which about 110 are larger works and shown. The adapter, run on the home network, gave 110."
+      "at": "2026-12-26",
+      "result": "HTTP 200 in about a second. Of a year of applications for building, demolition, listed buildings and work outside the plan, 114 larger works are shown."
     },
     "limitations": "Only larger works are shown: new buildings, demolition, conversions and extensions. Small home improvements, room rental, splitting homes and shelter are left out, addresses are not requested, and a description that may name a person or a front door is not repeated. The municipality does not publish whether a permit was granted or refused; its decision date is filled in for newly opened cases and is not used. The kind of work is worked out from the free-text description and can be wrong.",
     "adapter": "cities/eindhoven/adapters/civic/vergunningen.ts"
+  },
+  {
+    "id": "gemeenteblad-bouwen",
+    "name": "Building permits in the Gemeenteblad (municipalities around Eindhoven)",
+    "provider": "The municipalities around Eindhoven, through overheid.nl (KOOP)",
+    "category": "civic",
+    "docs": "https://zoek.officielebekendmakingen.nl/",
+    "endpoint": "https://repository.overheid.nl/sru",
+    "dataType": "SRU search (gzd XML), and the XML of single notices",
+    "coverage": "20 municipalities on the map, without Eindhoven itself",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "not published; about 20 searches every 3 hours, and at most 600 notices, one at a time",
+    "updateFrequency": "every working day",
+    "observedLatency": null,
+    "license": "Government publications, no copyright (Auteurswet art. 11)",
+    "class": "scheduled",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-26",
+      "result": "A year of notices is 13,695, of which about 1,550 had to be read in full. That gave 334 plans, 211 of them granted. A live first round read 600 of 600 notices in 373 s at 156 MB peak; the year is complete after three rounds. Of 30 random plans in the version before, checked by hand, 29 were right."
+    },
+    "limitations": "Only larger works are shown, and no single homes, room rental, shelter or housing for workers from abroad. No address and no text of a notice is shown: only the kind of work, the number of homes, the municipality and the decision; the link opens the notice itself. The kind of work and the decision are read from free text with rules and can be wrong. How completely the municipalities publish is not known: of the larger works in Eindhoven's own open data, 87% was found as an application in its notices.",
+    "adapter": "cities/eindhoven/adapters/civic/vergunningen-regio.ts"
+  },
+  {
+    "id": "bag-bouwprojecten",
+    "name": "Building sites for homes (BAG, Kadaster)",
+    "provider": "Kadaster, through PDOK",
+    "category": "civic",
+    "docs": "https://api.pdok.nl/kadaster/bag/ogc/v2",
+    "endpoint": "https://api.pdok.nl/kadaster/bag/ogc/v2/collections/pand/items",
+    "dataType": "OGC API Features (GeoJSON), one record per building",
+    "coverage": "every municipality on the map",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "fair use; about 48 requests once a day, one at a time",
+    "updateFrequency": "daily",
+    "observedLatency": null,
+    "license": "CC0 (Kadaster, BAG)",
+    "class": "scheduled",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-26",
+      "result": "48 requests in 243 s, no errors, 159 MB peak: 3,254 buildings on 304 sites, of which 204 are shown and 100 were on the map already. Checked by hand: of the sites left out about 3 are probably projects of their own, and 2 of those shown are there twice."
+    },
+    "limitations": "Only sites with two homes or more, from documents of the last three years or so; a site is the buildings of one document within 150 m of each other. In a building with shops or offices these are counted as homes too, so the number is then 'about'. A large project can have several documents and so several marks. Sites that the building permits show already are left out, by case number in Eindhoven and else by place and number of homes, which can be wrong. The link opens the building in the BAG viewer.",
+    "adapter": "cities/eindhoven/adapters/civic/bouwprojecten-bag.ts"
+  },
+  {
+    "id": "ruimtelijke-plannen",
+    "name": "Spatial plans for homes in the Gemeenteblad (Eindhoven and around)",
+    "provider": "Eindhoven and the municipalities around it, through overheid.nl (KOOP)",
+    "category": "civic",
+    "docs": "https://zoek.officielebekendmakingen.nl/",
+    "endpoint": "https://repository.overheid.nl/sru",
+    "dataType": "SRU search (gzd XML), the XML of single notices, and the maps (GML) of plans that give no place",
+    "coverage": "21 municipalities on the map",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "not published; about 25 searches every 3 hours, and at most 400 notices, one at a time",
+    "updateFrequency": "every working day",
+    "observedLatency": null,
+    "license": "Government publications, no copyright (Auteurswet art. 11)",
+    "class": "scheduled",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-26",
+      "result": "A full first round is 734 requests in 407 s, no errors, 289 MB peak. It gave 36 plans, and 38 with the last correction worked out on the same data. On a list of 65 plans read by hand the number of homes is right for 61; the rules were tuned on that list, so new plans will do less well."
+    },
+    "limitations": "Only plans for ten homes or more, of the last two years. The number of homes is read from the text with rules and can be wrong. The place is the one in the notice, or else worked out from the maps of the plan; a plan without either is not shown. House numbers are taken out of the names. A plan that the permits or the building register show already is left out, by place and number of homes, which can be wrong. Whether an adopted plan has been built already is not known.",
+    "adapter": "cities/eindhoven/adapters/civic/ruimtelijke-plannen.ts"
   }
 ]
