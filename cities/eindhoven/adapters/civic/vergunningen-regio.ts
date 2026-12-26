@@ -1,5 +1,6 @@
 import { defineAdapter, distM, HttpError, plain } from '../../../../server/src/core/adapter.ts';
 import { inBounds, type CityEvent } from '../../../../shared/model.ts';
+import { tell } from './_bouwplannen.ts';
 import { homesOf, workOf, type Work } from './vergunningen.ts';
 
 /**
@@ -15,8 +16,8 @@ import { homesOf, workOf, type Work } from './vergunningen.ts';
  * of work at the same place. Plans that were refused, withdrawn or not taken up are left out.
  */
 const ID = 'gemeenteblad-bouwen', DAY = 86400e3, DAYS = 365, SRU = 'https://repository.overheid.nl/sru';
-const PAGE = (id: string) => `https://zoek.officielebekendmakingen.nl/${id}.html`;
-const DOC = (id: string) => `https://repository.overheid.nl/frbr/officielepublicaties/gmb/${id.split('-')[1]}/${id}/1/xml/${id}.xml`;
+export const PAGE = (id: string) => `https://zoek.officielebekendmakingen.nl/${id}.html`;
+export const DOC = (id: string) => `https://repository.overheid.nl/frbr/officielepublicaties/gmb/${id.split('-')[1]}/${id}/1/xml/${id}.xml`;
 /** The municipalities on the map, without Eindhoven. */
 export const TOWNS = ['Helmond', 'Oirschot', 'Veldhoven', 'Best', 'Son en Breugel', 'Nuenen, Gerwen en Nederwetten', 'Geldrop-Mierlo', 'Waalre', 'Valkenswaard', 'Laarbeek', 'Someren', 'Eersel', 'Heeze-Leende', 'Gemert-Bakel', 'Meierijstad', 'Asten', 'Bergeijk', 'Boxtel', 'Deurne', 'Cranendonck'];
 
@@ -127,7 +128,7 @@ export function outcomeIn(text: string): Stage {
   return /verleend|verlenen|verleent/.test(l) ? 'granted' : 'decided';
 }
 
-const NUM: Record<string, number> = { twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10 };
+export const NUM: Record<string, number> = { twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10 };
 /** The number of homes there will be: not those that make way, and not the buildings they are in. */
 export function homesIn(text: string): number {
   const pair = /\b(?:(twee|drie|vier|2|3|4) )?(?:twee|2)[- ]?onder[- ]?(?:een|één|1)[- ]?kap/i.exec(text);
@@ -232,7 +233,7 @@ export function plans(list: Kept[], now = Date.now()): CityEvent[] {
 
 interface State { since: Record<string, number>; list: Kept[] }
 const KEY = 'plans-1', PAGE_SIZE = 100, TEXTS = 600;
-const rest = (ms: number, s: AbortSignal) => new Promise<void>((ok) => { const t = setTimeout(ok, ms); s.addEventListener('abort', () => { clearTimeout(t); ok(); }, { once: true }); });
+export const rest = (ms: number, s: AbortSignal) => new Promise<void>((ok) => { const t = setTimeout(ok, ms); s.addEventListener('abort', () => { clearTimeout(t); ok(); }, { once: true }); });
 export default defineAdapter({
   id: ID,
   intervalMs: 3 * 3600e3,
@@ -270,6 +271,6 @@ export default defineAdapter({
     }
     save(); ctx.cacheSet('small', [...gone].slice(-5000), 60 * DAY);
     if (todo.length > read) ctx.log(`${read} notices read, ${todo.length - read} to go`);
-    ctx.setEvents(plans([...known.values()], now));
+    const list = plans([...known.values()], now); tell(ID, list); ctx.setEvents(list);
   },
 });

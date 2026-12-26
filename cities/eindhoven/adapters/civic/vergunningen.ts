@@ -1,5 +1,6 @@
 import { defineAdapter, plain, ts } from '../../../../server/src/core/adapter.ts';
 import { inBounds, type CityEvent } from '../../../../shared/model.ts';
+import { tell } from './_bouwplannen.ts';
 
 /**
  * What is going to be built: applications for building and demolition permits from Gemeente Eindhoven's open data
@@ -26,7 +27,7 @@ const HOMES = /(\d+)\s*(?:[a-zé-]+\s+){0,2}?\w*(?:appartement|woning|studio|woo
 /** How many homes a description adds up to: "8 grondgebonden woningen en 32 appartementen" is 40. */
 export const homesOf = (text: string) => [...text.matchAll(HOMES)].reduce((n, m) => n + (+m[1] < 2000 ? +m[1] : 0), 0);
 // about how somebody lives or lets, shelter for people who may need to stay unfound, or a change on paper only: left out whatever the size
-const NEVER = /kamerverhuur|kamerbewoning|\bverhuur|huishoud|legalis|splits|mantelzorg|zonwer|reclame|logo\b|ivm sloop|^afsluiten|\bCOA\b|asiel|opvang/i;
+const NEVER = /kamerverhuur|kamerbewoning|\bverhuur|huishoud|legalis|splits|mantelzorg|zonwer|reclame|logo\b|ivm sloop|^afsluiten|\bCOA\b|asiel|opvang|ingetrokken|in de tuin\b|gebruiksmogelijkhe|(?:bestemming|gebruik)\b.* van bedrijf naar /i;
 // works on one home, its garden or its front, and small changes to any building
 const SMALL = /dakkapel|kozijn|airco|draagmuur|dragende muur|doorbraak|deurspar|scheidingswand|vluchtweg|steiger|uithang|erfafscheiding|schutting|hekwerk|veranda|carport|garage|berging|schuur|tuinhuis|tuinkamer|bijgebouw|poolhouse|zwembad|dakopbouw|opbouw|aanbouw|dakterras|terras|balkon|zonnepane|schoorsteen|warmtepomp|toilet|wijnkelder|penthouse|onderdoorgang|laadinfra|scootmobiel|waterbuffer|houten ombouw|woonwagen|woonhuis|hoekwoning|bungalow|bovenwoning|\b(?:de|een|1|bestaande|eigen|mijn|vrijstaande|van) woning\b|gevelopening|gevelherstel|voordeur|raam|ramen|inrit|uitweg|trap\b/i;
 const BUILDING = /gebouw|woning|appartement|studio|complex|\w*hal(?:len)?\b|school|kerk\b|hotel|paviljoen|kantoor|units\b|station\b|winkel|museum|theater|zorg|hoogbouw|toren|factory|terrein|fietsenstalling|opslag|bunker|enclosure|street\b|wooneenhe|huisvesting/i;
@@ -37,7 +38,7 @@ const PERSON = /\b(?:dhr|mevr|mw|hr|fam|familie|de heer|mevrouw|erven|eigena(?:a
 export function workOf(text: string, addresses = 1): Work | undefined {
   const big = homesOf(text) >= 5 || addresses >= 20;
   if (NEVER.test(text) || (!big && SMALL.test(text))) return;
-  const down = /\bslo(?:op|pen)\b|gesloopt|sloopvergunning/i.test(text) && !/gedeeltelijk|intern|asbest/i.test(text);
+  const down = /\bslo(?:op|pen)\b|gesloopt|sloopvergunning/i.test(text) && !/gedeeltelijk|intern|asbest|vloer|\bpui(?:en)?\b|plafond/i.test(text);
   if (/transform|transformatie|ombouw|herbestem|herontwikkel|(?:wijzig|verander)\w* (?:van )?(?:de )?(?:bestaande )?(?:gebruiks|kantoor|winkel)?functie|naar (?:\d+ )?(?:appartement|woning|kantoor|school)/i.test(text)) return 'Conversion';
   if (/nieuwbouw|\b(?:bouw|bouwen|realiseren|realisatie|oprichten|oprichting)\b|plaatsen van .*(?:gebouw|hal|woningen)/i.test(text) && BUILDING.test(text)) return 'New building';
   if (down) return 'Demolition';
@@ -70,7 +71,7 @@ export function permits(rows: Row[], now = Date.now()): CityEvent[] {
 
 export const exportUrl = (now = Date.now()) => `${EXPORT}?` + new URLSearchParams({
   select: 'zaaknummer,omschrijving,zaaksubproduct_oms,status_oms,ddindiening,geo_point_2d',
-  where: `ddindiening>=date'${new Date(now - DAYS * DAY).toISOString().slice(0, 10)}' and startswith(zaakproduct_oms,'OV') and (zaaksubproduct_oms like 'Bouwactiviteit' or zaaksubproduct_oms like 'Sloop' or zaaksubproduct_oms like 'Slopen')`,
+  where: `ddindiening>=date'${new Date(now - DAYS * DAY).toISOString().slice(0, 10)}' and startswith(zaakproduct_oms,'OV') and (zaaksubproduct_oms like 'Bouwactiviteit' or zaaksubproduct_oms like 'Sloop' or zaaksubproduct_oms like 'Slopen' or zaaksubproduct_oms like 'Buitenplanse' or zaaksubproduct_oms like 'Monumenten' or zaaksubproduct_oms is null)`,
 });
 
 export default defineAdapter({
@@ -80,6 +81,6 @@ export default defineAdapter({
   async poll(ctx) {
     const rows = await ctx.json<Row[]>(exportUrl(), { timeoutMs: 60e3 });
     if (!Array.isArray(rows)) throw new Error('unexpected answer from data.eindhoven.nl');
-    ctx.setEvents(permits(rows));
+    const list = permits(rows); tell(ID, list); ctx.setEvents(list);
   },
 });
