@@ -1,6 +1,6 @@
 /** Reads the city's tiles around a spot and says what stands between it and the sun. One spot at a time, off the main thread. */
 import { decodeTile } from '../engine/codec.ts';
-import { crowns, hit, roof, skyline, SEAT, type Crown, type Mesh } from './skyline.ts';
+import { crowns, hit, nearby, roof, skyline, SEAT, type Crown, type Mesh } from './skyline.ts';
 
 /** full models this close, simplified ones up to where a tower's shadow still counts; trees only close by */
 const NEAR = 350, FAR = 1500, TREES = 130, KEEP = 40;
@@ -38,7 +38,7 @@ const answer: { [K in Ask['q']]: (a: Extract<Ask, { q: K }>) => Promise<unknown>
     if (h.n[1] > 0.5) return { x, z, roof: y }; const l = Math.hypot(h.n[0], h.n[2]) || 1; return { x: x + (h.n[0] / l) * 1.5, z: z + (h.n[2] / l) * 1.5, roof: null };
   },
   async out({ x, y, z, to }): Promise<Spot> {
-    const tiles = (await around(x, z, 60, () => 'b')) as Mesh[], inside = (px: number, pz: number) => roof(px, pz, y + 1.5, tiles) != null; if (!inside(x, z)) return { x, z, roof: null };
+    const tiles = nearby(x, z, 45, await around(x, z, 60, () => 'b')), inside = (px: number, pz: number) => roof(px, pz, y + 1.5, tiles) != null; if (!inside(x, z)) return { x, z, roof: null };
     const ways = to ? [Math.atan2(to[1] - z, to[0] - x)] : []; for (let k = 0; k < 16; k++) ways.push((k * Math.PI) / 8);
     // the way to the street first; else the shortest way out
     let best: [number, number, number] | null = null;

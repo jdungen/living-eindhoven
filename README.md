@@ -24,7 +24,7 @@ A side hobby project by [Jan van den Dungen](https://vandendungen.com/). Built o
 - **Ships** on the canals, from Open Waters AIS.
 - **Weather** from Open-Meteo: sun, cloud, rain, wind and visibility shape the scene.
 - **Roads.** Closures, road works and incidents from NDW.
-- **Sun on your terrace.** Pick a day and tap a spot: until when it has the sun, from the measured buildings around it.
+- **Sun on your terrace.** Pick a day and a terrace, or tap any spot: until when it has the sun, from the measured buildings around it.
 - **Neighbourhood figures.** CBS key figures per district and neighbourhood, and a Health theme with RIVM's estimates per
   neighbourhood from the Gezondheidsmonitor (GGD'en, CBS and RIVM).
 - **Noise, heat and votes.** In the same panel: the RIVM's maps of yearly noise and of the urban heat island, and the council

@@ -22,6 +22,8 @@ export const SUN_ICON = 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 3v2M12 19v2M3 12
 /** name, whether the terrace itself is mapped (1) or only the place it belongs to (0), where, and the nearest point of a street */
 export type Terrace = [name: string, exact: number, x: number, z: number, sx?: number, sz?: number];
 export interface TerraceFile { osm: string; credit: string; url: string; terraces: Terrace[] }
+/** not every mapped terrace says whose it is */
+const nameOf = (t: Terrace) => t[0] || T('A terrace');
 interface Here { name: string; x: number; y: number; z: number; roof: boolean; /** the place was worked out from the building's front */ guess: boolean; view: View }
 export interface SunHost {
   version: string; tiles: Record<'b' | 'm' | 't', [number, number][]>; height: (x: number, z: number) => number; mpp: () => number; view: () => { x: number; z: number };
@@ -73,9 +75,9 @@ export class SunPanel {
   aim(o: V3, d: V3, g: V3) { return this.go(T('This spot'), false, () => this.ask<Spot>({ q: 'aim', o: [o.x, o.y, o.z], d: [d.x, d.y, d.z], ground: [g.x, g.y, g.z] })); }
   /** A place by name, from its card. */
   pick(x: number, z: number, name: string) { this.toggle(true); this.host.fly(x, z); void this.go(name, false, () => this.out(x, z, null)); }
-  terrace(t: Terrace) { this.find = ''; this.host.fly(t[2], t[3]); const s = this.seen.get(t); if (s) { this.turn++; this.busy = this.failed = false; this.here = s; this.tell(true); this.render(); return; } void this.go(t[0], !t[1], () => this.spotOf(t)); }
+  terrace(t: Terrace) { this.find = ''; this.host.fly(t[2], t[3]); const s = this.seen.get(t); if (s) { this.turn++; this.busy = this.failed = false; this.here = s; this.tell(true); this.render(); return; } void this.go(nameOf(t), !t[1], () => this.spotOf(t)); }
   private out(x: number, z: number, to: [number, number] | null) { return this.ask<Spot>({ q: 'out', x, y: this.host.height(x, z), z, to }); }
-  private spotOf(t: Terrace): Promise<Spot> { return t[1] ? Promise.resolve({ x: t[2], z: t[3], roof: null }) : this.out(t[2], t[3], t[4] != null ? [t[4], t[5]!] : null); }
+  private spotOf(t: Terrace): Promise<Spot> { return this.out(t[2], t[3], t[4] != null ? [t[4], t[5]!] : null); }
   private async look(name: string, guess: boolean, p: Spot): Promise<Here> { const y = p.roof ?? this.host.height(p.x, p.z); return { name, x: p.x, y, z: p.z, roof: p.roof != null, guess, view: await this.ask<Seen>({ q: 'look', x: p.x, y, z: p.z }) }; }
   private async go(name: string, guess: boolean, where: () => Promise<Spot>) {
     const n = ++this.turn; this.busy = true; this.failed = false; this.render();
@@ -136,7 +138,7 @@ export class SunPanel {
   /** Terraces near the view are looked at one by one, nearest first, and never in the way of a spot that was asked for. */
   private async fill(l: Terrace[]) {
     if (this.filling || this.busy) return; const t = l.find((q) => !this.seen.has(q)); if (!t) return; this.filling = true;
-    try { this.seen.set(t, await this.look(t[0], !t[1], await this.spotOf(t))); } catch { this.seen.set(t, null); } this.filling = false;
+    try { this.seen.set(t, await this.look(nameOf(t), !t[1], await this.spotOf(t))); } catch { this.seen.set(t, null); } this.filling = false;
   }
   frame() {
     if (!this.shown) return; const s = this.here, put = (el: HTMLElement, x: number, y: number, z: number) => { const p = this.host.project(x, y, z); el.hidden = !p; if (p) el.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; };
@@ -145,7 +147,7 @@ export class SunPanel {
       this.frameT = now; const v = this.host.view(), l = this.host.mpp() < 2.2 ? f.terraces.map((t) => [Math.hypot(t[2] - v.x, t[3] - v.z), t] as const).filter(([d]) => d < 900).sort((a, b) => a[0] - b[0]).slice(0, 80).map(([, t]) => t) : [], on = new Set(l);
       for (const [t, p] of this.pins) if (!on.has(t)) { p.el.remove(); this.pins.delete(t); }
       const at = this.clock.lightTime(), { alt, az } = sunMoon(at).sun, leaf = this.c?.leaf ?? course(this.day, { solid: new Float32Array(720), crowns: [] }, 0, 0, 0).leaf;
-      for (const t of l) { let p = this.pins.get(t); if (!p) { p = { el: h('button', { class: 'sun-pin', title: t[0], 'aria-label': t[0], onclick: () => this.terrace(t) }), s: '' }; this.pins.set(t, p); this.marks.append(p.el); } const e = this.seen.get(t), st = e ? 's-' + lightAt(e.view, e.x, e.y + SEAT, e.z, alt, az, leaf) : 's-wait'; if (st !== p.s) { p.s = st; p.el.className = 'sun-pin ' + st; } }
+      for (const t of l) { let p = this.pins.get(t); if (!p) { p = { el: h('button', { class: 'sun-pin', title: nameOf(t), 'aria-label': nameOf(t), onclick: () => this.terrace(t) }), s: '' }; this.pins.set(t, p); this.marks.append(p.el); } const e = this.seen.get(t), st = e ? 's-' + lightAt(e.view, e.x, e.y + SEAT, e.z, alt, az, leaf) : 's-wait'; if (st !== p.s) { p.s = st; p.el.className = 'sun-pin ' + st; } }
       void this.fill(l);
     }
     for (const [t, p] of this.pins) { const e = this.seen.get(t); put(p.el, e?.x ?? t[2], (e?.y ?? this.host.height(t[2], t[3])) + 3, e?.z ?? t[3]); }

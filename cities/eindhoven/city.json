@@ -407,7 +407,7 @@
         "LVNL",
         "https://geoportaal.lvnl.nl/"
       ],
-      " (Air Traffic Control the Netherlands, CC BY 4.0). Walking, cycling and riding routes: ",
+      " (Air Traffic Control the Netherlands, CC BY 4.0). Walking, cycling and riding routes, and terraces: ",
       [
         "OpenStreetMap contributors",
         "https://www.openstreetmap.org/copyright"
@@ -504,6 +504,7 @@
       "Find a terrace": "Zoek een terras",
       "No terrace by that name. Tap its spot on the map instead.": "Geen terras met die naam. Tik de plek aan op de kaart.",
       "This spot": "Deze plek",
+      "A terrace": "Terras",
       "on the roof": "op het dak",
       "Terraces": "Terrassen",
       "Only sun through the trees": "Alleen zon door de bomen",

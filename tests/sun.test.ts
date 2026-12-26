@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BINS, crowns, hit, lightAt, roof, skyline, type Mesh } from '../web/src/live/skyline.ts';
+import { BINS, crowns, hit, lightAt, nearby, roof, skyline, type Mesh } from '../web/src/live/skyline.ts';
 import { course, moment, nextDay, sunny } from '../web/src/live/sun.ts';
 import { sunMoon } from '../web/src/engine/sky.ts';
 import { CITY } from '../shared/city.ts';
@@ -27,6 +27,7 @@ describe('the skyline around a spot', () => {
     expect(n).toBeGreaterThan(1500);
   });
   it('knows a roof overhead from the open air', () => { const t = [box(0, 0, 10, 10, 8)]; expect(roof(5, 5, 1, t)).toBeCloseTo(8, 1); expect(roof(5, 5, 9, t)).toBeNull(); expect(roof(15, 5, 1, t)).toBeNull(); });
+  it('keeps what stands near a place, and only that', () => { const t = [box(0, 0, 10, 10, 8), box(100, 0, 110, 10, 8)], n = nearby(-5, 5, 20, t); expect(roof(5, 5, 1, n)).toBeCloseTo(8, 1); expect(n[1].i).toHaveLength(0); });
   it('finds the wall or roof a click lands on', () => { const t = [box(-5, -5, 5, 5, 10)]; const w = hit([0, 2, 30], [0, 0, -1], 100, t)!; expect(w.t).toBeCloseTo(25, 1); expect(w.n[2]).toBeCloseTo(1); expect(hit([0, 50, 0.5], [0, -1, 0], 100, t)!.n[1]).toBeCloseTo(1); });
   it('lets the sun under a crown and through a bare one', () => {
     const v = { solid: new Float32Array(BINS), crowns: crowns(0, 0, 100, [{ cx: 0, cz: 0, t: new Int16Array([0, 0, 10 * 16, 500 + 120]) }]) };  // twelve metres high, ten metres south
