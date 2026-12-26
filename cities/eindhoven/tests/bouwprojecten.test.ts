@@ -12,14 +12,15 @@ const at = (north = 0): [number, number] => [51.44 + north * M, 5.48];
 describe('one mark for one site', () => {
   it('knows a site by its case, or by its place and number of homes', () => {
     expect(onMap({ spots: [at()], homes: 40, case: 'A' }, [{ at: at(5000), case: 'A' }])).toBe(true);
-    expect(onMap({ spots: [at()], homes: 40 }, [{ at: at(120), homes: 44 }])).toBe(true);
+    expect(onMap({ spots: [at()], homes: 40 }, [{ at: at(100), homes: 43 }])).toBe(true); expect(onMap({ spots: [at()], homes: 40 }, [{ at: at(200), homes: 40 }])).toBe(true);
     // the neighbours' project, one too far away, and one on the spot that gives no number
     expect(onMap({ spots: [at()], homes: 40 }, [{ at: at(120), homes: 12 }])).toBe(false);
     expect(onMap({ spots: [at()], homes: 40 }, [{ at: at(400), homes: 40 }])).toBe(false);
     expect(onMap({ spots: [at()], homes: 40 }, [{ at: at(20) }])).toBe(true);
+    expect(onMap({ spots: [at()], homes: 40 }, [{ at: at(20), other: true }])).toBe(false); expect(onMap({ spots: [at()], homes: 40, case: 'A' }, [{ at: at(60), homes: 40, case: 'B' }])).toBe(false);
     // a part of a larger one, and one that is there in parts
-    expect(onMap({ spots: [at()], homes: 20 }, [{ at: at(60), homes: 88 }])).toBe(true);
-    expect(onMap({ spots: [at()], homes: 100 }, [{ at: at(60), homes: 40 }, { at: at(-90), homes: 30 }])).toBe(true);
+    expect(onMap({ spots: [at()], homes: 20 }, [{ at: at(40), homes: 88 }])).toBe(true);
+    expect(onMap({ spots: [at()], homes: 100 }, [{ at: at(60), homes: 40 }, { at: at(-70), homes: 30 }])).toBe(true); expect(onMap({ spots: [at()], homes: 17 }, [{ at: at(120), homes: 9 }, { at: at(-120), homes: 7 }])).toBe(true);
   });
 
   it('remembers what a source said when that source is still quiet after a restart', () => {
@@ -76,6 +77,7 @@ describe('spatial plans', () => {
       ['Kennisgeving voornemen wijziging Omgevingsplan gemeente Eindhoven ‘TAM-Omgevingsplan Voorbeeldhoef’', 'Voorbeeldhoef'], ['Vastgestelde wijziging omgevingsplan TAM-omgevingsplan Voorbeeldweg 75-83', 'Voorbeeldweg'],
       ['Vastgesteld bestemmingsplan IX Wijk (Voorbeeldlaan 76 en 80)', 'Voorbeeldlaan'], ['Kennisgeving voornemen Wijziging Omgevingsplan gemeente Eindhoven - ontwikkeling Voorbeeldpad', 'Voorbeeldpad'],
       ['Kennisgeving ontwerpwijzigingsbesluit TAM-omgevingsplan Voorbeeldtoren, besluit vormvrije m.e.r.-beoordeling en ontwerpbesluit omgevingsvergunning EHV-ZP2025-1', 'Voorbeeldtoren'], ['Vastgesteld bestemmingsplan ‘Voorbeeld-Zuid fase 1’', 'Voorbeeld-Zuid fase 1', 'Someren'],
+      ['Vastgesteld TAM-omgevingsplan Hoofdstuk 22b Voorbeeldroot', 'Voorbeeldroot', 'Valkenswaard'], ['Kennisgeving ontwerp omgevingsplan', '', 'Best'],
     ]) expect(nameOf(t, town), t).toBe(n);
   });
 
@@ -84,6 +86,8 @@ describe('spatial plans', () => {
       ['Het plan maakt 117 woningen mogelijk.', 117], ['Er komen maximaal 1.100 woningen.', 1100], ['Het plan voorziet in 10 grondgebonden woningen en 15 appartementen.', 25], ['In totaal 88 woningen, waarvan 30 sociale huurwoningen.', 88],
       ['Het plan maakt 150 woningen mogelijk. In de hele wijk komen 880 woningen.', 150], ['De bouw van 40 appartementen na de sloop van 12 woningen.', 40], ['Tussen 20 en 30: 20 tot 30 woningen.', 30], ['Het perceel Voorbeeldweg 24 wordt herontwikkeld.', 0],
       ['Het gaat om 53 woningen.\nDe bouw van 53 woningen en 10 garages.\nEerder waren dat 60 woningen.', 53],
+      ['Hiervan worden 150 van de 310 woningen bestemd.', 150], ['Er komen in totaal 24 sociale huurappartementen en 11 grondgebonden woningen.', 35], ['Zo worden 118 oude sociale huurwoningen vervangen door 207 nieuwe appartementen.', 207],
+      ['Er zijn 31 wooneenheden (17 huurwoningen, 12 geschakelde woningen).', 31], ['Dit geldt niet meer vanaf 50 woningen.', 0],
     ] as const) expect(homesNamed(t), t).toBe(n);
   });
 
@@ -101,7 +105,12 @@ describe('spatial plans', () => {
     expect(projects(l)).toHaveLength(2);
     expect(planMarks(l, {}, [], now).find((e) => e.place === 'Eindhoven')).toMatchObject({ id: 'ruimtelijke-plannen:gmb-2026-1', kind: 'development', title: 'Planned: about 120 homes', url: 'https://zoek.officielebekendmakingen.nl/gmb-2026-3.html', props: { plan: 'Voorbeeldhoef', stage: 'Plan adopted' } });
     expect(planMarks([plan(1, { homes: 9 }), plan(2, { name: 'Weg', phase: 'off' })], {}, [], now)).toEqual([]);
-    expect(planMarks([plan(1)], {}, [{ at: at(150), homes: 110 }], now)).toEqual([]);
+    expect(planMarks([plan(1)], {}, [{ at: at(100), homes: 110 }], now)).toEqual([]);
+  });
+
+  it('shows no plan with shelter in it, nor one that was turned down', () => {
+    const p = readPlan(plan(1, { todo: true }), '<Al>Opvang van asielzoekers en 92 woningen.</Al>'); expect(p.shelter).toBe(true); expect(planMarks([p, plan(2)], {}, [], now)).toEqual([]);
+    expect(phaseOf('Niet vaststellen bestemmingsplan Voorbeeldhoef')).toBe('off');
   });
 
   it('uses the maps of the plan when the notices have no place', () => {

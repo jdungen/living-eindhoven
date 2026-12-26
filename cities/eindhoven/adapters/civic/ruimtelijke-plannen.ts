@@ -15,42 +15,47 @@ import { DOC, NUM, noticeText, notices, PAGE, rest, TOWNS } from './vergunningen
 const ID = 'ruimtelijke-plannen', DAY = 86400e3, DAYS = 730, LEAST = 10, SRU = 'https://repository.overheid.nl/sru';
 export type Phase = 'announced' | 'draft' | 'adopted' | 'off';
 /** What is kept of a notice. `maps` are the maps that a plan's own text refers to, `text` the plan's text a notice links to. */
-export interface Plan { id: string; town: string; date: number; phase: Phase; name: string; imro?: string; at?: [number, number]; q: number; homes: number; maps?: string[]; text?: string; todo?: boolean }
+export interface Plan { id: string; town: string; date: number; phase: Phase; name: string; imro?: string; at?: [number, number]; q: number; homes: number; maps?: string[]; text?: string; todo?: boolean; /** shelter is part of it */ shelter?: boolean; tries?: number }
 
 // not about one place to build: visions and programmes, whole areas, cables, roads, and land the municipality wants to buy
-const NO_PLACE = /visie|programma|voorbereidingsbesluit|beleid|hoogspanning|fietspad|voorkeursrecht|verordening|buitengebied|doorstroming|verplaatsen|hoofdstuk|structuur|windpark|zonnepark|zonneveld/i;
+const NO_PLACE = /visie|programma|voorbereidingsbesluit|beleid|hoogspanning|fietspad|voorkeursrecht|verordening|buitengebied|doorstroming|verplaatsen|actieplan|structuur|windpark|zonnepark|zonneveld/i;
 export function phaseOf(title: string): Phase | undefined {
   const t = title.toLowerCase(); if (NO_PLACE.test(t)) return;
-  if (/ingetrokken|intrekking|intrekken|niet vastgesteld|vernietig/.test(t)) return 'off';
+  if (/ingetrokken|intrekking|intrekken|niet vast(?:ge)?stel|weigering|vernietig/.test(t)) return 'off';
   if (/voornemen/.test(t)) return 'announced';
   if (/ontwerp(?!en)/.test(t)) return 'draft';
-  return /vastgesteld|vaststelling|vaststellen/.test(t) ? 'adopted' : /plan\b/.test(t) ? 'draft' : undefined;
+  return /vastgesteld|vaststelling|vaststellen|herstelbesluit|reparatiebesluit|onherroepelijk/.test(t) ? 'adopted' : /plan\b/.test(t) ? 'draft' : undefined;
 }
 
 /** The name of a plan, without the words around it and without house numbers. */
 export function nameOf(title: string, town: string): string {
   let s = title.replace(/[‘’“”"']/g, "'").replace(/,? (?:en|,) ?(?:het )?(?:ontwerp)?(?:besluit|omgevingsvergunning|vaststelling|hogere|beeldkwaliteit)\b.*$/i, '').replace(/, (?:ontwerp)?besluit.*$/i, '');
   const q = /'([^']{4,})'/.exec(s)?.[1]; if (q) s = q;
-  for (const m of [...s.matchAll(/(?:tam-?\s?)?(?:omgevingsplan|bestemmingsplan|wijzigingsplan|uitwerkingsplan|chw)\b(?: gemeente)?/gi)].reverse()) { const r = s.slice(m.index + m[0].length); if (/[a-z]{4}/i.test(r.replace(town.split(/[ ,]/)[0], ''))) { s = r; break; } }
+  for (const m of [...s.matchAll(/(?:tam-?\s?)?(?:omgevingsplanwijziging|omgevingsplan|bestemmingsplan|wijzigingsplan|uitwerkingsplan|chw)\b(?: gemeente)?/gi)].reverse()) { const r = s.slice(m.index + m[0].length); if (/[a-z]{4}/i.test(r.replace(town.split(/[ ,]/)[0], ''))) { s = r; break; } }
+  s = s.replace(/^\W*hoo?fd?stuk\s+\d+\s?[a-z]?\b[\s:,-]*/i, '').replace(/'?\s*(?:gewijzigd\s+)?vastgesteld\W*$/i, '').replace(/\s+\((?:met |geen )?zienswijzen\)$/i, '');
   s = s.replace(new RegExp(`^\\W*${town.split(/[,]/)[0]}\\b`), '').replace(/^[\W\d]+/, '').replace(/^(?:ontwikkeling|woningbouw|herontwikkeling)\s+(?=[A-Z])/i, '');
   // an old plan for a whole district, changed for the spot between brackets
   const spot = /^[IVX]+ .*\(([^)]{4,})\)/.exec(s)?.[1]; if (spot) s = spot;
   s = s.replace(/(?<!fase|deelgebied|blok|deel|plandeel)(?<=[a-z)]) \d+[a-z]?(?:\s?(?:-|–|,|\/|en|t\/m|tot)\s?\d+[a-z]?)*(?=[\s,)(]|$)/gi, '').replace(/\s+([,)])/g, '$1').replace(/\s+/g, ' ').replace(/[\s\-–,;:.(]+$/, '').trim();
+  s = s.replace(/\s+ter inzage$/i, ''); if (/^(?:kennisgeving|ingetrokken|besluit|bekendmaking|ontwerp)\b/i.test(s)) return ''; // no name in it
   return (s.length > 60 ? s.slice(0, 58).replace(/\s\S*$/, '') : s).replace(/^./, (c) => c.toUpperCase());
 }
-const plainName = (s: string) => s.toLowerCase().replace(/\b(?:e\.?o\.?|en omgeving|gemeente|plan|20\d\d)\b/g, '').replace(/[^a-z0-9]/g, '');
+const plainName = (s: string) => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/\b(?:e\.?o\.?|en omgeving|gemeente|plan|20\d\d)\b/g, '').replace(/[^a-z0-9]/g, '');
 
 const HOME = '(?:[a-zé-]+\\s+){0,3}?[a-z-]*(?:woningen|appartementen|wooneenheden|studio\'?s|woningbouw)\\b';
 /** The number of homes a notice says there will be, or 0. */
 export function homesNamed(text: string): number {
   const t = text.replace(/(\d)\.(\d{3})\b/g, '$1$2').replace(/\b(twee|drie|vier|vijf|zes|zeven|acht|negen|tien)\b/gi, (w) => String(NUM[w.toLowerCase()])), found: number[] = [];
   for (let s of t.split(/\n|(?<=[a-z)\d][.;!?])\s+(?=[A-Z])/)) {
-    if (/(?:hele|gehele|totale) (?:wijk|gemeente|project|ontwikkeling)|per jaar|wijk .*in totaal|uiteindelijk/i.test(s)) continue;
+    if (/(?:hele|gehele|totale) (?:wijk|gemeente|project|ontwikkeling)|per jaar|wijk .*in totaal|uiteindelijk|jurisprudentie|in de regio|woningvoorraad|\boverige \d|(?:meer dan|vanaf) \d|(?:vakantie|recreatie)(?:woning|park|verblij)|moet(?:en)? (?:er |ten )|woningbouwontwikkeling van/i.test(s)) continue;
+    // "150 of the 310 homes": this plan is the 150
+    const share = /(\d+) van de \d+ (?:[a-z]+ )?(?:woningen|appartementen)/i.exec(s)?.[1]; if (share) return +share;
     // what makes way does not count, and neither does what the total is made up of
     s = s.replace(/\b(?:sloop|slopen|slopen van|vervang\w*|in plaats van|ter vervanging van|bestaande) (?:van )?(?:de |het )?(?:bestaande )?\d+ [^,.]*?(?:woningen|appartementen)/gi, '');
-    const all = new RegExp(`(?:in totaal|totaal|maximaal|ten hoogste|maximum van|maximum aantal van)\\s+(?:circa |ongeveer |maximaal |ca\\.? )?(\\d+)\\s+${HOME}`, 'i').exec(s)?.[1];
-    if (all && +all > 1) { found.push(+all); continue; }
-    const cut = s.split(/\b(?:waarvan|waaronder|bestaande uit|verdeeld over|te weten)\b/i), part = new RegExp(`\\d+\\s+${HOME}`, 'i').test(cut[0]) ? cut[0] : s;
+    s = s.replace(/^.*\bvervangen door\b/i, '').replace(/\b(?:waar|waarop|er staan) nu\b.*$/i, '').replace(/\b(?:omzet\w*|wijzig\w*) van \d+ [^,.]*?woningen/gi, '').replace(/(\d[^()]*(?:woningen|appartementen|wooneenheden)[^()]*)\([^)]*\)/gi, '$1');
+    const all = new RegExp(`(?:in totaal|totaal|maximaal|ten hoogste|maximum van|maximum aantal van)\\s+(?:circa |ongeveer |maximaal |ca\\.? )?(\\d+)\\s+${HOME}(?:\\s+en\\s+(\\d+)\\s+${HOME})?`, 'i').exec(s);
+    if (all && +all[1] > 1) { found.push(+all[1] + +(all[2] ?? 0)); continue; }
+    const cut = s.split(/\b(?:waarvan|waaronder|bestaande uit|verdeeld over|te weten)\b|:\s/i), part = new RegExp(`\\d+\\s+${HOME}`, 'i').test(cut[0]) ? cut[0] : s;
     const n = [...part.replace(/\b\d+ (?:tot|à|a|-|–) (?=\d+ )/g, '').matchAll(new RegExp(`(?<![\\d.,/-])(\\d+)\\s+${HOME}`, 'gi'))].reduce((k, m) => k + (+m[1] < 1500 ? +m[1] : 0), 0);
     if (n > 1) found.push(n);
   }
@@ -70,7 +75,9 @@ export function readPlan(p: Plan, xml: string): Plan {
   const maps = [...xml.matchAll(/<informatieobjectRef>(\/join\/id\/regdata\/[^<\s]+)<\/informatieobjectRef>/g)].map((m) => m[1]);
   // the plan itself runs to hundreds of pages about everything; its first part says what it is for
   const text = noticeText(xml).slice(0, maps.length ? 60e3 : 200e3), to = [...xml.matchAll(/officielebekendmakingen\.nl\/(gmb-\d{4}-\d+)/g)].map((m) => m[1]).find((id) => id !== p.id);
-  return { ...p, homes: homesNamed(text), maps: maps.length ? maps.slice(0, 14) : undefined, text: to, todo: undefined };
+  // shelter is not shown, whatever else a plan makes possible; a plan's own text names it in its general rules
+  const shelter = (!maps.length && /asielzoek|vluchteling|statushouder|arbeidsmigrant/i.test(text)) || undefined;
+  return { ...p, shelter, homes: homesNamed(text), maps: maps.length ? maps.slice(0, 14) : undefined, text: to, todo: undefined };
 }
 
 /** Rijksdriehoek to [lat, lon], within a metre (the usual polynomial approximation). */
@@ -99,7 +106,7 @@ export function spotOf(list: Area[], name: string): [number, number] | undefined
 export function projects(list: Plan[]): Plan[][] {
   let all: Plan[][] = [];
   for (const p of list.filter((q) => !q.todo).sort((a, b) => a.date - b.date || a.id.localeCompare(b.id, 'en', { numeric: true }))) {
-    const n = plainName(p.name), same = all.filter((l) => l.some((q) => q.town === p.town && ((p.imro && p.imro === q.imro) || (n.length >= 5 && plainName(q.name) === n) || q.text === p.id || p.text === q.id || (p.text && p.text === q.text))));
+    const n = plainName(p.name), same = all.filter((l) => l.some((q) => q.town === p.town && ((p.imro && p.imro === q.imro) || (n.length >= 5 && plainName(q.name) === n) || (n.length >= 8 && p.at && q.at && distM(...p.at, ...q.at) < 500 && plainName(q.name).length >= 8 && (n.includes(plainName(q.name)) || plainName(q.name).includes(n))) || q.text === p.id || p.text === q.id || (p.text && p.text === q.text))));
     if (same.length) all = [...all.filter((l) => !same.includes(l)), [...same.flat(), p].sort((a, b) => a.date - b.date)]; else all.push([p]);
   }
   return all;
@@ -107,7 +114,7 @@ export function projects(list: Plan[]): Plan[][] {
 /** What a plan comes down to: the last number of homes its notices give, and its most exact place. */
 export function sumUp(l: Plan[]) {
   const said = l.filter((p) => p.homes && !p.maps), last = (said.length ? said : l.filter((p) => p.homes)).at(-1), at = l.filter((p) => p.at).reduce<Plan | undefined>((a, b) => (!a || b.q >= a.q ? b : a), undefined)?.at;
-  return { homes: last?.homes ?? 0, at, phase: l.at(-1)!.phase };
+  return { homes: l.some((p) => p.shelter) ? 0 : last?.homes ?? 0, at, phase: l.at(-1)!.phase };
 }
 
 const STAGE: Record<Exclude<Phase, 'off'>, string> = { announced: 'Announced', draft: 'Draft plan', adopted: 'Plan adopted' };
@@ -160,7 +167,9 @@ export default defineAdapter({
     const todo = [...list.values()].filter((p) => p.todo).sort((a, b) => b.date - a.date); let read = 0, failed = 0;
     for (const p of todo.slice(0, TEXTS)) {
       if (ctx.signal.aborted) return; if (busy >= 10 || failed >= 5) break;
-      const xml = await get(DOC(p.id)); if (xml) { list.set(p.id, readPlan(p, xml)); read++; failed = 0; } else failed++;
+      const xml = await get(DOC(p.id), 12e6); if (xml) { list.set(p.id, readPlan(p, xml)); read++; failed = 0; continue; }
+      // a text that fails three times is given up, so that it is not fetched for ever
+      failed++; const tries = (p.tries ?? 0) + 1; list.set(p.id, { ...p, tries, todo: tries < 3 || undefined });
     }
     save();
     // the plans without a place, by the maps of their own text
