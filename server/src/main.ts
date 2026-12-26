@@ -242,12 +242,13 @@ async function past(res: ServerResponse, rel: string) {
   } catch { res.writeHead(502, { 'cache-control': 'no-store' }).end(); }
 }
 /**
- * A tour stop's recording or picture stays with its maker. The list a city bakes (tours/tours.json) says where each is;
- * this relays one, and lets it be kept for a month. Only what the list names can be asked for.
+ * A tour stop's recording or picture stays with its maker. The lists a city bakes or ships with the app (tours/tours.json) say where each is;
+ * this relays one, and lets it be kept for a month. Only what a list names can be asked for.
  */
 let tourList: Map<string, { a?: string | null; i?: [string, string, string] | null }[]> | undefined;
 async function tourMedia(res: ServerResponse, rel: string) {
-  if (!tourList) { tourList = new Map(); try { for (const t of JSON.parse(readFileSync(join(tilesDir(), 'tours/tours.json'), 'utf8')).tours) tourList.set(t.id, t.stops); } catch { /* this city has none */ } }
+  if (!tourList) { tourList = new Map(); // the city's own tour goes before a baked one of the same name, as it does on the page
+    for (const f of [join(tilesDir(), 'tours/tours.json'), join(CITY_DIR, 'static/tours/tours.json')]) try { for (const t of JSON.parse(readFileSync(f, 'utf8')).tours) tourList.set(t.id, t.stops); } catch { /* this city has none */ } }
   const m = /^city\/tours\/(audio|img)\/([a-z0-9-]{1,60})\/(\d{1,3})\.(mp3|jpg)$/.exec(rel), stop = m && tourList.get(m[2])?.[+m[3]], url = m && stop ? (m[1] === 'audio' ? stop.a : stop.i?.[0]) : null;
   if (!m || !url || !/^https:\/\//.test(url)) { res.writeHead(404, { 'cache-control': 'public, max-age=3600' }).end(); return; }
   try {

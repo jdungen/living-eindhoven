@@ -33,7 +33,7 @@ const AT_HOME = (() => { if (!CITY.home) return true; try { return [new URL(CITY
 
 const I = { snow: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.500 4.500', layers: 'M12 4l8 4.500-8 4.500-8-4.500zM4 13l8 4.500 8-4.500', places: 'M12 21c-4-5-6-8-6-11a6 6 0 1 1 12 0c0 3-2 6-6 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4', film: 'M4 6h16v12H4zM8 6v12M16 6v12M4 12h16', pulse: 'M3 12h4l3-7 4 14 3-7h4', x: 'M6 6l12 12M18 6L6 18', play: 'M8 5l11 7-11 7z', pause: 'M8 5v14M16 5v14', follow: 'M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 3v4M12 17v4M3 12h4M17 12h4', feed: 'M4 6h16M4 12h16M4 18h10', moon: 'M19 14a8 8 0 1 1-9-9 6.500 6.500 0 0 0 9 9z', bell: 'M6 16V11a6 6 0 1 1 12 0v5l1.500 2h-15zM10 20.500h4', info: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 11v5M12 8v.1', star: 'M12 3.800l2.500 5.100 5.600.8-4 3.900.9 5.600-5-2.600-5 2.600.9-5.600-4-3.900 5.600-.8z', cog: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM8 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5' };
 export interface Poi { n: string; k: string; x: number; z: number; w: number }
-type Sel = { t: 'entity'; id: string } | { t: 'event'; id: string } | { t: 'building'; id?: string; name: string; x: number; z: number; top: number; base: number; rec?: BuildingRecord; recMeta?: RecordsMeta; /** said above the name in place of the neighbourhood */ kick?: string; /** where this shape comes from, when it is not the city's own model */ prov?: string } | { t: 'place'; name: string; kind: string; x: number; z: number; /** a tour stop's telling: text, the way on, picture (address, description, credit), a page to read, whose it is */ text?: string; next?: string | null; img?: [string, string, string] | null; more?: string | null; credit?: string; /** the last stop of a tour */ end?: boolean } | { t: 'obs'; id: string };
+type Sel = { t: 'entity'; id: string } | { t: 'event'; id: string } | { t: 'building'; id?: string; name: string; x: number; z: number; top: number; base: number; rec?: BuildingRecord; recMeta?: RecordsMeta; /** said above the name in place of the neighbourhood */ kick?: string; /** where this shape comes from, when it is not the city's own model */ prov?: string } | { t: 'place'; name: string; kind: string; x: number; z: number; /** a tour stop's telling: text, the way on, picture (address, description, credit, caption), a page to read, whose it is, whether it is spoken too */ text?: string; next?: string | null; img?: [string, string, string, string?] | null; more?: string | null; credit?: string; spoken?: boolean; /** the last stop of a tour */ end?: boolean } | { t: 'obs'; id: string };
 const BASIS: Record<string, string> = { observed: 'Observed', estimated: 'Estimated', scheduled: 'Scheduled, not confirmed', historical: 'Historical record', simulated: 'Simulated' };
 const STAT: Record<string, string> = { IN_TRANSIT_TO: 'Next stop', STOPPED_AT: 'Stopped at', INCOMING_AT: 'Arriving at' };
 const OCC: Record<string, string> = { EMPTY: 'empty', MANY_SEATS_AVAILABLE: 'many seats', FEW_SEATS_AVAILABLE: 'few seats', STANDING_ROOM_ONLY: 'standing room', CRUSHED_STANDING_ROOM_ONLY: 'packed', FULL: 'full', NOT_ACCEPTING_PASSENGERS: 'not boarding' };
@@ -159,13 +159,19 @@ export class App {
     return [h('p', { class: 'kick' }, p.league ?? kick, this.world.isLive(e, now) ? h('b', { class: 'live' }, 'now') : null), h('h2', {}, e.title), p.home && p.away && p.score ? h('p', { class: 'score' }, String(p.score), p.period ? h('em', {}, String(p.period)) : null) : null, e.detail ? h('p', { class: 'detail' }, e.detail) : null, h('dl', {}, ...([this.row('When', when), this.row('Where', e.place), ...Object.entries(p).filter(([k, v]) => !skip.includes(k) && (typeof v === 'string' || typeof v === 'number')).slice(0, 5).map(([k, v]) => this.row(k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()), String(v))), p.approx ? this.row('Location', 'Approximate by design') : null].filter(Boolean) as Node[])), h('div', { class: 'acts' }, this.where({ t: 'event', id: e.id }) ? h('button', { onclick: () => this.select({ t: 'event', id: e.id }, true) }, 'Go there') : null, url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, 'Source') : null), this.prov(e.source, e.t, e.basis), e.kind === 'crime-report' || e.kind === 'fire-report' || e.kind === 'crash' ? h('p', { class: 'note' }, 'A published record of the past, delayed and generalized. It is not an active emergency.') : null];
   }
   private obs(o: Observation): (Node | null)[] { const C = { observed: 'Observed fact', correlation: 'Correlation: these happened together. One may not have caused the other', inferred: 'Inferred explanation: a plausible guess, not a reported fact' } as const; const ev = o.evidence.map((id) => this.live.events.get(id) ?? this.live.entities.get(id)).filter(Boolean) as (CityEvent | Entity)[]; return [h('p', { class: 'kick' }, 'City activity'), h('h2', { class: 'obs' }, o.text), h('p', { class: 'cert ' + o.certainty }, C[o.certainty]), ev.length ? h('div', { class: 'ev' }, h('h3', {}, 'Based on'), ...ev.slice(0, 8).map((e) => h('button', { onclick: () => this.select('title' in e ? { t: 'event', id: e.id } : { t: 'entity', id: e.id }, true) }, 'title' in e ? e.title : e.label))) : null, h('p', { class: 'prov' }, `${fWhen(o.t, this.clock.now())} · ${o.sources.map((s) => this.srcName(s)).join(', ')}`)]; }
+  /** A tour stop's picture. One with words of its own is something to look at closely, so it opens in full. */
+  private stopPicture([src, alt, , caption]: [string, string, string, string?]): HTMLElement {
+    const img = h('img', { class: 'stopimg', src, alt: alt || '', loading: 'lazy', onerror: (e: Event) => { const t = e.target as HTMLElement; (t.closest('figure') ?? t).remove(); } });
+    return caption ? h('figure', { class: 'stopfig' }, h('a', { href: src, target: '_blank', rel: 'noopener', title: 'Open the picture' }, img), h('figcaption', {}, caption)) : img;
+  }
   private place(s: Extract<Sel, { t: 'building' | 'place' }>): (Node | null)[] {
     if (s.t === 'place') return [h('p', { class: 'kick' }, s.kind), h('h2', {}, s.name),
-      s.img ? h('img', { class: 'stopimg', src: s.img[0], alt: s.img[1] || '', loading: 'lazy', onerror: (e: Event) => (e.target as HTMLElement).remove() }) : null,
+      s.img ? this.stopPicture(s.img) : null,
       ...(s.text ? s.text.split(/\n\n+/).map((t) => h('p', { class: 'stoptext' }, t)) : []),
       s.next ? h('p', { class: 'prov soft' }, 'On to the next stop: ', s.next) : null,
       s.more && safeUrl(s.more) ? h('p', { class: 'credits' }, h('a', { href: s.more, target: '_blank', rel: 'noopener noreferrer' }, 'More about this place')) : null,
-      s.credit ? h('p', { class: 'prov soft' }, `Text${s.img ? ', picture' : ''} and narration: ${s.credit}${s.img?.[2] ? ` (picture: ${s.img[2]})` : ''}`) : null,
+      s.credit ? h('p', { class: 'prov soft' }, s.spoken ? `Text${s.img ? ', picture' : ''} and narration: ${s.credit}${s.img?.[2] ? ` (picture: ${s.img[2]})` : ''}` : `Text: ${s.credit}`) : null,
+      !s.spoken && s.img?.[2] ? h('p', { class: 'prov soft' }, `Picture: ${s.img[2]}`) : null,
       !s.text && this.hooks.sun ? h('div', { class: 'acts' }, h('button', { onclick: () => this.hooks.sun!(s.x, s.z, s.name) }, T('Sun here'))) : null,
       ...(s.end ? this.tourEnd() : [])];
     // some models are named by their address in capitals: the record's spelling of it reads better
@@ -318,16 +324,20 @@ export class App {
     const T = this.hooks.tours; if (!T) return; const old = document.getElementById('tourbar');
     if (id == null) { T.start(null); if (old) document.body.removeChild(old); if (this.sel?.t === 'place' && this.sel.text) this.select(null); return; }
     if (T.current?.id !== id) T.start(id); const t = T.current; if (!t) return; i = Math.max(0, Math.min(t.stops.length - 1, i)); T.at = i; const s = t.stops[i];
-    this.en.rig.flyTo({ x: s.x, z: s.z, dist: 520, tilt: 52 });
-    this.select({ t: 'place', name: s.n, kind: `${t.title} · stop ${i + 1} of ${t.stops.length}`, x: s.x, z: s.z, text: s.t, next: i + 1 < t.stops.length ? s.d : null, img: s.i ? [T.image(t, i)!, s.i[1], s.i[2]] : null, more: s.u, credit: t.credit, end: i + 1 >= t.stops.length }, true);
-    const bar = old ?? h('div', { id: 'tourbar', role: 'region', 'aria-label': 'Tour' }); if (!old) document.body.append(bar);
+    const narrated = t.stops.some((q) => q.a);
+    const dist = s.v?.dist ?? 520, tilt = s.v?.tilt ?? 52, az = s.v?.az ?? this.en.rig.goal.az;
+    // on a phone the panel covers the lower half: aim a fifth of the screen nearer, so the place stands above it
+    const up = innerWidth <= 760 ? (0.4 * dist * Math.tan((this.en.rig.cam.fov * Math.PI) / 360)) / Math.sin((tilt * Math.PI) / 180) : 0, a = (az * Math.PI) / 180;
+    this.select({ t: 'place', name: s.n, kind: `${t.title} · stop ${i + 1} of ${t.stops.length}`, x: s.x, z: s.z, text: s.t, next: i + 1 < t.stops.length ? s.d : null, img: s.i ? [T.image(t, i)!, s.i[1], s.i[2], s.i[3]] : null, more: s.u, credit: t.credit, spoken: narrated, end: i + 1 >= t.stops.length });
+    this.en.rig.flyTo({ x: s.x - Math.sin(a) * up, z: s.z + Math.cos(a) * up, dist, tilt, az });
+    const bar = old ?? h('div', { id: 'tourbar', role: 'region', 'aria-label': 'Tour' }); if (!old) document.body.append(bar); bar.classList.toggle('silent', !narrated);
     const src = T.audio(t, i), au = src ? (h('audio', { src, controls: true, autoplay: true, preload: 'auto' }) as HTMLAudioElement) : null;
     // when a stop's narration ends, move on by itself after a breath, unless the visitor has taken over
     if (au) au.addEventListener('ended', () => { if (T.current === t && T.at === i && i + 1 < t.stops.length && this.tourAuto) setTimeout(() => { if (T.current === t && T.at === i) this.tour(id, i + 1); }, 2500); });
     bar.replaceChildren(h('div', { class: 'tt' }, h('b', {}, t.title), h('span', {}, `${i + 1} of ${t.stops.length} · ${s.n}`)),
-      h('button', { disabled: i === 0, onclick: () => this.tour(id, i - 1) }, 'Back'), au ?? h('span', { class: 'quiet' }, 'No narration for this stop'),
+      h('button', { disabled: i === 0, onclick: () => this.tour(id, i - 1) }, 'Back'), au ?? (narrated ? h('span', { class: 'quiet' }, 'No narration for this stop') : ''),
       h('button', { disabled: i + 1 >= t.stops.length, onclick: () => this.tour(id, i + 1) }, 'Next'),
-      h('label', { class: 'auto', title: 'Move on when the narration ends' }, h('input', { type: 'checkbox', checked: this.tourAuto, onchange: (e: Event) => { this.tourAuto = (e.target as HTMLInputElement).checked; } }), 'Auto'),
+      !narrated ? '' : h('label', { class: 'auto', title: 'Move on when the narration ends' }, h('input', { type: 'checkbox', checked: this.tourAuto, onchange: (e: Event) => { this.tourAuto = (e.target as HTMLInputElement).checked; } }), 'Auto'),
       h('button', { onclick: () => this.tour(null, 0) }, 'End'));
   }
   private tourAuto = true;
