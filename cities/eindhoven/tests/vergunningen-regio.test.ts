@@ -24,6 +24,7 @@ describe('building permits in the Gemeenteblad', () => {
   it('puts a plan on two streets where these come closest', () => {
     const street = (name: string, pts: string) => marking('Weg', `<overheidwetgeving:locatiegebied>LINESTRING(${pts})</overheidwetgeving:locatiegebied><overheidwetgeving:geometrielabel>${name}, Helmond</overheidwetgeving:geometrielabel>`);
     expect(one('x', { at: street('A', '5.72 51.47,5.71 51.47') + street('A', '5.68 51.476,5.67 51.476') + street('B', '5.68 51.476,5.68 51.48') })).toMatchObject({ at: [51.476, 5.68], q: 1 });
+    expect(one('x', { at: street('A', '5.73 51.47,5.71 51.47') + street('B', '5.68 51.476,5.68 51.477,5.68 51.478') }).at).toEqual([51.477, 5.68]);
   });
 
   it('tells from the title where a permit stands', () => {

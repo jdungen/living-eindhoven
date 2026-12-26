@@ -42,10 +42,12 @@ function placeOf(r: string): { at?: [number, number]; q: number } {
     const s = Math.min(...la), e = Math.max(...la), w = Math.min(...lo), o = Math.max(...lo);
     if (distM(s, w, e, o) < 3000) best = { at: [+((s + e) / 2).toFixed(5), +((w + o) / 2).toFixed(5)], q };
   }
-  // two streets and nothing better: where they come closest, not the middle of a stretch that may be far off
+  // two streets and nothing better: where they come closest; when the stretches drawn do not meet, the middle of the shortest
   if (best.q === 1 && streets.size > 1) {
     const [a, b] = [...streets.values()]; let d = Infinity;
     for (const p of a.slice(0, 500)) for (const q of b.slice(0, 500)) { const m = distM(...p, ...q); if (m < d) { d = m; best.at = [+((p[0] + q[0]) / 2).toFixed(5), +((p[1] + q[1]) / 2).toFixed(5)]; } }
+    const long = (l: [number, number][]) => distM(...l[0], ...l.at(-1)!);
+    if (d > 300) { const l = long(a) < long(b) ? a : b, m = l[l.length >> 1]; best.at = [+m[0].toFixed(5), +m[1].toFixed(5)]; }
   }
   return best;
 }

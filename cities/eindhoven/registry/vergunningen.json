@@ -42,7 +42,7 @@
     "status": "integrated",
     "tested": {
       "at": "2026-12-26",
-      "result": "A year of notices is 13,695, of which about 1,550 had to be read in full. The version before the last corrections gave 358 plans; with the same mark for one spot that is about 335. A live first round read 600 of 600 notices in 373 s at 156 MB peak; the year is complete after three rounds. Of 30 random plans checked by hand, 29 were right."
+      "result": "A year of notices is 13,695, of which about 1,550 had to be read in full. That gave 334 plans, 211 of them granted. A live first round read 600 of 600 notices in 373 s at 156 MB peak; the year is complete after three rounds. Of 30 random plans in the version before, checked by hand, 29 were right."
     },
     "limitations": "Only larger works are shown, and no single homes, room rental, shelter or housing for workers from abroad. No address and no text of a notice is shown: only the kind of work, the number of homes, the municipality and the decision; the link opens the notice itself. The kind of work and the decision are read from free text with rules and can be wrong. How completely the municipalities publish is not known: of the larger works in Eindhoven's own open data, 87% was found as an application in its notices.",
     "adapter": "cities/eindhoven/adapters/civic/vergunningen-regio.ts"
