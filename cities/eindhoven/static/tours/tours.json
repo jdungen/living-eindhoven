@@ -45,6 +45,165 @@
           "u": "https://monumentenregister.cultureelerfgoed.nl/monumenten/518769"
         }
       ]
+    },
+    {
+      "id": "van-gogh-nuenen",
+      "title": "Van Gogh in Nuenen",
+      "about": "Acht plekken in en rond Nuenen die Van Gogh schilderde, met het schilderij naast de plek van nu.",
+      "credit": "Living Eindhoven, naar gegevens van het Van Gogh Museum en Van Gogh Village Nuenen",
+      "stops": [
+        {
+          "n": "De pastorie",
+          "lat": 51.476536,
+          "lon": 5.55105,
+          "i": [
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/De_pastorie_te_Nuenen_-_s0140V1962_-_Van_Gogh_Museum.jpg/960px-De_pastorie_te_Nuenen_-_s0140V1962_-_Van_Gogh_Museum.jpg",
+            "Schilderij van de pastorie, gezien vanaf de straat",
+            "Van Gogh Museum, Amsterdam (Vincent van Gogh Stichting), via Wikimedia Commons, publiek domein",
+            "De pastorie te Nuenen, september-oktober 1885"
+          ],
+          "t": "In dit huis uit 1764 woonden de ouders van Vincent; zijn vader was hier dominee. Zijn eerste atelier in Nuenen was het washok achter het huis.\n\nNu: de pastorie staat er nog. De cementlaag die je op het schilderij ziet, is er bij een restauratie in 1957 af gehaald.",
+          "d": "een paar minuten lopen, naar de kerk waar zijn vader preekte.",
+          "u": "https://www.vangoghvillagenuenen.nl/nl/locaties/3260818684/pastorie-en-tuin",
+          "v": {
+            "dist": 360,
+            "tilt": 38,
+            "az": 20
+          }
+        },
+        {
+          "n": "Het Van Goghkerkje",
+          "lat": 51.477622,
+          "lon": 5.552379,
+          "i": [
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Van_Gogh_-_Die_Kirche_von_Nuenen_mit_Kirchg%C3%A4ngern.jpeg/960px-Van_Gogh_-_Die_Kirche_von_Nuenen_mit_Kirchg%C3%A4ngern.jpeg",
+            "Schilderij van een kleine kerk met een open torentje, met kerkgangers ervoor",
+            "Van Gogh Museum, Amsterdam (Vincent van Gogh Stichting), via Wikimedia Commons, publiek domein",
+            "Het uitgaan van de Hervormde Kerk te Nuenen, januari-februari 1884 en herfst 1885"
+          ],
+          "t": "Vincent schilderde dit kerkje voor zijn moeder, die haar dijbeen had gebroken. Eerst stond er een man met een spade voor. In 1885, het jaar waarin zijn vader stierf, schilderde hij er kerkgangers overheen.\n\nNu: het achtkantige kerkje met het open torentje staat nog altijd aan de Papenvoort.",
+          "d": "naar het zuiden, waar de oude toren tussen de akkers stond.",
+          "u": "https://www.vangoghvillagenuenen.nl/nl/locaties/1532327238/van-goghkerkje-nuenen",
+          "v": {
+            "dist": 360,
+            "tilt": 38,
+            "az": 20
+          }
+        },
+        {
+          "n": "De oude toren",
+          "lat": 51.471956,
+          "lon": 5.556433,
+          "i": [
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/De_oude_kerktoren_te_Nuenen_%28%60Het_boerenkerkhof%27%29_-_s0002V1962_-_Van_Gogh_Museum.jpg/960px-De_oude_kerktoren_te_Nuenen_%28%60Het_boerenkerkhof%27%29_-_s0002V1962_-_Van_Gogh_Museum.jpg",
+            "Schilderij van een vierkante kerktoren zonder spits, met houten kruisen op het kerkhof ervoor",
+            "Van Gogh Museum, Amsterdam (Vincent van Gogh Stichting), via Wikimedia Commons, publiek domein",
+            "De oude kerktoren te Nuenen ('Het boerenkerkhof'), mei-juni 1885"
+          ],
+          "t": "Deze toren tekende en schilderde Vincent ruim dertig keer. Hier is de spits er al af: de toren werd in 1885 en 1886 gesloopt.\n\nNu: van de toren is boven de grond niets meer te zien, de fundamenten zitten nog in de bodem. Een deel van het kerkhof is er nog. Vincents vader ligt er begraven.",
+          "d": "dwars over het dorp naar het huis van de aardappeleters.",
+          "u": "https://www.vangoghvillagenuenen.nl/nl/locaties/1547219295/oude-toren-en-graf-vader-theodorus-van-gogh",
+          "v": {
+            "dist": 460,
+            "tilt": 42,
+            "az": 20
+          }
+        },
+        {
+          "n": "De aardappeleters",
+          "lat": 51.483167,
+          "lon": 5.552716,
+          "i": [
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Vincent_van_Gogh_-_The_potato_eaters_-_Google_Art_Project.jpg/960px-Vincent_van_Gogh_-_The_potato_eaters_-_Google_Art_Project.jpg",
+            "Schilderij van vijf mensen die bij lamplicht aardappels eten aan een kleine tafel",
+            "Van Gogh Museum, Amsterdam (Vincent van Gogh Stichting), via Wikimedia Commons, publiek domein",
+            "De aardappeleters, april-mei 1885"
+          ],
+          "t": "Hier, aan de Gerwenseweg, woonde de familie De Groot-van Rooij. Vincent maakte in hun huis veel studies. Het grote schilderij stelde hij daarna in zijn atelier samen.\n\nNu: vlakbij staat molen De Roosdonck. Die was in de zomer van 1884 net klaar en staat op veel van zijn tekeningen in de verte.",
+          "d": "langs de Broekdijk naar Nederwetten.",
+          "u": "https://www.vangoghvillagenuenen.nl/nl/locaties/1159954462/woning-de-aardappeleters",
+          "v": {
+            "dist": 560,
+            "tilt": 36,
+            "az": 250
+          }
+        },
+        {
+          "n": "De populierenlaan",
+          "lat": 51.49274,
+          "lon": 5.53085,
+          "i": [
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Vincent_van_Gogh_-_Avenue_of_poplars_in_autumn_-_Google_Art_Project.jpg/960px-Vincent_van_Gogh_-_Avenue_of_poplars_in_autumn_-_Google_Art_Project.jpg",
+            "Schilderij van een laan met gele herfstbomen, een vrouw in het zwart en een boerderij aan het eind",
+            "Van Gogh Museum, Amsterdam (aankoop met steun van de Vincent van Gogh Stichting en de Vereniging Rembrandt), via Wikimedia Commons, publiek domein",
+            "Populierenlaan in de herfst, oktober 1884"
+          ],
+          "t": "Een laan met geel herfstblad en aan het eind een boerderij. Volgens Van Gogh Village Nuenen is dit de laan bij de Broekdijk in Nederwetten, met vooraan het bruggetje over de Hooidonkse Beek.\n\nNu: de camera kijkt vanaf de brug naar de boerderij aan het eind.",
+          "d": "zuidwaarts naar de Kleine Dommel, voor de eerste van drie watermolens.",
+          "u": "https://www.vangoghvillagenuenen.nl/nl/locaties/3042645098/populierenlaan-broekdijk",
+          "v": {
+            "dist": 420,
+            "tilt": 30,
+            "az": 262
+          }
+        },
+        {
+          "n": "Watermolen van Opwetten",
+          "lat": 51.459374,
+          "lon": 5.529383,
+          "i": [
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Vincent_van_Gogh_-_Water_mill_at_Opwetten_%281884%29.jpg/960px-Vincent_van_Gogh_-_Water_mill_at_Opwetten_%281884%29.jpg",
+            "Schilderij van een watermolen met twee gebouwen en waterraderen",
+            "Sotheby’s, via Wikimedia Commons, publiek domein",
+            "Watermolen te Opwetten, 1884, particuliere collectie"
+          ],
+          "t": "In mei 1884 ging Vincent met zijn vriend Anthon van Rappard op pad langs de watermolens. Dit schilderij staat meestal op 1884, maar Van Gogh Village Nuenen denkt aan het voorjaar van 1885.\n\nNu: de molen aan de Kleine Dommel heeft nog twee raderen. Het grootste heeft een doorsnede van 9,3 meter. In het grote gebouw zit een restaurant.",
+          "d": "stroomopwaarts langs de Kleine Dommel.",
+          "u": "https://www.vangoghvillagenuenen.nl/nl/locaties/219140800/de-opwettense-watermolen",
+          "v": {
+            "dist": 340,
+            "tilt": 34,
+            "az": 20
+          }
+        },
+        {
+          "n": "Collse watermolen",
+          "lat": 51.445341,
+          "lon": 5.538013,
+          "i": [
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/F48a.jpg/960px-F48a.jpg",
+            "Schilderij van een watermolen met rode daken achter een vijver",
+            "Het Noordbrabants Museum, ’s-Hertogenbosch, via Wikimedia Commons, publiek domein",
+            "Watermolen te Kollen bij Nuenen, mei 1884"
+          ],
+          "t": "‘Met twee roode daken’, schreef Vincent over deze molen aan Van Rappard. Hij schilderde hem recht van voren en in bedrijf: uit het rechterrad stroomt water in de vijver.\n\nNu: het linkerrad verdween begin twintigste eeuw en kwam in 1998 terug. Vijf jaar later werd er weer olie geslagen.",
+          "d": "dwars over Eindhoven naar de Genneper Parken.",
+          "u": "https://www.vangoghvillagenuenen.nl/nl/locaties/3832313845/de-collse-watermolen",
+          "v": {
+            "dist": 340,
+            "tilt": 34,
+            "az": 20
+          }
+        },
+        {
+          "n": "Genneper watermolen",
+          "lat": 51.423065,
+          "lon": 5.47034,
+          "i": [
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Vincent_van_Gogh_-_Watermolen_in_Gennep.jpg/960px-Vincent_van_Gogh_-_Watermolen_in_Gennep.jpg",
+            "Breed schilderij van een oude watermolen in een weids landschap",
+            "Collectie Carmen Thyssen-Bornemisza, Museo Nacional Thyssen-Bornemisza, Madrid, via Wikimedia Commons, publiek domein",
+            "Watermolen te Gennep, november 1884"
+          ],
+          "t": "Voor deze molen liep Vincent zo’n negen kilometer. Hij werkte buiten aan dit doek van anderhalve meter breed terwijl het ‘vrij terdeeg’ vroor. Door dit schilderij leerde hij de Eindhovense leerlooier Anton Kerssemakers kennen, die bij hem schilderles nam.\n\nNu: de molen staat er nog, waar de Dommel en de Tongelreep samenkomen.",
+          "u": "https://www.vangoghvillagenuenen.nl/nl/locaties/450215437/genneper-watermolen",
+          "v": {
+            "dist": 340,
+            "tilt": 34,
+            "az": 20
+          }
+        }
+      ]
     }
   ]
 }

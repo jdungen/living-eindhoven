@@ -33,6 +33,10 @@ Then check what it guessed:
 - **`seasons`.** How leaves and grass follow the year. Left out, trees leaf in spring, turn in October and stand bare in winter, on
   a calendar tuned on Boston. `"south"` is the same calendar six months on, for a temperate city south of the equator.
   `"evergreen"` keeps trees in leaf and grass green all year, for a place without a leafless winter.
+- **`film`.** A one-minute Christmas film over the live city, started from the "…" menu, with X, or by opening the page with `?film`. It gives
+  the camera's `path`, when the snow and the tree lights come, the captions, and the piece of the city that ends up in the snow `globe`. It can
+  also begin inside a globe (`open`) and have a `sleigh` cross the sky. The fields are described in `shared/city.ts`; `cities/eindhoven/city.json`
+  has one. Left out, there is no button.
 - **`units`.** How numbers and times are written. Left out (`"us"`): °F, mph, feet, knots and a 12-hour clock with the month
   first. `"metric"`: °C, km/h, metres and a 24-hour clock with the day first ("Thursday 10 December, 10:31"). The words stay English.
 
@@ -175,6 +179,9 @@ six in the last steps of its bake; copy and adapt its scripts.
 | Tours | `tours/tours.json` | Lists them in the places panel; flies stop to stop with text, picture and narration | `cities/boston/bake/tours.py` (needs a free key) |
 | Years | `years/meta.json`, `years/<kind>/<tx>_<ty>.bin.gz` | A slider in the time panel shows the city as it stood in a year | `cities/boston/bake/years.ts` (needs the records) |
 
+A tour can also ship without baking tiles: put it in `cities/<id>/static/tours/tours.json` with `lat`/`lon` for each stop, and optionally
+a picture (`i`: address, description, credit, caption) and a camera view (`v`: `dist`, `az`, `tilt`). Eindhoven does both.
+
 The formats are described at the top of `web/src/live/records.ts`, `overlays.ts`, `pastmaps.ts`, `future.ts` and `tours.ts`. Each layer has its own
 version, so it can be rebuilt and deployed without touching the tiles; `deploy/push.sh` sends what changed. The letters
 `b f g l m t` are taken by the tiles themselves.
@@ -258,3 +265,7 @@ removes the files that moved.
 - **English, and Boston's habits.** The interface is in English, temperatures in Fahrenheit, cars on the right.
 - **Replayed transit.** Playback draws past vehicles on their lines using Boston's route names.
 - **Some of Boston's vocabulary.** The model still has Silver Line and Amtrak as kinds of vehicle, and cards know the Green Line's branches.
+
+## More than one language
+
+List the languages in `city.json`, the one the engine is written in first (`"languages": ["en", "nl"]`), and add `static/lang/<language>.json` for each. A button then changes between them; until somebody chooses, the browser's language decides. The file holds whole texts (`text`), texts with something in them (`like`: a pattern and what to make of it), lists of known words (`swap`) and small things such as a decimal comma (`last`). What is in none of them stays as it is written. See `web/src/ui/lang.ts` and `cities/eindhoven/static/lang/`.

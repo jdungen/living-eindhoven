@@ -38,7 +38,7 @@ export class World {
     for (const e of this.live.entities.values()) if (e.kind === 'venue') this.venues.set(String(e.props.venue), e);
     const spots = new Map<string, number>();
     const put = (id: string, lat: number, lon: number, l: Layer, o: Partial<Mark>) => { const x = toX(lon), z = toZ(lat), k = `${Math.round(x / 6)},${Math.round(z / 6)}`, lk = k + l.id; let n = spots.get(k) ?? 0; if (n && id !== this.selected && spots.has(lk)) return; spots.set(lk, 1); spots.set(k, n + 1); const y = Math.max(this.en.city.height(x, z), 0); this.marks.set(id, { id, x, y, z, lift: 1 + n * 0.9, size: 9.5, color: this.col(l.color), icon: NAMES.indexOf(l.icon), layer: l, state: 0, fill: -1, n: 1, a: old.get(id)?.a ?? 0, ...o }); };
-    for (const e of this.live.entities.values()) { if (MOVING.has(e.kind)) continue; const l = layerOfEntity(e); if (!l) continue; if (!l.on && e.id !== this.selected) continue; const p = e.props as any; if (e.kind === 'roadsegment') { line(p.path, this.col(p.ratio > 0.85 ? '#5f9a5d' : p.ratio > 0.6 ? '#d9b02b' : p.ratio > 0.35 ? '#d9772b' : '#b8322b'), 0.8); continue; } const o: Partial<Mark> = { e }; if (e.kind === 'bikeshare') { o.fill = p.capacity ? Math.min(1, (p.bikes ?? 0) / p.capacity) : 0; o.size = 7.5; } if (e.kind === 'station') { const c = this.col(/^#[0-9a-f]{6}$/i.test(p.color ?? '') ? p.color : '#3a3f45'); o.color = Math.min(c.r, c.g, c.b) > 0.6 ? this.col('#3a3f45') : c; o.size = p.lines?.length > 1 ? 9.5 : 8.5; } if (e.kind === 'venue') o.size = 8.5; if (e.kind === 'ev' || e.kind === 'art') o.size = 8; put(e.id, e.lat, e.lon, l, o); }
+    for (const e of this.live.entities.values()) { if (MOVING.has(e.kind)) continue; const l = layerOfEntity(e); if (!l) continue; if (!l.on && e.id !== this.selected) continue; const p = e.props as any; if (e.kind === 'roadsegment') { line(p.path, this.col(p.ratio > 0.85 ? '#5f9a5d' : p.ratio > 0.6 ? '#d9b02b' : p.ratio > 0.35 ? '#d9772b' : '#b8322b'), p.ratio > 0.85 ? 0.5 : 0.95); continue; } const o: Partial<Mark> = { e }; if (e.kind === 'bikeshare') { o.fill = p.capacity ? Math.min(1, (p.bikes ?? 0) / p.capacity) : 0; o.size = 7.5; } if (e.kind === 'station') { const c = this.col(/^#[0-9a-f]{6}$/i.test(p.color ?? '') ? p.color : '#3a3f45'); o.color = Math.min(c.r, c.g, c.b) > 0.6 ? this.col('#3a3f45') : c; o.size = p.lines?.length > 1 ? 9.5 : 8.5; } if (e.kind === 'venue') o.size = 8.5; if (e.kind === 'ev' || e.kind === 'art') o.size = 8; put(e.id, e.lat, e.lon, l, o); }
     this.beamList = [];
     for (const ev of this.live.events.values()) {
       if (!this.playback && ev.end && ev.end < t - 3600e3 && ev.basis === 'scheduled') continue; const l = layerOfEvent(ev); if (!l) continue; const live = this.isLive(ev, t), v = ev.props.venue ? this.venues.get(String(ev.props.venue)) : undefined, lat = ev.lat ?? v?.lat, lon = ev.lon ?? v?.lon;
@@ -57,6 +57,16 @@ export class World {
       A.setXYZW(n, p.x, p.y, p.z, size); B.setXYZW(n, m.color.r, m.color.g, m.color.b, m.a); I.setXYZW(n, m.icon, m.fill, big ? 1 : 0, m.state); sp.setXYZ(n * 2, m.x, m.y, m.z); sp.setXYZ(n * 2 + 1, p.x, p.y, p.z); sc.setXYZW(n * 2, m.color.r, m.color.g, m.color.b, 0); sc.setXYZW(n * 2 + 1, 0.9, 0.88, 0.84, m.a * 0.6); n++; (m as any).sx = sx; (m as any).sy = sy; if (m.a > 0.4) this.shown.push(m);
     }
     this.geo.instanceCount = n; for (const a of [A, B, I]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = n > 0; } sp.clearUpdateRanges(); sp.addUpdateRange(0, n * 6); sc.clearUpdateRanges(); sc.addUpdateRange(0, n * 8); sp.needsUpdate = sc.needsUpdate = n > 0; this.stem.geometry.setDrawRange(0, n * 2); this.beams.visible = this.beams.count > 0;
+  }
+  /** The measured road nearest to a point on the ground, within `reach` metres; roads are lines, not marks, so pick() does not see them. */
+  pickRoad(x: number, z: number, reach: number): Entity | null {
+    let best: Entity | null = null, bd = reach;
+    for (const e of this.live.entities.values()) {
+      if (e.kind !== 'roadsegment' || !layerOfEntity(e)?.on || !Array.isArray(e.props.path)) continue;
+      const p = e.props.path as [number, number][];
+      for (let i = 0; i + 1 < p.length; i++) { const ax = toX(p[i][1]), az = toZ(p[i][0]), dx = toX(p[i + 1][1]) - ax, dz = toZ(p[i + 1][0]) - az, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(ax + dx * k - x, az + dz * k - z); if (d < bd) { bd = d; best = e; } }
+    }
+    return best;
   }
   pick(x: number, y: number): Mark | null { let b: Mark | null = null, bd = 1e9; for (const m of this.shown) { const d = Math.hypot((m as any).sx - x, (m as any).sy - y); if (d < m.size * 1.35 && d < bd) { bd = d; b = m; } } return b; }
 }

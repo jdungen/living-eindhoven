@@ -24,6 +24,15 @@ De tegels bevatten OpenStreetMap- en Overture-gegevens en vallen daarom onder de
 | Gebouwen buiten de 3D BAG, kustlijn | [Overture Maps Foundation](https://overturemaps.org/) | ODbL 1.0 |
 | Dienstregeling | Landelijke GTFS van [OVapi](https://gtfs.ovapi.nl/) | CC0 1.0, lijnvormen ODbL 1.0 |
 
+## Meegeleverd met de app
+
+| Wat | Bron | Licentie |
+|---|---|---|
+| Monumenten en cultuurhistorisch waardevolle panden, kunst uit de wederopbouw, struikelstenen | data.eindhoven.nl, datasets [monumenten](https://data.eindhoven.nl/explore/dataset/monumenten/), [wederopbouwkunst](https://data.eindhoven.nl/explore/dataset/wederopbouwkunst/) en [struikelstenen-punt](https://data.eindhoven.nl/explore/dataset/struikelstenen-punt/) | Publiek domein |
+| Gebouwen met een artikel, foto of rijksmonumentnummer | [Wikidata](https://www.wikidata.org/); de tekst en de foto komen van Wikipedia en Wikimedia Commons als iemand een gebouw opent | CC0; tekst CC BY-SA 4.0, foto's per foto vermeld |
+| Bebouwd gebied per kaartjaar, 1560 tot 2012 | data.eindhoven.nl, [stadsontwikkeling in de Erfgoedkaart](https://data.eindhoven.nl/explore/dataset/stadsontwikkeling-in-erfgoedkaart-historisch-landschap/) | Publiek domein |
+| Luchtfoto's 2016 tot en met 2026, per tegel doorgegeven | Beeldmateriaal Nederland, via [PDOK](https://www.pdok.nl/) | CC BY 4.0 |
+
 ## Naast de tegels, op het moment opgehaald
 
 | Wat | Bron | Licentie en voorwaarden |
@@ -32,11 +41,16 @@ De tegels bevatten OpenStreetMap- en Overture-gegevens en vallen daarom onder de
 | Hoofdbestemmingen in de datalaag | Ruimtelijke plannen (DSO, Informatiehuis Ruimte), bestemmingsplannen van de gemeenten, gebakken door `bake/bestemming.py` | CC0 1.0 (dataset "Ruimtelijke plannen Wro: Ruimtelijkeplannen.nl" op [data.overheid.nl](https://data.overheid.nl/dataset/83516-ruimtelijke-plannen-wro--ruimtelijkeplannen-nl), gelezen 10-12-2026); bronvermelding "Ruimtelijkeplannen.nl" uit beleefdheid. De API vraagt een gratis sleutel onder de [Fair Use Policy](https://developer.omgevingswet.overheid.nl/services/fair-use-policy/) van de DSO (gebruiken is accepteren); de sleutel zit alleen in de bake, niet in de app. Juridisch geldt alleen het plan zelf. |
 | Buurtcijfers in de datalaag, waaronder de gemiddelde WOZ-waarde van woningen (thema Wonen) | CBS, Kerncijfers wijken en buurten (tabellen 2014 tot en met 2026, gebakken door `bake/cbs.py`) | CC BY 4.0. De WOZ-waarde per adres (wozwaardeloket.nl) is openbaar, maar massaal of geautomatiseerd uitlezen mag niet; daarom het buurtgemiddelde van het CBS, en op de kaart van een woning een knop die het adres kopieert en het loket opent (de app haalt zelf niets op). |
 | Gezondheid per buurt in de datalaag (thema Gezondheid) | RIVM, [Gezondheid per wijk en buurt](https://statline.rivm.nl/portal.html?_la=nl&_catalog=RIVM&tableId=50150NED) (tabel 50150NED), uit de Gezondheidsmonitor Volwassenen en Ouderen van GGD'en, CBS en RIVM | CC BY 4.0. Vermelding: "Gezondheidsmonitor Volwassenen en Ouderen, GGD'en/CBS/RIVM (bewerking o.b.v. SMAP-methodiek, RIVM)". Modelschattingen voor volwassenen, eens in de vier jaar (2012 tot 2024, volgende medio 2029). [Brabantscan](https://brabantscan.nl/) van de Brabantse GGD'en toont dezelfde soort cijfers, maar zonder open licentie of API; daarom de bron zelf. |
+| Geluid in de datalaag | RIVM, [Geluid in Nederland](https://data.overheid.nl/dataset/7133-geluid-in-nederland--lden-) (Lden, alle bronnen samen, 10 m), gebakken door `bake/velden.py` | Publiek domein. Berekend, indicatief. |
+| Hitte in de datalaag | RIVM, [Stedelijk hitte-eiland effect](https://data.overheid.nl/dataset/30398-stedelijk-hitte-eiland-effect--uhi--in-nederland) (versie 2022, 10 m), gebakken door `bake/velden.py` | Publiek domein. Berekend. |
+| Gemeenteraadsverkiezingen 2026 per stembureau in de datalaag | Uitslag: Kiesraad, [Verkiezingsuitslagen Gemeenteraad 2026](https://data.overheid.nl/dataset/verkiezingsuitslagen-gemeenteraad-2026). Plek: [Waar is mijn stemlokaal](https://waarismijnstemlokaal.nl/data) van Open State Foundation. Gebakken door `bake/verkiezingen.py` | CC0 1.0 (beide) |
 | Kavelgrenzen in de datalaag | Kadaster, kadastrale kaart, via PDOK | CC BY 4.0 (gelezen 10-12-2026). Geeft de ligging van grenzen bij benadering; er kunnen geen maten aan worden ontleend. |
 | Bussen | OVapi GTFS-realtime, uit de NDOV-gegevens van de vervoerders | CC0 1.0 |
 | Treinen | OVapi, en met een sleutel de NS API | Voorwaarden van de NS API zijn alleen ingelogd te lezen; nog nalezen vóór een openbare site |
 | Waterstanden (oppervlaktewater en grondwater) | [Dommelportaal, Waterschap De Dommel](https://www.dommel.nl/waterdata-openbare-gegevens-over-water) | Openbaar hergebruik toegestaan door het waterschap. Meetpunten via ArcGIS; laatste meetwaarde en tijd op aanvraag uit de bijbehorende openbare brongrafiek. Grondwater is ongevalideerd; geen waarschuwing of voorspelling. |
 | Wegafsluitingen, werkzaamheden, incidenten | [NDW](https://opendata.ndw.nu/) | CC0 1.0, vermelding gewaardeerd |
+| Gemeten drukte op de weg (reistijden) | [NDW](https://opendata.ndw.nu/), van gemeente Eindhoven, provincie Noord-Brabant en Rijkswaterstaat | CC0 1.0, vermelding gewaardeerd. Vergeleken met de normaal verwachte reistijd van NDW; een paar seconden vertraging telt niet als drukte. De rijdende auto's op straat blijven gesimuleerd. |
+| Bouwplannen (aangevraagde vergunningen) | [Gemeente Eindhoven](https://data.eindhoven.nl/explore/dataset/aangevraagde-vergunningen/) | Publiek domein. Alleen gemeente Eindhoven en alleen grotere werken; zonder adres, en zonder omschrijving als die een persoon of huisnummer kan bevatten. Of een vergunning is verleend, publiceert de gemeente niet. |
 | Evenementen met een vergunning, en de naam bij wegafsluitingen voor een evenement | Evenementenvergunningen in het [Gemeenteblad](https://zoek.officielebekendmakingen.nl/) van de gemeenten rond Eindhoven, via de SRU-zoekdienst van overheid.nl | Overheidspublicaties, geen auteursrecht (Auteurswet art. 11). Alleen naam, gemeente en dagen; het adres uit de titel blijft weg. Meierijstad publiceert ze meestal als omgevingsvergunning en wordt niet gelezen. |
 | What's on, handmatige invoer | Uitjes in Eindhoven, Helmond en Oirschot (met de dorpen) die iemand zelf heeft nagekeken, als JSON of CSV in `cities/eindhoven/whatson/` of `WHATSON_DIR` (zie [whatson/README.md](whatson/README.md)) | Alleen feiten (titel, tijd, plaats, prijs) met een link naar de originele bron; geen teksten of foto's overnemen. Adressen worden geocodeerd met de [PDOK Locatieserver](https://www.pdok.nl/introductie/-/article/pdok-locatieserver-1) (BAG, CC0) en gekoppeld aan CBS-wijken en -buurten. Een vergunningsaanvraag telt niet als bevestigd uitje en komt hier niet in. |
 | What's on, verleende evenementenvergunningen | Dezelfde Gemeenteblad-vergunningen als hierboven, voor zover de gemeente Eindhoven, Helmond of Oirschot ze verleende en er data in staan | Overheidspublicaties, geen auteursrecht. Automatisch, elk uur; zonder tijden, prijs of programma, en zo getoond. Aanvragen blijven weg. |
@@ -74,6 +88,12 @@ toestemming, het dataplatform van VisitBrabant is alleen voor partners, Visit He
 Visit Oirschot noemt geen voorwaarden (dus geldt het auteursrecht). De What's on-laag linkt naar hun agenda's; wat erop
 staat kan met de hand worden ingevoerd. De evenementenkalender van de gemeente Helmond bevat aanmeldingen, geen
 vergunningen, en telt dus ook niet als bevestigd uitje. De laag is daarom nooit een volledige agenda.
+
+## Tour Van Gogh in Nuenen
+
+De acht schilderijen zijn rechtenvrij en worden door de server opgehaald bij Wikimedia Commons; de teksten zijn zelf geschreven, naar
+gegevens van het [Van Gogh Museum](https://www.vangoghmuseum.nl/) en [Van Gogh Village Nuenen](https://www.vangoghvillagenuenen.nl/).
+Zie [ERFGOED.md](ERFGOED.md).
 
 ## Commercieel of niet
 

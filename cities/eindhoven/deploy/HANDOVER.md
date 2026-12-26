@@ -64,6 +64,11 @@ plannen v4 (`RUIMTELIJKE_PLANNEN_API_KEY` of `~/.living-eindhoven-ruimtelijke-pl
 antwoorden in `.geo/ruimtelijke-plannen`. De app heeft de sleutel niet nodig. Draaien:
 `CITY=eindhoven PYTHONPATH=tools/bake .geo/venv-world/bin/python cities/eindhoven/bake/bestemming.py`.
 
+Geluid en hitte (RIVM) schrijft `cities/eindhoven/bake/velden.py` naar `static/stats/velden.json` en `veld-*.png` (alleen
+numpy nodig). De raadsverkiezing per stembureau schrijft `cities/eindhoven/bake/verkiezingen.py` naar
+`static/stats/stemmen.json` (alleen de standaardbibliotheek); voor een volgende verkiezing de twee adressen bovenin en de
+datum aanpassen. `?cijfer=geluid`, `?cijfer=hitte` en `?cijfer=stemmen` openen de kaarten meteen.
+
 ## Wat er op 10 december is gebouwd
 
 - **Straten en pleinen** uit de ingemeten wegvlakken van de BGT (asfalt, klinkers, stoeptegels, pleinbestrating, rode

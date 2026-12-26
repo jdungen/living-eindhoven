@@ -1,8 +1,10 @@
 import { Tours } from './live/tours.ts';
 import { Future } from './live/future.ts';
 import { PastMaps } from './live/pastmaps.ts';
+import { Growth } from './live/growth.ts';
 import { Overlays } from './live/overlays.ts';
 import './style.css';
+import { langButton, speak } from './ui/lang.ts';
 import * as THREE from 'three';
 import { Engine, SoftwareOnly } from './engine/engine.ts';
 import { isPhone } from './engine/device.ts';
@@ -18,14 +20,17 @@ import { decodeLink, encodeLink, shareable, type Shared } from './ui/share.ts';
 import { MOVING } from '../../shared/model.ts';
 import { App, VIEWS, type Poi } from './ui/app.ts';
 import { Clock } from './ui/clock.ts';
+import { Film, SCRIPT } from './ui/film.ts';
 import { Labels, type Place } from './ui/labels.ts';
 import { toX, toZ, toLon, toLat } from '../../shared/geo.ts';
 import { RainGrid } from './engine/raingrid.ts';
 import { h, hourIn } from './ui/dom.ts';
 import { glance } from './ui/glance.ts';
 import { WhatsOnPanel, ICON_SVG } from './ui/whatson.ts';
+import { SunPanel } from './ui/sun.ts';
 import { encodeFilter } from '../../shared/whatson.ts';
 import { CITY } from '../../shared/city.ts';
+void speak();
 const SQUARES = CITY.labels?.squares ? new RegExp(CITY.labels.squares) : null;
 
 const boot = document.querySelector('.boot') as HTMLElement, ink = boot.querySelector('.ink') as SVGPathElement;
@@ -33,7 +38,7 @@ const prog = (s: string, k: number) => { boot.querySelector('p')!.textContent = 
 prog('Laying out the streets', 0.06);
 /** Shown when the city cannot run here: the film, what is going on in the city now (glance.ts), and a way to try anyway. */
 function fallback(why: string, retry: boolean): never {
-  const f = h('div', { class: 'fall' }, h('video', { src: '/media/preview.mp4', poster: '/media/poster.jpg', autoplay: true, muted: true, loop: true, playsInline: true }), h('div', {}, h('h1', {}, CITY.title), h('p', {}, why), retry ? h('button', { onclick: () => { try { sessionStorage.setItem('lb.force', '1'); sessionStorage.removeItem('lb.lost'); } catch { /* ignore */ } location.reload(); } }, 'Try it anyway') : null, glance()));
+  const f = h('div', { class: 'fall' }, h('video', { src: '/media/preview.mp4', poster: '/media/poster.jpg', autoplay: true, muted: true, loop: true, playsInline: true }), h('div', {}, langButton('chip'), h('h1', {}, CITY.title), h('p', {}, why), retry ? h('button', { onclick: () => { try { sessionStorage.setItem('lb.force', '1'); sessionStorage.removeItem('lb.lost'); } catch { /* ignore */ } location.reload(); } }, 'Try it anyway') : null, glance()));
   // the agenda as a list: it needs no graphics card (ui/whatson.ts); a link can carry its filter and an event
   const wo = new WhatsOnPanel(undefined, true), lk = decodeLink(location.hash); f.lastElementChild!.append(wo.box);
   wo.onChange = () => { const q = new URLSearchParams({ ...encodeFilter(wo.f), ...(wo.sel ? { wi: wo.sel } : {}) }); history.replaceState(null, '', '#&' + q.toString()); };
@@ -65,8 +70,9 @@ const drawHood = (r: [number, number][] | null) => { hoodLine.visible = !!r; if 
 const future = new Future(en.scene); void future.load().then((any) => { if (any && app.wantsFuture()) void future.show(true); });
 const tours = new Tours(en.scene, (x, z) => en.city.height(x, z)); void tours.load();
 const past = new PastMaps(en.scene, (x, z) => en.city.height(x, z), () => ({ x: en.rig.pose.x, z: en.rig.pose.z, mpp: en.mpp })); void past.load(); setInterval(() => { if (past.current) past.update(); }, 400);
+const growth = new Growth(en.scene, (x, z) => en.city.height(x, z)); void growth.load();
 const overlays = new Overlays(en.scene, (x, z) => en.city.height(x, z)); void overlays.load().then((any) => { if (any) overlays.sync(); });
-const app = new App(en, live, fleet, world, clock, { radar, drawHood, plain: (v) => (U.uPlain.value = v ? 1 : 0), overlays: () => overlays.sync(), past, future, tours }); app.learnYears(); app.hoods = en.city.meta.hoods; app.labelsOn = () => labels.on; app.setLabels = (v) => { labels.on = v; try { localStorage.setItem('lb.labels', JSON.stringify(v)); } catch { /* ignore */ } };
+const app = new App(en, live, fleet, world, clock, { radar, drawHood, plain: (v) => (U.uPlain.value = v ? 1 : 0), overlays: () => overlays.sync(), past, growth, future, tours, film: SCRIPT ? () => film?.toggle() : undefined, sun: (x, z, name) => sunPanel.pick(x, z, name) }); app.learnYears(); app.hoods = en.city.meta.hoods; app.labelsOn = () => labels.on; app.setLabels = (v) => { labels.on = v; try { localStorage.setItem('lb.labels', JSON.stringify(v)); } catch { /* ignore */ } };
 // What's on (ui/whatson.ts): an agenda for the coming thirty days, as a list and as counts that open up into pins
 const woV = new THREE.Vector3();
 const whatson = new WhatsOnPanel({
@@ -81,10 +87,19 @@ void whatson.load().then((ok) => {
   addLayer({ id: 'whatson', name: 'Agenda', group: 'City life', on: false, icon: 'flag', color: '#e9c98c', far: 99, note: 'next 30 days' }); app.layersShown();
   const rail = document.querySelector('.rail'), btn = h('button', { class: 'ib', id: 'b-whatson', title: CITY.text?.ui?.["What's on"] ?? "What's on", 'aria-label': CITY.text?.ui?.["What's on"] ?? "What's on", onclick: () => { const on = !whatson.shown; whatson.toggle(on); const l = LAYERS.find((x) => x.id === 'whatson'); if (on && l && !l.on) { l.on = true; saveLayers(); app.layersShown(); } btn.classList.toggle('on', on); } }, ICON_SVG());
   document.getElementById('b-settings')?.before(btn); rail?.parentElement?.append(whatson.box); document.body.insertBefore(whatson.marks, document.getElementById('ui'));
-  const sync = whatson.toggle.bind(whatson); whatson.toggle = (on?: boolean) => { sync(on); btn.classList.toggle('on', whatson.shown); };
+  const sync = whatson.toggle.bind(whatson); whatson.toggle = (on?: boolean) => { sync(on); if (whatson.shown) sunPanel.toggle(false); btn.classList.toggle('on', whatson.shown); };
   whatson.apply(link.extra.w, link.extra.wp); whatson.every();
 });
 en.onFrame.push(() => whatson.frame());
+// The sun on a terrace (ui/sun.ts): while its panel is open, a click on the city asks about that spot
+const sunPanel = new SunPanel(clock, {
+  version: en.city.version, tiles: en.city.meta.tiles, height: (x, z) => en.city.height(x, z), mpp: () => en.mpp, view: () => en.rig.pose,
+  project: (x, y, z) => { woV.set(x, y, z).project(en.rig.cam); return woV.z > 1 || Math.abs(woV.x) > 1.08 || Math.abs(woV.y) > 1.08 ? null : [((woV.x + 1) / 2) * canvas.clientWidth, ((1 - woV.y) / 2) * canvas.clientHeight]; },
+  fly: (x, z) => en.rig.flyTo({ x, z, dist: Math.min(420, en.rig.goal.dist), tilt: 52 }, 1.6),
+  opened: () => { app.close(); app.select(null); if (whatson.shown) whatson.toggle(false); },
+});
+document.getElementById('b-settings')?.before(sunPanel.button); document.querySelector('.rail')?.parentElement?.append(sunPanel.box); document.body.insertBefore(sunPanel.marks, document.getElementById('ui'));
+en.onFrame.push(() => sunPanel.frame());
 fetch('/api/sources', { priority: 'low' }).then((r) => r.json()).then((l) => app.setNames(l)).catch(() => {});
 fetch('/city/places.json?v=' + en.city.version, { priority: 'low' }).then((r) => r.json()).then((d) => {
   const L: Place[] = [], K: Record<string, string> = { museum: 'Museum', attraction: 'Attraction', theatre: 'Theater', library: 'Library', university: 'University', college: 'College', hospital: 'Hospital', stadium: 'Stadium', park: 'Park', station: 'Station', lighthouse: 'Lighthouse', peak: 'Hill', bay: 'Water', monument: 'Monument', memorial: 'Memorial', fort: 'Fort', aerodrome: 'Airport', terminal: 'Airport terminal', place_of_worship: 'Place of worship', hotel: 'Hotel', artwork: 'Public art', townhall: 'City or town hall', courthouse: 'Courthouse' };
@@ -99,18 +114,20 @@ live.onEntity.push((e) => { if (clock.isLive) fleet.set(e); }); live.onDrop.push
 fleet.show = (t) => { const l = layerOfEntity(t.e); return !l || l.on || t.e.id === fleet.selected; };
 live.start(); void fleet.load().catch(() => {});
 
+const film = SCRIPT ? new Film(en, clock, fleet, world, SCRIPT, document.getElementById('ui')!) : null;
+
 // -------------------------------------------------------------- the world follows the data
 const S = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; const cur = { snow: 0, wet: 0, cloud: 0.3, precip: 0, snowf: 0, vis: 16000 };
-const PREV: Record<string, any> = { snow: { wx: 'snow', snowMmH: 3, precipMmH: 2, cloud: 0.72, visibilityM: 11000, snowDepthM: 0.15, tempC: -3, windMps: 5 }, rain: { wx: 'rain', precipMmH: 5, rainMmH: 5, cloud: 1, visibilityM: 8000, tempC: 11, windMps: 7 }, fog: { wx: 'fog', visibilityM: 700, cloud: 1, tempC: 8, windMps: 1 }, spring: { cloud: 0.25 }, summer: { cloud: 0.2 }, autumn: { cloud: 0.2 } };
+const PREV: Record<string, any> = { clear: { wx: 'clear', cloud: 0.05, visibilityM: 20000, precipMmH: 0, snowMmH: 0, snowDepthM: 0 }, snow: { wx: 'snow', snowMmH: 3, precipMmH: 2, cloud: 0.72, visibilityM: 11000, snowDepthM: 0.15, tempC: -3, windMps: 5 }, rain: { wx: 'rain', precipMmH: 5, rainMmH: 5, cloud: 1, visibilityM: 8000, tempC: 11, windMps: 7 }, fog: { wx: 'fog', visibilityM: 700, cloud: 1, tempC: 8, windMps: 1 }, spring: { cloud: 0.25 }, summer: { cloud: 0.2 }, autumn: { cloud: 0.2 } };
 let typical = 0.5; const TRAFFIC = [0.10, 0.06, 0.05, 0.05, 0.08, 0.2, 0.46, 0.78, 0.84, 0.66, 0.58, 0.6, 0.64, 0.64, 0.7, 0.8, 0.9, 0.92, 0.76, 0.58, 0.46, 0.38, 0.28, 0.18];
 let skyT = 0; function sky(dt: number) {
-  const w: any = { ...(clock.weather() ?? {}), ...(clock.preview ? PREV[clock.preview] : {}) }, f: any = clock.env('forecast'), t = clock.lightTime(), k = 1 - Math.exp(-dt * 1.2); const ph = phenology(t), recent = (f?.historyDays ?? []).slice(-5).reduce((s: number, d: any) => s + (d.snowMm ?? d.snow ?? 0), 0); const depth = w.snowDepthM ?? 0, snowing = (w.snowMmH ?? 0) > 0 || w.wx === 'snow'; let snow = clock.preview && clock.preview !== 'snow' ? 0 : Math.max(S(0.0, 0.07, depth), snowing && (w.tempC ?? 5) < 1 ? 0.35 : 0, depth > 0 ? Math.min(0.5, recent / 80) : 0); const grid = clock.preview ? undefined : rainGrid.use(clock.env('rain-grid'), clock.now()); weather.radarWet = !!grid?.wet; const here = grid ? rainGrid.at(toLon(en.rig.focus.x), toLat(en.rig.focus.z)) : undefined; const wxr = grid ? '' : w.wx, pr = here ?? w.precipMmH ?? 0, wet = snowing ? 0.25 : Math.min(1, pr > 0 ? 0.55 + pr * 0.15 : wxr === 'rain' || wxr === 'thunder' ? 0.5 : 0);
+  const w: any = { ...(clock.weather() ?? {}), ...(clock.preview ? PREV[clock.preview] : {}), ...film?.wx }, f: any = clock.env('forecast'), t = clock.lightTime(), k = 1 - Math.exp(-dt * 1.2); const ph = phenology(t), recent = (f?.historyDays ?? []).slice(-5).reduce((s: number, d: any) => s + (d.snowMm ?? d.snow ?? 0), 0); const depth = w.snowDepthM ?? 0, snowing = (w.snowMmH ?? 0) > 0 || w.wx === 'snow'; let snow = clock.preview && clock.preview !== 'snow' ? 0 : Math.max(S(0.0, 0.07, depth), snowing && (w.tempC ?? 5) < 1 ? 0.35 : 0, depth > 0 ? Math.min(0.5, recent / 80) : 0); const grid = clock.preview || film?.on ? undefined : rainGrid.use(clock.env('rain-grid'), clock.now()); weather.radarWet = !!grid?.wet; const here = grid ? rainGrid.at(toLon(en.rig.focus.x), toLat(en.rig.focus.z)) : undefined; const wxr = grid ? '' : w.wx, pr = here ?? w.precipMmH ?? 0, wet = snowing ? 0.25 : Math.min(1, pr > 0 ? 0.55 + pr * 0.15 : wxr === 'rain' || wxr === 'thunder' ? 0.5 : 0);
   cur.snow += (snow - cur.snow) * k; cur.wet += (wet - cur.wet) * (wet > cur.wet ? k : k * 0.15); cur.cloud += ((w.cloud ?? 0.3) - cur.cloud) * k; cur.vis += ((w.visibilityM ?? 16000) - cur.vis) * k; const season = clock.preview === 'spring' ? { leaf: 0.7, autumn: 0, spring: 1, grass: 0.9 } : clock.preview === 'summer' ? { leaf: 1, autumn: 0, spring: 0, grass: 1 } : clock.preview === 'autumn' ? { leaf: 0.95, autumn: 1, spring: 0, grass: 0.8 } : clock.preview === 'snow' ? { leaf: 0, autumn: 1, spring: 0, grass: 0.2 } : ph;
-  const s = applySky(t, { ...w, cloud: cur.cloud, visibilityM: cur.vis }, { ...season, snow: cur.snow, wet: cur.wet }); en.night = s.night; en.soft = 1 - S(-1, 9, s.alt); en.exposure = 1.16 + 0.55 * (1 - S(2, 30, s.alt)) + 0.2 * S(0, -10, s.alt) + 0.3 * S(-6, 1, s.alt) * (1 - S(6, 18, s.alt)); U.uHour.value = hourIn(t); weather.rain = snowing ? 0 : Math.min(1, pr > 0 ? 0.25 + pr * 0.11 : wxr === 'rain' || wxr === 'thunder' ? 0.22 : 0); weather.snow = snowing ? Math.min(1, 0.25 + (w.snowMmH ?? 0.5) * 0.2) : 0; const lt: any = clock.env('lightning'); weather.lightning = clock.preview ? 0 : w.wx === 'thunder' || lt?.active ? 1 : 0; const tide: any = clock.env('tide'); U.uTide.value += ((tide?.levelMsl ?? 0) - U.uTide.value) * k; const sea: any = clock.env('sea'); if (sea?.waveM != null && !clock.preview) U.uWave.value = Math.min(1, U.uWave.value * 0.5 + sea.waveM * 0.2);
+  const s = applySky(t, { ...w, cloud: cur.cloud, visibilityM: cur.vis }, { ...season, snow: cur.snow, wet: cur.wet }); en.night = s.night; en.soft = 1 - S(-1, 9, s.alt); en.exposure = 1.16 + 0.55 * (1 - S(2, 30, s.alt)) + 0.2 * S(0, -10, s.alt) + 0.3 * S(-6, 1, s.alt) * (1 - S(6, 18, s.alt)); U.uHour.value = hourIn(t); weather.rain = snowing ? 0 : Math.min(1, pr > 0 ? 0.25 + pr * 0.11 : wxr === 'rain' || wxr === 'thunder' ? 0.22 : 0); weather.snow = snowing ? Math.min(1, 0.25 + (w.snowMmH ?? 0.5) * 0.2) : 0; const lt: any = clock.env('lightning'); weather.lightning = clock.preview || film?.on ? 0 : w.wx === 'thunder' || lt?.active ? 1 : 0; const tide: any = clock.env('tide'); U.uTide.value += ((tide?.levelMsl ?? 0) - U.uTide.value) * k; const sea: any = clock.env('sea'); if (sea?.waveM != null && !clock.preview) U.uWave.value = Math.min(1, U.uWave.value * 0.5 + sea.waveM * 0.2);
   // representative traffic volume: typical curve by hour, pulled toward observed road speeds when a feed provides them
   const hr = hourIn(clock.now()), i = Math.floor(hr), base = TRAFFIC[i % 24] + (TRAFFIC[(i + 1) % 24] - TRAFFIC[i % 24]) * (hr - i), dow = new Date(clock.now()).getDay(); typical += (base * (dow === 0 || dow === 6 ? 0.78 : 1) - typical) * k; let obs = 0, n = 0; for (const e of live.entities.values()) if (e.kind === 'roadsegment' && typeof e.props.ratio === 'number') { obs += e.props.ratio as number; n++; } U.uTraffic.value = n > 5 ? typical * 0.5 + (1.15 - obs / n) * 0.6 : typical; U.uTrafficOn.value = layer('traffic').on ? 1 : 0; U.uXray.value += (fleet.xray - U.uXray.value) * (1 - Math.exp(-dt * 4)); weather.update(dt, w);
 }
-en.onFrame.push((dt, now) => { clock.tick(dt); sky(dt); fleet.update(now, dt, live.skew); world.update(dt); labels.update(); app.tick(now); if ((en.city.loadedOnce || (now > 6500 && en.city.stats().tiles >= 45)) && !boot.classList.contains('out')) openUp(7); else if (!boot.classList.contains('out')) prog(live.connected ? 'Building the city' : 'Finding everyone', 0.5 + 0.5 * Math.min(1, en.city.stats().tiles / 70)); if (now - skyT > 1500) { skyT = now; const n = '#' + linkNow(); if (n !== location.hash && !app.ambient && boot.classList.contains('out') && !wanted) history.replaceState(null, '', n); } });
+en.onFrame.push((dt, now) => { clock.tick(dt); film?.before(dt); sky(dt); film?.after(dt); fleet.update(now, dt, live.skew); world.update(dt); labels.update(); app.tick(now); if ((en.city.loadedOnce || (now > 6500 && en.city.stats().tiles >= 45)) && !boot.classList.contains('out')) openUp(7); else if (!boot.classList.contains('out')) prog(live.connected ? 'Building the city' : 'Finding everyone', 0.5 + 0.5 * Math.min(1, en.city.stats().tiles / 70)); if (now - skyT > 1500) { skyT = now; const n = '#' + linkNow(); if (n !== location.hash && !app.ambient && !film?.on && boot.classList.contains('out') && !wanted) history.replaceState(null, '', n); } });
 // Dismissing the loading screen and landing the opening view are one step. When tiles are slow, the 15 s
 // fallback used to drop the screen alone, leaving the camera at its pulled-back start and the welcome unshown.
 function openUp(flySeconds: number) {
@@ -118,6 +135,8 @@ function openUp(flySeconds: number) {
   if (!hash) en.rig.flyTo(OPENING, flySeconds);
   setTimeout(() => { if (!link.sel) app.welcome(); }, hash ? 2500 : 5200);
   restore();
+  // livingeindhoven.nl/?film opens on the Christmas film, for a link in a post
+  if (film && new URLSearchParams(location.search).has('film')) app.film();
 }
 setTimeout(() => { if (!boot.classList.contains('out')) openUp(2.5); }, 15000);
 
@@ -150,10 +169,10 @@ addEventListener('hashchange', () => { if (location.hash === '#' + linkNow()) re
 // -------------------------------------------------------------- pointing at things
 const at = (e: PointerEvent | MouseEvent) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; }; let hov = 0;
 canvas.addEventListener('pointermove', (e) => { if (e.buttons || performance.now() - hov < 40) return; hov = performance.now(); const [x, y] = at(e), m = world.pick(x, y), t = m ? null : fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); world.hover = m?.id ?? null; fleet.hover = t?.e.id ?? null; canvas.classList.toggle('hit', !!(m || t)); canvas.title = m ? (m.ev?.title ?? m.e?.label ?? '') : t ? t.e.label : ''; });
-canvas.addEventListener('click', (e) => { if (en.rig.wasDrag) return; const [x, y] = at(e), m = world.pick(x, y); if (m) { app.select({ t: m.ev ? 'event' : 'entity', id: m.id }); return; } const t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); if (t) { app.select({ t: 'entity', id: t.e.id }); return; } const ray = en.mpp < 5 ? en.rig.ray(e.clientX, e.clientY) : null, b = ray ? en.city.pick(ray) : null, f = ray ? future.pick(ray) : null; if (f && (!b || f.dist <= ray!.origin.distanceTo(b.point))) app.select({ t: 'building', name: f.m.n, x: (f.m.b[0] + f.m.b[2]) / 2, z: (f.m.b[1] + f.m.b[3]) / 2, top: f.m.b[5], base: f.m.b[4], kick: f.m.s ? 'Under construction' : 'Approved, not yet built', prov: future.credit ? `Form: ${future.credit}` : undefined, rec: { d: f.m.p } }); else if (b) app.select({ t: 'building', id: b.id, name: b.name, x: b.x, z: b.z, top: b.top, base: b.base }); else app.select(null); });
+canvas.addEventListener('click', (e) => { if (en.rig.wasDrag) return; if (sunPanel.shown) { const ray = en.rig.ray(e.clientX, e.clientY), g = en.city.ground(ray); if (g) void sunPanel.aim(ray.origin, ray.direction, g); return; } const [x, y] = at(e), m = world.pick(x, y); if (m) { app.select({ t: m.ev ? 'event' : 'entity', id: m.id }); return; } const t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); if (t) { app.select({ t: 'entity', id: t.e.id }); return; } const ray = en.mpp < 5 ? en.rig.ray(e.clientX, e.clientY) : null, b = ray ? en.city.pick(ray) : null, f = ray ? future.pick(ray) : null; if (f && (!b || f.dist <= ray!.origin.distanceTo(b.point))) app.select({ t: 'building', name: f.m.n, x: (f.m.b[0] + f.m.b[2]) / 2, z: (f.m.b[1] + f.m.b[3]) / 2, top: f.m.b[5], base: f.m.b[4], kick: f.m.s ? 'Under construction' : 'Approved, not yet built', prov: future.credit ? `Form: ${future.credit}` : undefined, rec: { d: f.m.p } }); else if (b) app.select({ t: 'building', id: b.id, name: b.name, x: b.x, z: b.z, top: b.top, base: b.base }); else { const g = en.city.ground(en.rig.ray(e.clientX, e.clientY)), road = g && en.mpp < 25 ? world.pickRoad(g.x, g.z, Math.max(5, en.mpp * 7)) : null; app.select(road ? { t: 'entity', id: road.id } : null); } });
 canvas.addEventListener('dblclick', (e) => { const p = en.city.ground(en.rig.ray(e.clientX, e.clientY)); const [x, y] = at(e), t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); if (t) { app.select({ t: 'entity', id: t.e.id }); app.follow(); } else if (p) en.rig.flyTo({ x: p.x, z: p.z, dist: Math.max(400, en.rig.goal.dist * 0.5) }); });
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { sessionStorage.setItem('lb.lost', String(+(sess('lost') ?? 0) + 1)); sessionStorage.removeItem('lb.force'); } catch { /* ignore */ } setTimeout(() => location.reload(), 1200); });
 if (CITY.roads?.cars) U.uTrafficK.value.set(...CITY.roads.cars); if (CITY.roads?.centre === 'white') U.uCentre.value.set(0.93, 0.91, 0.86);
-const startStats = () => initStats({ canvas, pick: (x, y) => { if (en.rig.wasDrag) return null; const p = en.city.ground(en.rig.ray(x, y)); return p ? { x: p.x, z: p.z } : null; }, plain: (v) => (U.uPlain.value = v ? 1 : 0), scene: en.scene, height: (x, z) => en.city.height(x, z), focus: () => ({ x: en.rig.pose.x, z: en.rig.pose.z, dist: en.rig.pose.dist }), fly: (x, z) => en.rig.flyTo({ x, z, dist: Math.max(1800, Math.min(en.rig.pose.dist, 4500)) }, 1.6) }).then((s) => ((window as any).lb.stats = s));
-en.start(); (window as any).lb = { e: en, U, live, fleet, world, app, clock, labels, weather, whatson };
+const startStats = () => initStats({ canvas, pick: (x, y) => { if (en.rig.wasDrag) return null; const p = en.city.ground(en.rig.ray(x, y)); return p ? { x: p.x, z: p.z } : null; }, ray: (x, y) => en.rig.ray(x, y), plain: (v) => (U.uPlain.value = v ? 1 : 0), scene: en.scene, height: (x, z) => en.city.height(x, z), focus: () => ({ x: en.rig.pose.x, z: en.rig.pose.z, dist: en.rig.pose.dist }), fly: (x, z) => en.rig.flyTo({ x, z, dist: Math.max(1800, Math.min(en.rig.pose.dist, 4500)) }, 1.6) }).then((s) => ((window as any).lb.stats = s));
+en.start(); (window as any).lb = { film, e: en, U, live, fleet, world, app, clock, labels, weather, whatson };
 startStats();

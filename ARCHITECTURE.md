@@ -68,7 +68,14 @@ when a card is opened. Boston's list comes from `cities/boston/bake/fetch_wiki.p
 **Tours.** A city may bake a list of guided tours, `tours/tours.json`: stops with a place, text, and the addresses of a recording
 and a picture, which the server relays (`/city/tours/audio/...`, `/city/tours/img/...`). The places panel lists them and a bar at the
 foot of the screen runs one (`web/src/live/tours.ts`). Boston's come from `cities/boston/bake/tours.py`, which needs a free National
-Park Service key at bake time only.
+Park Service key at bake time only. A city can also ship tours with the app, in `static/tours/tours.json`, with places in lat/lon and a
+camera view for each stop.
+
+**The sun at a spot.** A panel tells until when a chosen spot has direct sun on a chosen day (`web/src/ui/sun.ts`). A worker reads
+the building tiles within 1.5 km and draws them once as a skyline: per half degree of the compass, the height of the highest edge
+(`web/src/live/skyline.ts`). A day is then the sun's path held against it, minute by minute (`web/src/live/sun.ts`). Trees within
+130 m are kept as crowns, since the sun also shines under them, and count only while in leaf. The scene is lit for the same day and
+hour. A city may ship `static/terraces/terraces.json` to list its terraces by name; without it any spot can be tapped.
 
 **The city in a year.** A city may bake, for each vertex of its building tiles, the year its building was built: `years/meta.json`
 and `years/<kind>/<tx>_<ty>.bin` (runs of count and year). The building shader throws away a vertex whose year is later than the

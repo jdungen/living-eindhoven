@@ -15,6 +15,10 @@
   ],
   "tz": "Europe/Amsterdam",
   "units": "metric",
+  "languages": [
+    "en",
+    "nl"
+  ],
   "buildingFinish": "dutch-brick",
   "departures": {
     "stop": "eindhoven-centraal",
@@ -266,6 +270,30 @@
       }
     ]
   ],
+  "film": {
+    "open": {"x": -1588, "z": -213, "r": 84, "az": 70, "tilt": 12, "at": [5, 9]},
+    "path": [
+      [6, -1580, -208, 330, 66, 34, 14],
+      [11, -1420, -190, 640, 80, 22, 18],
+      [19, -200, -20, 1050, 98, 18, 20],
+      [27, 360, 110, 900, 128, 15, 25],
+      [35, 640, 440, 820, 165, 14, 25],
+      [42, 640, 400, 1500, 205, 10, 60],
+      [48, 655, 480, 760, 175, 9, 50]
+    ],
+    "hour": [[0, 15.5], [6, 15.8], [11, 16.15], [19, 16.6], [31, 17.0], [43, 17.45], [100, 17.5]],
+    "snow": [14, 27],
+    "lights": [26, 38, 380, 105],
+    "sleigh": {"from": [1140, 640, 215], "to": [120, 160, 175], "at": [38, 48], "size": 6.5},
+    "globe": {"x": 662, "z": 512, "r": 118, "az": 128, "tilt": 11, "at": [47, 60]},
+    "say": [
+      [9, 14, "Kerst in Eindhoven."],
+      [15.5, 21, "Dan begint het te sneeuwen."],
+      [27.5, 33.5, "In de Lichtstad gaan de lampjes aan."],
+      [39.5, 45.5, "En iemand moet vanavond nog werken."]
+    ],
+    "end": "Fijne kerstdagen"
+  },
   "text": {
     "bikeshare": "Shared bikes and scooters",
     "layers": {
@@ -275,7 +303,7 @@
       "air": "Vliegtuigen",
       "sea": "Boten",
       "traffic": "Verkeer (gesimuleerd)",
-      "stations": "Stations",
+      "stations": "Treinstations",
       "transitalerts": "Storingen openbaar vervoer",
       "groundwater": "Waterstanden · De Dommel",
       "buoys": "Boeien en getijden",
@@ -299,7 +327,7 @@
       "culture": "Musea, lezingen en campus",
       "community": "Markten en buurtevenementen",
       "venues": "Locaties",
-      "art": "Kunst in de openbare ruimte",
+      "art": "Kunst uit de wederopbouw",
       "311": "Meldingen",
       "dev": "Bouw en vergunningen",
       "meetings": "Openbare vergaderingen",
@@ -307,7 +335,8 @@
       "safety": "Veiligheidsmeldingen",
       "wildlife": "Dierwaarnemingen",
       "air-sensors": "Lucht en weerstations",
-      "heritage": "Philips-erfgoed",
+      "heritage": "Monumenten",
+      "stones": "Struikelstenen",
       "infra": "Satellieten en radio",
       "whatson": "Agenda"
     },
@@ -333,7 +362,7 @@
         "AHN",
         "https://www.ahn.nl/"
       ],
-      " (CC0). Streets, squares, trees and lamps: BGT (CC BY 4.0); the trees of Eindhoven itself from the municipality's tree register (data.eindhoven.nl, public domain). Parcels: Kadaster, kadastrale kaart (CC BY 4.0). Health per neighbourhood: RIVM estimates from the Gezondheidsmonitor Volwassenen en Ouderen, GGD'en/CBS/RIVM (CC BY 4.0). Districts and neighbourhood figures: CBS Wijk- en Buurtkaart and Kerncijfers wijken en buurten (CC BY 4.0), all through ",
+      " (CC0). Streets, squares, trees and lamps: BGT (CC BY 4.0); the trees of Eindhoven itself from the municipality's tree register (data.eindhoven.nl, public domain). Parcels: Kadaster, kadastrale kaart (CC BY 4.0). Health per neighbourhood: RIVM estimates from the Gezondheidsmonitor Volwassenen en Ouderen, GGD'en/CBS/RIVM (CC BY 4.0). Noise and urban heat: RIVM (public domain). Council election 2026: Kiesraad, polling stations from Waar is mijn stemlokaal (CC0). Districts and neighbourhood figures: CBS Wijk- en Buurtkaart and Kerncijfers wijken en buurten (CC BY 4.0), all through ",
       [
         "PDOK",
         "https://www.pdok.nl/"
@@ -413,7 +442,7 @@
         "Open Waters AIS",
         "https://openwaters.io/ais"
       ],
-      ". Sky: CelesTrak, NASA JPL. Earthquakes: USGS. Wildlife: ",
+      ". Monuments, post-war art, Stolpersteine and the growth of the city: municipality of Eindhoven (data.eindhoven.nl, public domain). Articles on buildings: Wikidata (CC0) and Wikipedia (CC BY-SA). Air photographs of earlier years: Beeldmateriaal Nederland through PDOK (CC BY 4.0). Sky: CelesTrak, NASA JPL. Earthquakes: USGS. Wildlife: ",
       [
         "iNaturalist",
         "https://www.inaturalist.org/"
@@ -451,12 +480,51 @@
       "Places & saved views": "Plekken en bewaarde beelden",
       "Time of day & playback": "Tijd en terugspelen",
       "Ambient mode": "Rondkijkmodus",
+      "Christmas film": "Kerstfilm",
+      "Leave the film": "Film verlaten",
+      "Tap the globe to shake it.": "Tik op de bol om te schudden.",
+      "Click or press space to shake the globe. Escape leaves.": "Klik of druk op spatie om te schudden. Escape sluit de film.",
       "Settings": "Instellingen",
       "About": "Over",
       "What's on": "Agenda",
       "Day": "Dag",
       "Night": "Nacht",
-      "Night: the street lamps are lit": "Nacht: de lantaarnpalen branden"
+      "Night: the street lamps are lit": "Nacht: de lantaarnpalen branden",
+      "Sun on your terrace": "Zon op je terras",
+      "Sun here": "Zon op deze plek",
+      "Today": "Vandaag",
+      "Tomorrow": "Morgen",
+      "Longest day": "Langste dag",
+      "Close": "Sluiten",
+      "Time of day": "Tijd van de dag",
+      "Looking at the buildings around it…": "De gebouwen eromheen bekijken…",
+      "The buildings here could not be read. Try again.": "De gebouwen hier konden niet worden gelezen. Probeer het nog eens.",
+      "Choose a terrace, or tap any spot on the map.": "Kies een terras, of tik op een plek op de kaart.",
+      "Tap a spot on the map to see until when it has the sun.": "Tik op een plek op de kaart om te zien tot hoe laat daar zon is.",
+      "Find a terrace": "Zoek een terras",
+      "No terrace by that name. Tap its spot on the map instead.": "Geen terras met die naam. Tik de plek aan op de kaart.",
+      "This spot": "Deze plek",
+      "on the roof": "op het dak",
+      "Terraces": "Terrassen",
+      "Only sun through the trees": "Alleen zon door de bomen",
+      "No sun this day": "Geen zon op deze dag",
+      "Sun until {0}": "Zon tot {0}",
+      "In the sun now, until {0}": "Nu in de zon, tot {0}",
+      "Sun again from {0} to {1}": "Weer zon van {0} tot {1}",
+      "No more sun today": "Vandaag geen zon meer",
+      "{0} min": "{0} min",
+      "{0} h {1} min": "{0} uur {1} min",
+      "Play the day": "Speel de dag af",
+      "Stop": "Stop",
+      "in the sun": "in de zon",
+      "under the trees": "onder de bomen",
+      "in the shade": "in de schaduw",
+      "the sun is down": "de zon is onder",
+      "Direct sun: {0}": "Volle zon: {0}",
+      "The buildings around it keep the sun away all day.": "De gebouwen eromheen houden de zon de hele dag tegen.",
+      "Under the trees: {0}": "Onder de bomen: {0}",
+      "Only the place itself is mapped, so this is the pavement in front of it. Is the terrace elsewhere? Tap it on the map.": "Alleen de zaak zelf staat op de kaart, dus dit is de stoep ervoor. Ligt het terras ergens anders? Tik het aan op de kaart.",
+      "With a clear sky, for someone sitting down. Buildings are measured, trees are estimates; parasols and awnings are not counted.": "Bij een heldere hemel, voor iemand die zit. Gebouwen zijn gemeten, bomen geschat; parasols en luifels tellen niet mee."
     }
   },
   "roads": {
@@ -478,16 +546,21 @@
       "Vervoer": [
         "bus",
         "commuter",
+        "stations",
         "air",
         "bikes",
         "sea",
         "traffic"
       ],
       "Wegen": [
+        "speed",
         "roads",
         "construction",
         "ev",
         "crashes"
+      ],
+      "Bouwen": [
+        "dev"
       ],
       "Weer en lucht": [
         "radar",
@@ -505,7 +578,9 @@
         "community"
       ],
       "Erfgoed": [
-        "heritage"
+        "heritage",
+        "art",
+        "stones"
       ],
       "Routes": [],
       "Water": [

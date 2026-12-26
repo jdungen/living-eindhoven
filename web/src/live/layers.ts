@@ -43,6 +43,7 @@ export const LAYERS: Layer[] = [
   { id: 'wildlife', name: 'Wildlife sightings', group: 'Nature', on: false, kinds: ['wildlife'], events: ['wildlife'], icon: 'bird', color: '#5f8f4d', far: 12 },
   { id: 'air-sensors', name: 'Weather & environment sensors', group: 'Nature', on: false, kinds: ['sensor'], events: ['water-quality', 'air-quality', 'earthquake'], icon: 'sensor', color: '#5f9a9a', far: 24, notSources: /count/ },
   ...(Object.values(CITY.layers?.groups ?? {}).some((ids) => ids.includes('heritage')) ? [{ id: 'heritage', name: 'Heritage', group: 'City life', on: false, kinds: ['place'], sources: /^heritage-/, icon: 'art', color: '#b88a4d', far: 6 } satisfies Layer] : []),
+  ...(Object.values(CITY.layers?.groups ?? {}).some((ids) => ids.includes('stones')) ? [{ id: 'stones', name: 'Stolpersteine', group: 'City life', on: false, kinds: ['place'], sources: /^stones-/, icon: 'dot', color: '#d8b25a', far: 6 } satisfies Layer] : []),
   { id: 'infra', name: 'Internet & radio', group: 'World', on: false, kinds: ['radio', 'satellite', 'place', 'other'], events: ['other'], icon: 'sensor', color: '#7a6fb0', far: 24, sources: /./ },
 ];
 // a city may call a layer by its own name: city.json text.layers, by layer id

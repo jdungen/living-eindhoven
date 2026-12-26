@@ -5,11 +5,13 @@ import { inBounds } from '../../../shared/model.ts';
 /**
  * Guided tours: baked /city/tours/tours.json in scene coordinates, or city-static /tours/tours.json using WGS84
  * lat/lon so a short textual tour ships without rebaking tiles. Optional baked recordings and pictures stay with
- * their maker and reach the page via /city/tours/audio and /city/tours/img.
+ * their maker and reach the page via /city/tours/audio and /city/tours/img. A city-static tour may name pictures
+ * the same way, and say how the camera looks at a stop.
  */
-export interface TourStop { /** name */ n: string; x: number; z: number; /** what to know */ t: string; /** the way to the next stop */ d?: string | null; /** has narration */ a?: string | null; /** more to read */ u?: string | null; /** picture: address, description, credit */ i?: [string, string, string] | null }
+export interface TourStop { /** name */ n: string; x: number; z: number; /** what to know */ t: string; /** the way to the next stop */ d?: string | null; /** has narration */ a?: string | null; /** more to read */ u?: string | null; /** picture: address, description, credit, and words to put under it */ i?: [string, string, string, string?] | null; /** how the camera looks at it, where the usual view does not suit */ v?: StopView | null }
+export interface StopView { dist?: number; az?: number; tilt?: number }
 export interface Tour { id: string; title: string; about: string; minutes?: number[] | null; credit: string; stops: TourStop[] }
-type LocalStop = Pick<TourStop, 'n' | 't' | 'd' | 'u'> & { lat: number; lon: number };
+type LocalStop = Pick<TourStop, 'n' | 't' | 'd' | 'u' | 'i' | 'v'> & { lat: number; lon: number };
 type LocalTour = Omit<Tour, 'stops'> & { stops: LocalStop[] };
 
 async function readTours<T>(path: string): Promise<T[]> {
@@ -23,12 +25,17 @@ async function readTours<T>(path: string): Promise<T[]> {
   return [];
 }
 
+/** A picture is asked for through the server, which has the same list; here it only has to be complete. */
+const picture = (i: LocalStop['i']): TourStop['i'] => (Array.isArray(i) && i.length >= 3 && i.every((q) => typeof q === 'string') && /^https:\/\//.test(i[0]) ? i : null);
+const within = (n: unknown, a: number, b: number) => (typeof n === 'number' && n >= a && n <= b ? n : undefined);
+const stopView = (v: LocalStop['v']): StopView | null => (v ? { dist: within(v.dist, 220, 5000), az: within(v.az, 0, 360), tilt: within(v.tilt, 12, 89) } : null);
+
 function locateTour(t: LocalTour): Tour | null {
   if (!t || !/^[a-z0-9-]{1,60}$/.test(t.id) || typeof t.title !== 'string' || typeof t.credit !== 'string' || !Array.isArray(t.stops) || !t.stops.length) return null;
   const stops: TourStop[] = [];
   for (const s of t.stops) {
     if (!s || typeof s.n !== 'string' || typeof s.t !== 'string' || !inBounds(s.lat, s.lon)) return null;
-    stops.push({ n: s.n, x: toX(s.lon), z: toZ(s.lat), t: s.t, d: typeof s.d === 'string' ? s.d : null, u: typeof s.u === 'string' ? s.u : null });
+    stops.push({ n: s.n, x: toX(s.lon), z: toZ(s.lat), t: s.t, d: typeof s.d === 'string' ? s.d : null, u: typeof s.u === 'string' ? s.u : null, i: picture(s.i), v: stopView(s.v) });
   }
   return { id: t.id, title: t.title, about: t.about, credit: t.credit, stops };
 }

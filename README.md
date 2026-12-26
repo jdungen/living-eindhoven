@@ -24,10 +24,13 @@ A side hobby project by [Jan van den Dungen](https://vandendungen.com/). Built o
 - **Ships** on the canals, from Open Waters AIS.
 - **Weather** from Open-Meteo: sun, cloud, rain, wind and visibility shape the scene.
 - **Roads.** Closures, road works and incidents from NDW.
+- **Sun on your terrace.** Pick a day and tap a spot: until when it has the sun, from the measured buildings around it.
 - **Neighbourhood figures.** CBS key figures per district and neighbourhood, and a Health theme with RIVM's estimates per
   neighbourhood from the Gezondheidsmonitor (GGD'en, CBS and RIVM).
+- **Noise, heat and votes.** In the same panel: the RIVM's maps of yearly noise and of the urban heat island, and the council
+  election of 2026 as a column at every polling station.
 - **Also:** satellites, earthquakes, wildlife sightings, the years slider, search, playback and source health from the engine.
-- **In English, the Dutch way.** The interface is English, but metric: °C, km/h and metres, a 24-hour clock and day-month dates.
+- **In Dutch and English.** A button changes the language; until you choose, the browser's language decides. Either way it is metric: °C, km/h and metres, a 24-hour clock and day-month dates.
 
 Every item shows its source, its age, and whether it is *observed, estimated, scheduled, historical* or *simulated*.
 
@@ -44,6 +47,8 @@ The full list, with the licence and terms of each source, is in
 | Map, roads, water | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Overture Maps](https://overturemaps.org/) | ODbL 1.0 |
 | Neighbourhood figures | CBS Kerncijfers wijken en buurten | CC BY 4.0 |
 | Health per neighbourhood | RIVM, Gezondheidsmonitor Volwassenen en Ouderen, GGD'en/CBS/RIVM | CC BY 4.0 |
+| Noise and heat | RIVM, Geluid in Nederland and Stedelijk hitte-eiland effect | Public domain |
+| Council election 2026 | [Kiesraad](https://www.kiesraad.nl/), places from [Waar is mijn stemlokaal](https://waarismijnstemlokaal.nl/data) | CC0 |
 | Buses, trains | [OVapi](https://gtfs.ovapi.nl/) (NDOV), optionally the NS API | CC0, NS terms |
 | Roads | [NDW](https://opendata.ndw.nu/) | CC0 |
 | Aircraft | [adsb.lol](https://adsb.lol/), the Eindhoven Airport board | ODbL 1.0 |
@@ -82,7 +87,7 @@ and several GB of disk.
 ## Using it
 
 Drag to pan, right-drag to turn and tilt, scroll to zoom. On touch, pinch and twist. Click anything; double-click a vehicle to ride along.
-`/` search · `L` layers · `P` places · `T` time and playback · `U` underground · `M` ambient · `H` hide interface · `?` about
+`/` search · `L` layers · `P` places · `T` time and playback · `U` underground · `M` ambient · `X` Christmas film (or open the page with `?film`) · `H` hide interface · `?` about
 
 The address bar is a link to what you see: the camera, the thing you clicked (a road closure, a bus, a building)
 and any layer you switched on. Whoever opens it lands on the same view with the same card open. A thing that has
@@ -117,6 +122,9 @@ Changes that are useful to every city, not only Eindhoven, are offered back to L
 The engine, the rendering and most of what you see come from his work; this fork adds the city of Eindhoven. The original
 README, about Boston and about forking, is kept in [LIVING_BOSTON.md](LIVING_BOSTON.md). The About panel in the app shows
 "Built on Living Boston" and "Part of Living World", as Living Boston asks of every fork.
+
+The Christmas film with its snow globe, sleigh and tree lights was made for
+[Living Paris](https://github.com/CousinCombey/living-paris) by John Kouto (MIT); this fork gives it a route through Eindhoven.
 
 Code is [MIT](LICENSE), © Living Boston contributors. Data keeps its own licences. Not affiliated with or endorsed by the
 municipalities, Eindhoven Airport, NS, Hermes, Arriva, Bravo or any data provider. Not for navigation or safety decisions.

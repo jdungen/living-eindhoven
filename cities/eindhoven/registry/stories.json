@@ -1,0 +1,97 @@
+[
+  {
+    "id": "heritage-eindhoven-monuments",
+    "name": "Municipal monuments and buildings of historic interest (Eindhoven)",
+    "provider": "Municipality of Eindhoven",
+    "category": "Erfgoed",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "no runtime requests",
+    "updateFrequency": "when bake/stories.py is run again",
+    "observedLatency": null,
+    "license": "Public domain (as the data portal states)",
+    "class": "static",
+    "status": "integrated",
+    "adapter": "cities/eindhoven/adapters/heritage/stories.ts",
+    "docs": "https://data.eindhoven.nl/explore/dataset/monumenten/",
+    "endpoint": "https://data.eindhoven.nl/api/explore/v2.1/catalog/datasets/monumenten/exports/geojson",
+    "dataType": "Outlines with number, status, address, year, architect and a PDF",
+    "coverage": "The municipality of Eindhoven only",
+    "tested": {
+      "at": "2026-12-25",
+      "result": "1,612 outlines, 836 monuments: 563 municipal monuments and 273 buildings of historic interest; 818 tied to a building of the model"
+    },
+    "limitations": "National monuments are not in this list; a building that is one links to the national register through Wikidata. Year and architect are missing for some."
+  },
+  {
+    "id": "art-eindhoven-postwar",
+    "name": "Art from the post-war years (Eindhoven)",
+    "provider": "Municipality of Eindhoven",
+    "category": "Erfgoed",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "no runtime requests",
+    "updateFrequency": "when bake/stories.py is run again",
+    "observedLatency": null,
+    "license": "Public domain (as the data portal states)",
+    "class": "static",
+    "status": "integrated",
+    "adapter": "cities/eindhoven/adapters/heritage/stories.ts",
+    "docs": "https://data.eindhoven.nl/explore/dataset/wederopbouwkunst/",
+    "endpoint": "https://data.eindhoven.nl/api/explore/v2.1/catalog/datasets/wederopbouwkunst/exports/geojson",
+    "dataType": "Points with title, artist, material, year, place on the building and a remark",
+    "coverage": "The municipality of Eindhoven only",
+    "tested": {
+      "at": "2026-12-25",
+      "result": "146 works; 140 tied to a building"
+    },
+    "limitations": "Some works are indoors, moved or in storage; the card carries the register's remark."
+  },
+  {
+    "id": "stones-eindhoven",
+    "name": "Stolpersteine (Eindhoven)",
+    "provider": "Municipality of Eindhoven",
+    "category": "Erfgoed",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "no runtime requests",
+    "updateFrequency": "when bake/stories.py is run again",
+    "observedLatency": null,
+    "license": "Public domain (as the data portal states)",
+    "class": "static",
+    "status": "integrated",
+    "adapter": "cities/eindhoven/adapters/heritage/stories.ts",
+    "docs": "https://data.eindhoven.nl/explore/dataset/struikelstenen-punt/",
+    "endpoint": "https://data.eindhoven.nl/api/explore/v2.1/catalog/datasets/struikelstenen-punt/exports/geojson",
+    "dataType": "Points with the name, birth and death of each person remembered",
+    "coverage": "The municipality of Eindhoven only",
+    "tested": {
+      "at": "2026-12-25",
+      "result": "235 people at 100 addresses"
+    },
+    "limitations": "Names and dates as recorded; a few dates are missing."
+  },
+  {
+    "id": "wikidata-buildings",
+    "name": "Wikipedia articles and pictures of buildings",
+    "provider": "Wikidata, Wikipedia and Wikimedia Commons",
+    "category": "Erfgoed",
+    "docs": "https://www.wikidata.org/wiki/Wikidata:Data_access",
+    "endpoint": "https://query.wikidata.org/sparql when stories.py is run; https://nl.wikipedia.org/api/rest_v1/ and https://commons.wikimedia.org/ when a card is opened",
+    "dataType": "Which building has an article or a picture; the summary and the picture are fetched one at a time",
+    "coverage": "The whole area",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "one card at a time, kept for a day",
+    "updateFrequency": "the list: when it is baked; the text: daily",
+    "observedLatency": null,
+    "license": "Wikidata CC0; Wikipedia text CC BY-SA 4.0; each picture under its own licence, shown under it",
+    "class": "static",
+    "status": "baked",
+    "tested": {
+      "at": "2026-12-25",
+      "result": "812 buildings, 319 with an article in Dutch or English"
+    },
+    "limitations": "A building is matched by the point Wikidata gives it. Items recorded as gone, and streets, squares, bridges and memorials, are left out."
+  }
+]
