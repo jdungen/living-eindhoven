@@ -139,7 +139,7 @@ export default defineAdapter({
     if (!sites || Date.now() - sites.at > DAY) {
       try {
         const list: Section[] = [];
-        for await (const x of elements(await ctx.buffer(BASE + SITES, { timeoutMs: 120e3, maxBytes: 30e6 }), 'roa:measurementSite')) { const s = sectionOf(x); if (s) list.push(s); }
+        for await (const x of elements(await ctx.buffer(BASE + SITES, { timeoutMs: 120e3, maxBytes: 30e6 }), 'roa:measurementSite')) { const s = sectionOf(x); if (s) list.push(JSON.parse(JSON.stringify(s))); } // a copy: a name cut from the text would keep that stretch of the file in memory
         if (!list.length) throw new Error('no sections in the site file');
         sites = { at: Date.now(), list: dedupe(list) }; ctx.cacheSet('sections', sites, 14 * DAY); ctx.log(`${list.length} sections, ${sites.list.length} without overlap`);
       } catch (e) { if (!sites) throw e; sites = { ...sites, at: Date.now() - DAY + 3600e3 }; ctx.log(`sections: ${(e as Error).message}`); }
