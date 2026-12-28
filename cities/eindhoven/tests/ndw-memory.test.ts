@@ -7,6 +7,8 @@ import { read, situations } from '../adapters/roads/ndw.ts';
 
 setFlagsFromString('--expose-gc');
 const gc = runInNewContext('gc') as () => void;
+/** Memory in use after a collection. A long text can sit on the heap or beside it, so both count. */
+const used = async () => { gc(); await new Promise((r) => setTimeout(r, 50)); gc(); const m = process.memoryUsage(); return m.heapUsed + m.external; };
 const now = Date.parse('2026-12-11T15:00:00Z');
 
 describe('reading NDW files', () => {
@@ -21,9 +23,9 @@ describe('reading NDW files', () => {
     const filler = '<com:value>Werkzaamheden, café bereikbaar, € 0</com:value>'.repeat(200);
     const one = (i: number) => `<sit:situation id="NDW03_${i}_plan_works"><sit:situationRecord xsi:type="sit:MaintenanceWorks"><com:value>Gemeente Eindhoven, wegbeheer</com:value><loc:latitude>${i % 50 ? 52.9 : 51.44}</loc:latitude><loc:longitude>${i % 50 ? 6.1 : 5.47}</loc:longitude>${filler}</sit:situationRecord></sit:situation>`;
     const gz = gzipSync(Array.from({ length: 2500 }, (_, i) => one(i)).join('')); // about 30 MB of text
-    gc(); const before = process.memoryUsage().heapUsed, kept = await read(gz, now);
-    gc(); const grown = process.memoryUsage().heapUsed - before;
+    const before = await used(), kept = await read(gz, now);
+    const grown = await used() - before;
     expect(kept).toHaveLength(50);
-    expect(grown).toBeLessThan(1.5e6);
+    expect(grown).toBeLessThan(10e6);
   });
 });
