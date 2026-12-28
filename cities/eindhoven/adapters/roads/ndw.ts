@@ -1,7 +1,7 @@
-import { gunzipSync } from 'node:zlib';
 import { defineAdapter } from '../../../../server/src/core/adapter.ts';
 import { inBounds, type CityEvent, type EventKind } from '../../../../shared/model.ts';
 import { ENV, permitFor, permits, type Found } from '../events/gemeenteblad.ts';
+import { elements } from './ndw-reistijden.ts';
 
 /**
  * Road closures, roadworks and incidents in and around Eindhoven and Oirschot from the NDW (Nationale Databank
@@ -85,6 +85,17 @@ export function situations(xml: string, now = Date.now()): CityEvent[] {
   return out;
 }
 
+/**
+ * The situations of a gzipped file, read one at a time: the planning feed is about 170 MB unzipped. What is kept is a
+ * copy that owns its strings. A name cut out of the text shares the memory of all of it, so without the copy a handful
+ * of events held the whole feed until the next hourly read, which then needed room for two of them.
+ */
+export async function read(gz: Buffer, now = Date.now()): Promise<CityEvent[]> {
+  const out: CityEvent[] = [];
+  for await (const x of elements(gz, 'sit:situation')) for (const e of situations(x, now)) out.push(JSON.parse(JSON.stringify(e)));
+  return out;
+}
+
 /** An event closure named after the permit behind it, when the Gemeenteblad has one close by for the same days. */
 export function named(e: CityEvent, list: Found[]): CityEvent {
   if (!e.props.isEvent || e.lat == null || e.lon == null || !list.length) return e;
@@ -104,13 +115,12 @@ export default defineAdapter({
     const ev = new Map<string, CityEvent>();
     for (const f of FILES) {
       const b = await ctx.buffer(BASE + f, { timeoutMs: 60e3, maxBytes: 8e6 });
-      const xml = (b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b, { maxOutputLength: 200e6 }) : b).toString('utf8');
-      for (const e of situations(xml)) ev.set(e.id, e);
+      for (const e of await read(b)) ev.set(e.id, e);
     }
     if (!planned || Date.now() - planned.at > 3600e3) {
       try {
         const b = await ctx.buffer(BASE + PLANNED, { timeoutMs: 120e3, maxBytes: 40e6 });
-        planned = { at: Date.now(), ev: situations(gunzipSync(b, { maxOutputLength: 600e6 }).toString('utf8')) };
+        planned = { at: Date.now(), ev: await read(b) };
       } catch (e) { ctx.log(`planned works: ${(e as Error).message}`); }
     }
     // the current files describe what is on the road now; the plan fills in what is still to come
