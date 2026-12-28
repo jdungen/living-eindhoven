@@ -2,7 +2,9 @@ import Database from 'better-sqlite3';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { Worker } from 'node:worker_threads';
 import { MOVING, type Observation, type SourceHealth } from '../../../shared/model.ts';
+import { pruning } from './prune.mjs';
 import type { Store } from './store.ts';
 
 /** [id, kind, lat, lon, alt, heading, speed, label, color] */
@@ -80,13 +82,15 @@ export class Db {
       .run({ id: h.id, s: h.lastSuccess ?? null, l: h.latencyMs ?? null, n: h.newestObservation ?? null, ok: ok ? 1 : 0, f: ok ? 0 : 1 });
   }
   health() { return this.db.prepare('select * from health').all() as any[]; }
-  prune(frameHours: number, eventDays: number) {
-    const now = Date.now();
-    this.db.prepare('delete from frames where t < ?').run(Math.floor((now - frameHours * 3600e3) / 1000));
-    this.db.prepare('delete from events where last_seen < ?').run(now - eventDays * 86400e3);
-    this.db.prepare('delete from env where t < ?').run(now - eventDays * 86400e3);
-    this.db.prepare('delete from obs where t < ?').run(now - eventDays * 86400e3);
-    this.db.prepare('delete from kv where exp is not null and exp < ?').run(now);
+  private pruner?: Worker;
+  /** Removes old history: beside the server for a file, in place for a database in memory. One at a time. */
+  async prune(frameHours: number, eventDays: number): Promise<{ removed: number; ms: number } | undefined> {
+    if (this.db.memory) { let removed = 0; for (const n of pruning(this.db, frameHours, eventDays)) removed += n; return { removed, ms: 0 }; }
+    if (this.pruner) return;
+    const w = this.pruner = new Worker(new URL('./prune.mjs', import.meta.url), { workerData: { prune: { path: this.db.name, frameHours, eventDays } } }); w.unref();
+    try {
+      return await new Promise((ok, no) => { w.once('message', (r) => (r.error ? no(new Error(r.error)) : ok(r))); w.once('error', no); w.once('exit', (c) => (c ? no(new Error(`prune stopped with code ${c}`)) : ok(undefined))); });
+    } finally { this.pruner = undefined; }
   }
   close() { this.db.close(); }
 }

@@ -47,7 +47,7 @@ const timers = [
   setInterval(safe('sweep', () => { store.sweep(); runners.forEach((r) => r.checkStale()); }), 10000),
   setInterval(safe('frame', () => db?.writeFrame(store)), FRAME_MS),
   setInterval(safe('events', () => db?.writeEvents(store, seen)), 60000),
-  setInterval(safe('prune', () => db?.prune(FRAME_HOURS, EVENT_DAYS)), 15 * 60e3),
+  setInterval(() => { db?.prune(FRAME_HOURS, EVENT_DAYS).then((r) => { if (r && r.ms > 5000) console.log(`prune: ${r.removed} rows in ${(r.ms / 1000).toFixed(1)} s`); }, (e) => console.error('prune:', e)); }, 15 * 60e3),
   setInterval(safe('intel', () => intel.tick()), 20000),
 ];
 setTimeout(safe('intel', () => intel.tick()), 15000);
